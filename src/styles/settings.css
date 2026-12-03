@@ -267,6 +267,56 @@ button.wide {
   margin-top: 0;
 }
 
+.boss-identity {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.boss-identity input,
+.boss-identity select {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  color: var(--fg);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  font: inherit;
+}
+
+.boss-identity input:focus,
+.boss-identity select:focus {
+  border-color: var(--accent);
+}
+
+.boss-preview {
+  margin-bottom: var(--space-4);
+}
+
+.boss-preview canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  image-rendering: pixelated;
+}
+
+.boss-preview button {
+  min-height: 36px;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+}
+
+@media (max-width: 820px) {
+  .boss-identity {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Пресеты ---------- */
 
 .presets {

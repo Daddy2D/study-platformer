@@ -1,9 +1,12 @@
 import {
   getAudioVolumes,
+  getMusicSettings,
   getSoundEnabled,
   saveAudioVolumes,
+  saveMusicSettings,
   setSoundEnabled
 } from "./storage.js";
+import { generateMusic } from "./music.js";
 // ============================================
 // ЗВУКИ И МУЗЫКА
 // ============================================
@@ -19,6 +22,8 @@ let musicStep = 0;
 
 const soundListeners = new Set();
 let volumes = getAudioVolumes();
+let musicSettings = getMusicSettings();
+let musicTrack = generateMusic(musicSettings);
 let soundEnabled = getSoundEnabled();
 
 // Игра и панель звука подписываются на изменения.
@@ -112,14 +117,24 @@ function tone(frequency, duration, type, volume, delay, endFrequency, bus) {
   oscillator.stop(start + duration + 0.03);
 }
 
-const MUSIC_MELODY = [
-  440, 523.25, 659.25, 523.25,
-  440, 392, 349.23, 392,
-  440, 523.25, 659.25, 783.99,
-  659.25, 523.25, 440, 392
-];
+export function getMusicOptions() {
+  return { ...musicSettings };
+}
 
-const MUSIC_BASS = [110, 98, 87.31, 98];
+export function setMusicOptions(options) {
+  musicSettings = {
+    ...musicSettings,
+    ...options
+  };
+
+  musicTrack = generateMusic(musicSettings);
+  saveMusicSettings(musicSettings);
+
+  if (musicTimer) {
+    stopMusic();
+    startMusic();
+  }
+}
 
 function startMusic() {
   if (!soundEnabled || musicTimer || !ensureAudio()) {
@@ -134,24 +149,25 @@ function startMusic() {
       return;
     }
 
-    const step = musicStep % MUSIC_MELODY.length;
+    const step = musicTrack.steps[musicStep % musicTrack.steps.length];
+    const noteLength = musicTrack.stepDuration * 1.6;
 
-    tone(MUSIC_MELODY[step], 0.3, "triangle", 0.05, 0, null, musicGain);
+    if (step.lead) {
+      tone(step.lead, noteLength, "triangle", 0.05, 0, null, musicGain);
+    }
 
-    if (step % 4 === 0) {
-      tone(
-        MUSIC_BASS[(step / 4) % MUSIC_BASS.length],
-        0.5,
-        "sine",
-        0.035,
-        0,
-        null,
-        musicGain
-      );
+    if (step.bass) {
+      tone(step.bass, noteLength * 1.4, "sine", 0.04, 0, null, musicGain);
+    }
+
+    if (step.pad) {
+      for (const frequency of step.pad) {
+        tone(frequency, noteLength * 2, "triangle", 0.012, 0, null, musicGain);
+      }
     }
 
     musicStep += 1;
-    musicTimer = setTimeout(tick, 420);
+    musicTimer = setTimeout(tick, musicTrack.stepDuration * 1000);
   };
 
   tick();

@@ -66,6 +66,24 @@
             Настройки босса на этом уровне. Если босса нет, поставь клетку Z
             в редакторе.
           </p>
+          <div class="boss-identity">
+            <label class="field">
+              <span>Тип</span>
+              <select id="bossTypeSelect">
+                <option value="default">Обычный</option>
+                <option value="snow">Ледяной</option>
+                <option value="castle">Каменный</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Имя</span>
+              <input id="bossNameInput" type="text" maxlength="24" placeholder="Оставь пустым для стандартного">
+            </label>
+          </div>
+          <div class="boss-preview">
+            <canvas id="bossPreview" width="640" height="180"></canvas>
+            <button id="bossPhaseBtn" type="button">Показать фазу 2</button>
+          </div>
           <div id="bossFields" class="settings-fields"></div>
         </div>
 

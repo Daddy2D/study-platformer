@@ -1,7 +1,10 @@
 import { LEVELS, LEVEL_NAMES, LEVEL_BIOMES, LEVEL_BOSS_TYPES, LEVEL_META } from "../data/levels/index.js";
 import { TILE, SETTINGS, applySettingsOverrides } from "../core/settings.js";
 import { state } from "../core/state.js";
-import { getLevelSettings } from "../core/storage.js";
+import {
+  getBossProfile,
+  getLevelSettings
+} from "../core/storage.js";
 import { TILE_CHARS, validateLevelRows } from "../core/level-format.js";
 import { playSound } from "../core/sound.js";
 import { resetEffects } from "../core/effects.js";
@@ -305,7 +308,11 @@ export function loadLevel(index) {
   );
 
   state.currentBiome = level.biome || "grass";
-  state.currentBossType = level.bossType || "default";
+  const bossProfile = level.settingsKey
+    ? getBossProfile(level.settingsKey)
+    : null;
+  state.currentBossType = bossProfile?.type || level.bossType || "default";
+  state.currentBossName = bossProfile?.name || "";
 
   const rows = level.rows;
 
@@ -541,7 +548,12 @@ export function loadLevel(index) {
       }
 
       if (char === "Z") {
-        state.boss = createBoss(px, py, state.currentBossType);
+        state.boss = createBoss(
+          px,
+          py,
+          state.currentBossType,
+          state.currentBossName
+        );
       }
 
       if (char === "X") {

@@ -6,13 +6,17 @@ import {
   clampSettingValue
 } from "../core/settings.js";
 import {
+  getBossProfile,
   getCustomLevels,
   getCustomLevel,
   getLevelSettings,
+  saveBossProfile,
   saveLevelSettings,
+  deleteBossProfile,
   deleteLevelSettings
 } from "../core/storage.js";
-import { LEVELS, LEVEL_NAMES, LEVEL_META } from "../data/levels/index.js";
+import { LEVELS, LEVEL_NAMES, LEVEL_META, LEVEL_BOSS_TYPES } from "../data/levels/index.js";
+import { createBossPreview } from "./boss-preview.js";
 
 // ============================================
 // СТРАНИЦА НАСТРОЕК УРОВНЕЙ
@@ -23,6 +27,9 @@ const advancedFields = document.getElementById("advancedFields");
 const bossCard = document.getElementById("bossCard");
 const bossFields = document.getElementById("bossFields");
 const bossPresets = document.getElementById("bossPresets");
+const bossTypeSelect = document.getElementById("bossTypeSelect");
+const bossNameInput = document.getElementById("bossNameInput");
+const bossPhaseBtn = document.getElementById("bossPhaseBtn");
 const advancedPanel = document.querySelector(".advanced-panel");
 const levelSelect = document.getElementById("levelSelect");
 const levelHint = document.getElementById("levelHint");
@@ -312,6 +319,46 @@ function levelHasBoss() {
   return Boolean(rows && rows.some(row => String(row).includes("Z")));
 }
 
+function defaultBossType() {
+  if (selectedKey.startsWith("builtin:")) {
+    const index = Number(selectedKey.split(":")[1]);
+    return LEVEL_BOSS_TYPES[index] || "default";
+  }
+
+  const id = selectedKey.slice("custom:".length);
+  return getCustomLevel(id)?.bossType || "default";
+}
+
+function readBossPreviewConfig() {
+  const values = readFormValues();
+
+  return {
+    ...values,
+    bossType: bossTypeSelect?.value || "default",
+    bossName: bossNameInput?.value || ""
+  };
+}
+
+function setupBossIdentity() {
+  if (!bossTypeSelect || !bossNameInput) {
+    return;
+  }
+
+  bossTypeSelect.addEventListener("change", markDirty);
+  bossNameInput.addEventListener("input", markDirty);
+
+  const preview = createBossPreview(
+    document.getElementById("bossPreview"),
+    readBossPreviewConfig
+  );
+
+  bossPhaseBtn?.addEventListener("click", () => {
+    preview.togglePhase();
+    bossPhaseBtn.textContent =
+      preview.getPhase() === 2 ? "Показать фазу 1" : "Показать фазу 2";
+  });
+}
+
 function populateLevels() {
   const previous = selectedKey;
   levelSelect.innerHTML = "";
@@ -385,6 +432,12 @@ function loadSelectedLevel() {
     bossCard.hidden = !levelHasBoss();
   }
 
+  if (bossTypeSelect && bossNameInput) {
+    const bossProfile = getBossProfile(selectedKey);
+    bossTypeSelect.value = bossProfile?.type || defaultBossType();
+    bossNameInput.value = bossProfile?.name || "";
+  }
+
   setFormValues(overrides);
   dirty = false;
 
@@ -429,6 +482,15 @@ function saveSettings(showMessage) {
     return false;
   }
 
+  if (levelHasBoss()) {
+    saveBossProfile(selectedKey, {
+      type: bossTypeSelect?.value || "default",
+      name: bossNameInput?.value || ""
+    });
+  } else {
+    deleteBossProfile(selectedKey);
+  }
+
   dirty = false;
 
   if (Object.keys(overrides).length === 0) {
@@ -459,6 +521,13 @@ function resetToDefaults() {
   }
 
   deleteLevelSettings(selectedKey);
+  deleteBossProfile(selectedKey);
+
+  if (bossTypeSelect && bossNameInput) {
+    bossTypeSelect.value = defaultBossType();
+    bossNameInput.value = "";
+  }
+
   setFormValues(null);
   dirty = false;
   setStatus("Сброшено к обычным", "ok");
@@ -515,5 +584,6 @@ window.addEventListener("beforeunload", event => {
 buildFields();
 buildPresets();
 buildBossPresets();
+setupBossIdentity();
 populateLevels();
 loadSelectedLevel();
