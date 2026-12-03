@@ -82,6 +82,96 @@
     .touch-btn:active {
       background: color-mix(in srgb, var(--accent) 80%, transparent);
     }
+
+    /* ---------- Панель звука ---------- */
+    .sound-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: color-mix(in oklab, var(--fg) 42%, transparent);
+    }
+
+    .sound-panel[hidden] {
+      display: none;
+    }
+
+    .sound-card {
+      width: min(420px, 100%);
+      padding: var(--space-5);
+      color: var(--fg);
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--elev-raised);
+    }
+
+    .sound-card h2 {
+      margin: 0 0 var(--space-4);
+      font-family: var(--font-display);
+      font-size: var(--text-xl);
+    }
+
+    .sound-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin-bottom: var(--space-4);
+      color: var(--fg-2);
+      font-weight: 800;
+    }
+
+    .sound-row span {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .sound-row output {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .sound-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .sound-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin-top: var(--space-5);
+    }
+
+    .sound-card button {
+      flex: 1 1 auto;
+      min-height: 44px;
+      padding: var(--space-2) var(--space-4);
+      color: var(--fg);
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-bottom-width: 4px;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .sound-card button:hover {
+      background: var(--surface-warm);
+      border-color: var(--accent);
+    }
+
+    .sound-card button.primary {
+      color: var(--accent-on);
+      background: var(--accent);
+      border-color: var(--accent);
+      border-bottom-color: var(--accent-active);
+    }
   </style>
 </head>
 <body>
@@ -96,6 +186,24 @@
       <button class="touch-btn small" type="button" data-action="pause" aria-label="Пауза">❚❚</button>
       <button class="touch-btn small" type="button" data-key="ArrowDown" aria-label="Вниз">▼</button>
       <button class="touch-btn" type="button" data-action="jump" aria-label="Прыжок">▲</button>
+    </div>
+  </div>
+
+  <div id="soundPanel" class="sound-panel" hidden>
+    <div class="sound-card" role="dialog" aria-modal="true" aria-labelledby="soundTitle">
+      <h2 id="soundTitle">Звук</h2>
+      <label class="sound-row">
+        <span>Музыка <output id="musicValue">25%</output></span>
+        <input id="musicVolume" type="range" min="0" max="100" step="1" value="25">
+      </label>
+      <label class="sound-row">
+        <span>Эффекты <output id="sfxValue">80%</output></span>
+        <input id="sfxVolume" type="range" min="0" max="100" step="1" value="80">
+      </label>
+      <div class="sound-actions">
+        <button id="soundToggle" type="button">Выключить звук</button>
+        <button id="soundClose" type="button" class="primary">Готово</button>
+      </div>
     </div>
   </div>
 

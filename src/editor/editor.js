@@ -248,6 +248,9 @@ const validationElement = document.getElementById("validation");
 
 const toastElement = document.getElementById("toast");
 const importInput = document.getElementById("importInput");
+const shortcutsDialog = document.getElementById("shortcutsDialog");
+const shortcutsBtn = document.getElementById("shortcutsBtn");
+const shortcutsClose = document.getElementById("shortcutsClose");
 
 // ---------- Состояние редактора ----------
 
@@ -2165,6 +2168,13 @@ document.getElementById("newBtn").addEventListener("click", () => {
 });
 
 document.getElementById("saveBtn").addEventListener("click", saveCurrentLevel);
+shortcutsBtn.addEventListener("click", () => shortcutsDialog.showModal());
+shortcutsClose.addEventListener("click", () => shortcutsDialog.close());
+shortcutsDialog.addEventListener("click", event => {
+  if (event.target === shortcutsDialog) {
+    shortcutsDialog.close();
+  }
+});
 document.getElementById("testBtn").addEventListener("click", testCurrentLevel);
 document.getElementById("resizeBtn").addEventListener("click", applyResize);
 document.getElementById("loadBtn").addEventListener("click", loadSelectedLevel);
@@ -2228,6 +2238,27 @@ biomeSelect.addEventListener("change", () => {
 });
 
 window.addEventListener("keydown", event => {
+  if (event.code === "F1") {
+    event.preventDefault();
+
+    if (shortcutsDialog.open) {
+      shortcutsDialog.close();
+    } else {
+      shortcutsDialog.showModal();
+    }
+
+    return;
+  }
+
+  if (shortcutsDialog.open) {
+    if (event.code === "Escape") {
+      event.preventDefault();
+      shortcutsDialog.close();
+    }
+
+    return;
+  }
+
   const tag = (event.target.tagName || "").toLowerCase();
 
   if (tag === "input" || tag === "textarea" || tag === "select") {
@@ -2235,6 +2266,19 @@ window.addEventListener("keydown", event => {
   }
 
   const ctrl = event.ctrlKey || event.metaKey;
+
+  if (/^Digit[1-9]$/.test(event.code) && !ctrl && !event.altKey) {
+    const char = PALETTE_ORDER[Number(event.code.slice(5)) - 1];
+
+    if (char) {
+      event.preventDefault();
+      selectedTile = char;
+      updateTileHint();
+      setTool("paint");
+    }
+
+    return;
+  }
 
   if (ctrl && event.code === "KeyZ") {
     event.preventDefault();

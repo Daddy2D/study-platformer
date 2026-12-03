@@ -11,7 +11,7 @@ import {
   saveLevelSettings,
   deleteLevelSettings
 } from "../core/storage.js";
-import { LEVEL_NAMES } from "../data/levels/index.js";
+import { LEVEL_NAMES, LEVEL_META } from "../data/levels/index.js";
 
 // ============================================
 // СТРАНИЦА НАСТРОЕК УРОВНЕЙ
@@ -297,7 +297,18 @@ function loadSelectedLevel() {
     return;
   }
 
-  const overrides = getLevelSettings(selectedKey);
+  const userOverrides = getLevelSettings(selectedKey);
+  let baseSettings = null;
+
+  if (selectedKey.startsWith("builtin:")) {
+    const index = Number(selectedKey.split(":")[1]);
+    baseSettings = (LEVEL_META[index] && LEVEL_META[index].settings) || null;
+  }
+
+  const overrides = baseSettings || userOverrides
+    ? { ...(baseSettings || {}), ...(userOverrides || {}) }
+    : null;
+
   setFormValues(overrides);
   dirty = false;
 
@@ -318,8 +329,12 @@ function loadSelectedLevel() {
   }
 
   setStatus(
-    overrides ? "Свои настройки уровня" : "Обычные настройки",
-    overrides ? "ok" : ""
+    userOverrides
+      ? "Свои настройки уровня"
+      : baseSettings
+        ? "Настройки автора уровня"
+        : "Обычные настройки",
+    userOverrides || baseSettings ? "ok" : ""
   );
 }
 

@@ -1,22 +1,42 @@
-import { getSoundEnabled, setSoundEnabled } from "./storage.js";
+import {
+  getAudioVolumes,
+  getSoundEnabled,
+  saveAudioVolumes,
+  setSoundEnabled
+} from "./storage.js";
 // ============================================
-// ЗВУКИ
+// ЗВУКИ И МУЗЫКА
 // ============================================
-// Короткие сигналы генерируются прямо в браузере через WebAudio.
-// Внешние mp3/wav не нужны.
+// Короткие сигналы и простая фоновая мелодия генерируются прямо
+// в браузере через WebAudio. Внешние mp3/wav не нужны.
 
 let audioContext = null;
-let soundChangeHandler = null;
+let masterGain = null;
+let sfxGain = null;
+let musicGain = null;
+let musicTimer = null;
+let musicStep = 0;
 
-// Игра подписывается, чтобы обновить надпись «Звук: вкл/выкл» в меню.
+const soundListeners = new Set();
+let volumes = getAudioVolumes();
+let soundEnabled = getSoundEnabled();
+
+// Игра и панель звука подписываются на изменения.
 export function onSoundChange(callback) {
-  soundChangeHandler = callback;
+  soundListeners.add(callback);
+
+  return () => soundListeners.delete(callback);
+}
+
+function notifySoundChange() {
+  for (const callback of soundListeners) {
+    callback();
+  }
 }
 
 export function isSoundEnabled() {
   return soundEnabled;
 }
-let soundEnabled = getSoundEnabled();
 
 function ensureAudio() {
   if (!soundEnabled) {
@@ -33,6 +53,20 @@ function ensureAudio() {
     audioContext = new AudioContextClass();
   }
 
+  if (!masterGain) {
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 1;
+    masterGain.connect(audioContext.destination);
+
+    sfxGain = audioContext.createGain();
+    sfxGain.gain.value = volumes.sfx;
+    sfxGain.connect(masterGain);
+
+    musicGain = audioContext.createGain();
+    musicGain.gain.value = volumes.music;
+    musicGain.connect(masterGain);
+  }
+
   if (audioContext.state === "suspended") {
     audioContext.resume();
   }
@@ -43,10 +77,12 @@ function ensureAudio() {
 // Вызывается при первом клике или нажатии клавиши:
 // браузеры разрешают звук только после действия пользователя.
 export function initAudio() {
-  ensureAudio();
+  if (ensureAudio()) {
+    startMusic();
+  }
 }
 
-function tone(frequency, duration, type, volume, delay, endFrequency) {
+function tone(frequency, duration, type, volume, delay, endFrequency, bus) {
   if (!audioContext) {
     return;
   }
@@ -70,16 +106,108 @@ function tone(frequency, duration, type, volume, delay, endFrequency) {
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
   oscillator.connect(gain);
-  gain.connect(audioContext.destination);
+  gain.connect(bus || sfxGain || audioContext.destination);
 
   oscillator.start(start);
   oscillator.stop(start + duration + 0.03);
+}
+
+const MUSIC_MELODY = [
+  440, 523.25, 659.25, 523.25,
+  440, 392, 349.23, 392,
+  440, 523.25, 659.25, 783.99,
+  659.25, 523.25, 440, 392
+];
+
+const MUSIC_BASS = [110, 98, 87.31, 98];
+
+function startMusic() {
+  if (!soundEnabled || musicTimer || !ensureAudio()) {
+    return;
+  }
+
+  musicStep = 0;
+
+  const tick = () => {
+    if (!soundEnabled || !musicGain) {
+      musicTimer = null;
+      return;
+    }
+
+    const step = musicStep % MUSIC_MELODY.length;
+
+    tone(MUSIC_MELODY[step], 0.3, "triangle", 0.05, 0, null, musicGain);
+
+    if (step % 4 === 0) {
+      tone(
+        MUSIC_BASS[(step / 4) % MUSIC_BASS.length],
+        0.5,
+        "sine",
+        0.035,
+        0,
+        null,
+        musicGain
+      );
+    }
+
+    musicStep += 1;
+    musicTimer = setTimeout(tick, 420);
+  };
+
+  tick();
+}
+
+function stopMusic() {
+  if (musicTimer) {
+    clearTimeout(musicTimer);
+    musicTimer = null;
+  }
+}
+
+function applyVolumes() {
+  if (sfxGain) {
+    sfxGain.gain.value = volumes.sfx;
+  }
+
+  if (musicGain) {
+    musicGain.gain.value = volumes.music;
+  }
+}
+
+export function getMusicVolume() {
+  return volumes.music;
+}
+
+export function getSfxVolume() {
+  return volumes.sfx;
+}
+
+export function setMusicVolume(value) {
+  volumes = {
+    ...volumes,
+    music: Math.max(0, Math.min(1, Number(value)))
+  };
+
+  saveAudioVolumes(volumes);
+  applyVolumes();
+}
+
+export function setSfxVolume(value) {
+  volumes = {
+    ...volumes,
+    sfx: Math.max(0, Math.min(1, Number(value)))
+  };
+
+  saveAudioVolumes(volumes);
+  applyVolumes();
 }
 
 export function playSound(name) {
   if (!soundEnabled || !ensureAudio()) {
     return;
   }
+
+  startMusic();
 
   if (name === "jump") {
     tone(330, 0.14, "square", 0.07, 0, 560);
@@ -168,12 +296,35 @@ export function toggleSound() {
   soundEnabled = !soundEnabled;
   setSoundEnabled(soundEnabled);
 
-  if (soundEnabled) {
-    playSound("click");
+  if (masterGain) {
+    masterGain.gain.value = soundEnabled ? 1 : 0;
   }
 
-  // Если открыто меню, обновляем надпись «Звук: вкл/выкл»
-  if (soundChangeHandler) {
-    soundChangeHandler();
+  if (soundEnabled) {
+    if (ensureAudio()) {
+      startMusic();
+      playSound("click");
+    }
+  } else {
+    stopMusic();
   }
+
+  notifySoundChange();
 }
+
+// Музыка замолкает, когда вкладка скрыта, и возвращается вместе со звуком.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    stopMusic();
+
+    if (audioContext) {
+      audioContext.suspend();
+    }
+
+    return;
+  }
+
+  if (soundEnabled && ensureAudio()) {
+    startMusic();
+  }
+});

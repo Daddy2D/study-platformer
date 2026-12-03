@@ -800,12 +800,214 @@ function drawMenuScreen() {
   );
 }
 
+// Карта кампании: восемь точек, путь и панель выбранного уровня.
+function drawLevelMapScreen() {
+  const C = getUiPalette();
+
+  drawMenuBackground();
+
+  drawCenteredText(
+    state.uiTitle,
+    canvas.width / 2,
+    74,
+    uiFont(38, "800", "display"),
+    C.fg
+  );
+
+  drawCenteredText(
+    state.uiSubtitle,
+    canvas.width / 2,
+    108,
+    uiFont(17, "600"),
+    C.fg2,
+    canvas.width - 80
+  );
+
+  const levels = state.uiButtons.filter(button => button.action === "startLevel");
+
+  // Путь рисуем до точек, чтобы линия уходила под кружки.
+  ctx.save();
+  ctx.lineWidth = 8;
+  ctx.lineCap = "round";
+
+  for (let index = 0; index < levels.length - 1; index++) {
+    const current = levels[index];
+    const next = levels[index + 1];
+
+    ctx.strokeStyle = next.completed
+      ? C.success
+      : next.unlocked
+        ? withAlpha(C.accent, 0.55)
+        : C.borderSoft;
+
+    ctx.beginPath();
+    ctx.moveTo(current.nodeX, current.nodeY);
+    ctx.lineTo(next.nodeX, next.nodeY);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  for (let index = 0; index < levels.length; index++) {
+    drawMapNode(levels[index], index, state.uiIndex === index);
+  }
+
+  const selected = state.uiButtons[state.uiIndex];
+
+  if (selected && selected.action === "startLevel") {
+    const panelX = 70;
+    const panelY = 400;
+    const panelW = 700;
+    const panelH = 78;
+
+    ctx.fillStyle = withAlpha(C.surface, 0.94);
+    ctx.fillRect(panelX, panelY, panelW, panelH);
+
+    ctx.strokeStyle = C.border;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = C.fg;
+    ctx.font = uiFont(20, "800");
+    ctx.fillText(
+      `${selected.levelIndex + 1}. ${selected.label}`,
+      panelX + 20,
+      panelY + 30,
+      panelW - 40
+    );
+
+    let details;
+
+    if (selected.locked) {
+      details = `Сначала пройди уровень ${selected.levelIndex}.`;
+    } else if (selected.completed) {
+      const best =
+        selected.bestTimeFrames !== null
+          ? formatTimeFrames(selected.bestTimeFrames)
+          : "—";
+
+      details = `Лучшее: ${best} · жизни: ${selected.bestLives}${
+        selected.note ? ` · ${selected.note}` : ""
+      }`;
+    } else {
+      details = selected.note || "Уровень готов к прохождению.";
+    }
+
+    ctx.fillStyle = C.fg2;
+    ctx.font = uiFont(14, "600");
+    ctx.fillText(details, panelX + 20, panelY + 56, panelW - 40);
+  }
+
+  const back = state.uiButtons.find(button => button.action === "back");
+
+  if (back) {
+    const selectedBack = state.uiButtons[state.uiIndex] === back;
+
+    ctx.fillStyle = selectedBack ? C.surfaceWarm : C.surface;
+    ctx.fillRect(back.rect.x, back.rect.y, back.rect.w, back.rect.h);
+
+    ctx.fillStyle = selectedBack ? C.accent : C.border;
+    ctx.fillRect(
+      back.rect.x + 2,
+      back.rect.y + back.rect.h - 5,
+      back.rect.w - 4,
+      3
+    );
+
+    ctx.strokeStyle = selectedBack ? C.accent : C.border;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(
+      back.rect.x + 1,
+      back.rect.y + 1,
+      back.rect.w - 2,
+      back.rect.h - 2
+    );
+
+    ctx.fillStyle = C.fg;
+    ctx.font = uiFont(15, "800");
+    ctx.textAlign = "center";
+    ctx.fillText(
+      back.label,
+      back.rect.x + back.rect.w / 2,
+      back.rect.y + back.rect.h / 2 + 6
+    );
+  }
+
+  drawCenteredText(
+    state.uiHint,
+    canvas.width / 2,
+    522,
+    uiFont(14, "600"),
+    C.fg2,
+    canvas.width - 60
+  );
+}
+
+function drawMapNode(button, index, selected) {
+  const C = getUiPalette();
+  const cx = button.nodeX;
+  const cy = button.nodeY;
+  const radius = 30;
+
+  if (selected) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
+    ctx.strokeStyle = C.accent;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+
+  ctx.fillStyle = button.completed
+    ? C.surfaceWarm
+    : button.unlocked
+      ? C.surface
+      : withAlpha(C.surface, 0.55);
+  ctx.fill();
+
+  ctx.strokeStyle = button.completed
+    ? C.success
+    : button.unlocked
+      ? C.accent
+      : C.borderSoft;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = button.unlocked ? C.fg : C.muted;
+  ctx.font = uiFont(22, "800", "display");
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(index + 1), cx, button.completed ? cy - 4 : cy + 1);
+  ctx.textBaseline = "alphabetic";
+
+  if (button.completed) {
+    ctx.fillStyle = C.accent;
+    ctx.font = uiFont(11, "700");
+    ctx.fillText(getStarsText(button.stars), cx, cy + 20);
+  }
+
+  if (button.locked) {
+    ctx.strokeStyle = C.muted;
+    ctx.fillStyle = C.muted;
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.arc(cx + 19, cy - 23, 5, Math.PI, 0);
+    ctx.stroke();
+
+    ctx.fillRect(cx + 14, cy - 22, 10, 9);
+  }
+}
+
 // Автор и строка «чем интересен» для выбранного уровня.
-// Показываем только на экранах со списком уровней.
+// Показываем только на экране своих уровней: у кампании своя карта.
 function drawSelectedLevelInfo() {
   const C = getUiPalette();
 
-  if (state.gameState !== "levels" && state.gameState !== "custom") {
+  if (state.gameState !== "custom") {
     return;
   }
 
@@ -1493,6 +1695,11 @@ function drawWorld() {
 export function drawGame() {
   if (state.gameState === "stats") {
     drawStatsScreen();
+    return;
+  }
+
+  if (state.gameState === "levels") {
+    drawLevelMapScreen();
     return;
   }
 

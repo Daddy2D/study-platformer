@@ -13,6 +13,7 @@
     </div>
 
     <div class="top-actions">
+      <button id="shortcutsBtn" type="button">Клавиши</button>
       <button id="newBtn" type="button">Новый</button>
       <button id="saveBtn" type="button" class="primary">Сохранить</button>
       <button id="testBtn" type="button" class="green">Проверить ▶</button>
@@ -185,6 +186,21 @@
       </footer>
     </section>
   </main>
+
+  <dialog id="shortcutsDialog" class="shortcuts-dialog" aria-labelledby="shortcutsTitle">
+    <h2 id="shortcutsTitle">Горячие клавиши</h2>
+    <dl class="shortcuts-list">
+      <div><dt>1–9</dt><dd>Клетка палитры по порядку</dd></div>
+      <div><dt>B / E / R / S</dt><dd>Кисть, ластик, прямоугольник, выделение</dd></div>
+      <div><dt>Ctrl+S</dt><dd>Сохранить уровень</dd></div>
+      <div><dt>Ctrl+Z / Ctrl+Y</dt><dd>Отменить или вернуть</dd></div>
+      <div><dt>Ctrl+C / Ctrl+V / Ctrl+X</dt><dd>Копировать, вставить, вырезать</dd></div>
+      <div><dt>Delete</dt><dd>Очистить выделение</dd></div>
+      <div><dt>Esc</dt><dd>Сбросить инструмент и вставку</dd></div>
+      <div><dt>F1</dt><dd>Открыть или закрыть эту подсказку</dd></div>
+    </dl>
+    <button id="shortcutsClose" type="button" class="primary wide">Понятно</button>
+  </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
