@@ -38,12 +38,12 @@ const ALLOWED = new Set("GPXCETSFMVKDBLORHWNZ".split(""));
 const BUILTIN_COUNT = 8;
 
 describe("реестр готовых уровней", () => {
-  it("содержит шестнадцать уровней с именем и биомом", () => {
-    expect(LEVELS).toHaveLength(16);
-    expect(LEVEL_NAMES).toHaveLength(16);
-    expect(LEVEL_BIOMES).toHaveLength(16);
-    expect(LEVEL_BOSS_TYPES).toHaveLength(16);
-    expect(LEVEL_META).toHaveLength(16);
+  it("содержит восемь уровней с именем и биомом", () => {
+    expect(LEVELS).toHaveLength(8);
+    expect(LEVEL_NAMES).toHaveLength(8);
+    expect(LEVEL_BIOMES).toHaveLength(8);
+    expect(LEVEL_BOSS_TYPES).toHaveLength(8);
+    expect(LEVEL_META).toHaveLength(8);
 
     for (const name of LEVEL_NAMES) {
       expect(typeof name).toBe("string");
@@ -116,15 +116,6 @@ describe("реестр готовых уровней", () => {
     }
   });
 
-  it("держит «Парашютист» и «Парашютист V2» не рядом", () => {
-    const first = LEVEL_NAMES.indexOf("Парашютист");
-    const second = LEVEL_NAMES.indexOf("Парашютист V2");
-
-    expect(first).toBeGreaterThanOrEqual(0);
-    expect(second).toBeGreaterThanOrEqual(0);
-    expect(Math.abs(first - second)).toBeGreaterThan(1);
-  });
-
   it("финиш достижим на каждом уровне", () => {
     for (const [index, rows] of LEVELS.entries()) {
       expect(
@@ -134,19 +125,12 @@ describe("реестр готовых уровней", () => {
     }
   });
 
-  it("проходит проверку: 1–15 без предупреждений, у 16 только шипы", () => {
+  it("проходит проверку без ошибок и предупреждений", () => {
     for (const [index, rows] of LEVELS.entries()) {
       const result = validateLevelRows(rows);
 
       expect(result.errors, LEVEL_NAMES[index]).toEqual([]);
-
-      if (index === 15) {
-        expect(result.warnings, LEVEL_NAMES[index]).toEqual([
-          "падающая платформа L стоит над шипами S — путь оборвётся"
-        ]);
-      } else {
-        expect(result.warnings, LEVEL_NAMES[index]).toEqual([]);
-      }
+      expect(result.warnings, LEVEL_NAMES[index]).toEqual([]);
     }
   });
 });
