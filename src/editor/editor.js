@@ -1,4 +1,5 @@
 import { LEVELS, LEVEL_NAMES, LEVEL_BIOMES } from "../data/levels/index.js";
+import { PALETTE_ICONS } from "./palette-icons.js";
 import { countTiles as countLevelTiles, validateLevelRows } from "../core/level-format.js";
 import { buildPack, parsePack, sortLevelsByPack } from "../core/level-pack.js";
 import { installChallengePack } from "../game/challenge-pack.js";
@@ -139,14 +140,14 @@ const TILES = {
     hint: "Дрожит, исчезает и появляется снова."
   },
   "O": {
-    name: "Платформа 1-сторонняя",
+    name: "В одну сторону",
     color: "#d9a441",
     letter: "O",
     textColor: "#4b2e12",
     hint: "Сверху стоит, снизу и сбоку проходит насквозь."
   },
   "R": {
-    name: "Разрушаемый блок",
+    name: "Разрушаемый",
     color: "#b8793f",
     letter: "R",
     textColor: "#ffffff",
@@ -1244,15 +1245,21 @@ function buildPalette() {
 
     const swatch = document.createElement("span");
     swatch.className = "swatch";
-    swatch.textContent = info.letter || "·";
+    const icon = PALETTE_ICONS[char];
 
-    // У пустой клетки белый фон — делаем рамку темнее
-    swatch.style.background = info.color;
-    swatch.style.color = info.textColor;
+    if (icon) {
+      if (icon.swatchClass) {
+        swatch.classList.add(icon.swatchClass);
+      }
 
-    if (char === ".") {
-      swatch.style.borderColor = "var(--muted)";
-      swatch.style.textShadow = "none";
+      const image = document.createElement("img");
+      image.className = "swatch-icon" + (icon.iconClass ? ` ${icon.iconClass}` : "");
+      image.src = icon.src;
+      image.alt = "";
+      image.draggable = false;
+      swatch.appendChild(image);
+    } else {
+      swatch.classList.add("empty");
     }
 
     const name = document.createElement("span");

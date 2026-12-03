@@ -280,18 +280,46 @@ button.wide {
 }
 
 .swatch {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  border: 2px solid color-mix(in oklab, var(--fg) 24%, transparent);
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border: 2px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: 800;
-  color: var(--surface);
-  text-shadow: 0 1px 2px color-mix(in oklab, var(--fg) 45%, transparent);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.swatch-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.swatch-icon.vertical {
+  transform: rotate(90deg);
+}
+
+.swatch.shooter::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  width: 7px;
+  height: 3px;
+  background: var(--fg);
+  border-radius: 2px;
+  transform: translateY(-50%);
+}
+
+.swatch.empty {
+  background: var(--bg);
+  border-color: var(--muted);
+  border-style: dashed;
 }
 
 .palette-name {
