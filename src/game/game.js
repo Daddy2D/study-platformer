@@ -4,10 +4,9 @@ import { state } from "../core/state.js";
 import { isPointInRect } from "../core/input.js";
 import {
   playSound,
-  toggleSound,
-  onSoundChange,
-  isSoundEnabled
+  onSoundChange
 } from "../core/sound.js";
+import { openSoundPanel } from "../ui/sound-panel.js";
 import { updateEffects, spawnParticles } from "../core/effects.js";
 import {
   getCustomLevels,
@@ -46,9 +45,7 @@ import {
   recordLevelCompletion,
   getProgressOverview,
   getContinueLevelIndex,
-  getLevelProgress,
-  formatTimeFrames,
-  getStarsText
+  getLevelProgress
 } from "./progress.js";
 import { drawGame } from "./render.js";
 
@@ -64,9 +61,17 @@ let customLevelsCache = [];
 let customPage = 0;
 const CUSTOM_PAGE_SIZE = 4;
 
-// Готовые уровни и номер страницы
-let levelPage = 0;
-const LEVELS_PER_PAGE = 8;
+// Точки карты кампании. Восемь уровней идут змейкой слева направо.
+const LEVEL_MAP_NODES = [
+  { x: 120, y: 360 },
+  { x: 225, y: 300 },
+  { x: 330, y: 350 },
+  { x: 435, y: 285 },
+  { x: 540, y: 340 },
+  { x: 645, y: 275 },
+  { x: 750, y: 330 },
+  { x: 855, y: 265 }
+];
 
 // ============================================
 // ЭКРАНЫ
@@ -121,7 +126,7 @@ function rebuildUi() {
       { action: "stats", label: "Достижения" },
       { action: "settings", label: "Настройки уровней" },
       { action: "editor", label: "Редактор уровней" },
-      { action: "sound", label: `Звук: ${isSoundEnabled() ? "вкл" : "выкл"}` }
+      { action: "sound", label: "Звук" }
     ];
 
     state.uiButtons = layoutButtons(specs, 184, 380, 36, 4);
@@ -129,58 +134,40 @@ function rebuildUi() {
   }
 
   if (state.gameState === "levels") {
-    state.uiTitle = "ВЫБЕРИ УРОВЕНЬ";
+    state.uiTitle = "КАРТА КАМПАНИИ";
 
     const overview = getProgressOverview();
 
     state.uiSubtitle =
       `${LEVEL_NAMES.length} уровней · пройдено ${overview.completed}/${overview.totalLevels} · ★ ${overview.stars}/${overview.maxStars}`;
-    state.uiHint = "↑ ↓ ← → — выбор    Enter — играть    Esc — назад";
+    state.uiHint = "← → или ↑ ↓ — выбор    Enter — играть    Esc — назад";
 
-    const totalPages = Math.max(
-      1,
-      Math.ceil(LEVEL_NAMES.length / LEVELS_PER_PAGE)
-    );
-
-    levelPage = clamp(levelPage, 0, totalPages - 1);
-
-    const pageStart = levelPage * LEVELS_PER_PAGE;
-    const pageNames = LEVEL_NAMES.slice(
-      pageStart,
-      pageStart + LEVELS_PER_PAGE
-    );
-
-    const specs = pageNames.map((name, offset) => {
-      const index = pageStart + offset;
+    const specs = LEVEL_NAMES.map((name, index) => {
       const record = getLevelProgress(index);
       const completed = Boolean(record && record.completed);
+      const previousCompleted =
+        index === 0 || Boolean(getLevelProgress(index - 1)?.completed);
+      const unlocked = completed || previousCompleted;
       const meta = LEVEL_META[index] || { author: "", note: "" };
 
       return {
         action: "startLevel",
         levelIndex: index,
-        label: `${index + 1}. ${name}${completed ? " " + getStarsText(record.stars) : ""}`,
-        sub: completed
-          ? `Лучшее: ${record.bestTimeFrames !== null ? formatTimeFrames(record.bestTimeFrames) : "—"} · жизни: ${record.bestLives}`
-          : "Ещё не пройден",
+        label: name,
+        completed,
+        unlocked,
+        locked: !unlocked,
+        stars: record ? record.stars : 0,
+        bestTimeFrames: record ? record.bestTimeFrames : null,
+        bestLives: record ? record.bestLives : 0,
         author: meta.author,
         note: meta.note
       };
     });
 
-    if (totalPages > 1) {
-      specs.push({
-        action: "levelsPage",
-        label:
-          levelPage + 1 < totalPages
-            ? `Страница ${levelPage + 1} из ${totalPages}  →`
-            : `←  Страница ${levelPage + 1} из ${totalPages}`
-      });
-    }
-
     specs.push({ action: "back", label: "Назад" });
 
-    state.uiButtons = layoutLevelButtons(specs);
+    state.uiButtons = layoutLevelMapButtons(specs);
     return;
   }
 
@@ -372,6 +359,48 @@ function layoutLevelButtons(specs) {
   }));
 }
 
+function layoutLevelMapButtons(specs) {
+  const levels = specs.filter(spec => spec.action === "startLevel");
+  const back = specs.find(spec => spec.action === "back");
+
+  const buttons = levels.map((spec, index) => {
+    const node = LEVEL_MAP_NODES[index] || LEVEL_MAP_NODES[0];
+
+    return {
+      action: spec.action,
+      label: spec.label,
+      sub: spec.sub || "",
+      levelIndex: spec.levelIndex,
+      levelId: spec.levelId,
+      author: spec.author || "",
+      note: spec.note || "",
+      completed: Boolean(spec.completed),
+      unlocked: Boolean(spec.unlocked),
+      locked: Boolean(spec.locked),
+      stars: spec.stars || 0,
+      bestTimeFrames: spec.bestTimeFrames ?? null,
+      bestLives: spec.bestLives || 0,
+      nodeX: node.x,
+      nodeY: node.y,
+      rect: {
+        x: node.x - 34,
+        y: node.y - 34,
+        w: 68,
+        h: 68
+      }
+    };
+  });
+
+  if (back) {
+    buttons.push({
+      ...back,
+      rect: { x: 790, y: 420, w: 140, h: 36 }
+    });
+  }
+
+  return buttons;
+}
+
 function openCustomScreen() {
   customLevelsCache = sortLevelsByPack(getCustomLevels());
   customPage = 0;
@@ -475,7 +504,6 @@ function activateButton(button) {
   }
 
   if (button.action === "levels") {
-    levelPage = 0;
     setState("levels");
     return;
   }
@@ -517,12 +545,15 @@ function activateButton(button) {
   }
 
   if (button.action === "sound") {
-    toggleSound();
-    rebuildUi();
+    openSoundPanel();
     return;
   }
 
   if (button.action === "startLevel") {
+    if (button.locked) {
+      return;
+    }
+
     startBuiltinGame(button.levelIndex);
     return;
   }
@@ -536,18 +567,6 @@ function activateButton(button) {
     const pages = paginateLevels(customLevelsCache, CUSTOM_PAGE_SIZE).length;
 
     customPage = customPage + 1 < pages ? customPage + 1 : 0;
-    state.uiIndex = 0;
-    rebuildUi();
-    return;
-  }
-
-  if (button.action === "levelsPage") {
-    const totalPages = Math.max(
-      1,
-      Math.ceil(LEVEL_NAMES.length / LEVELS_PER_PAGE)
-    );
-
-    levelPage = levelPage + 1 < totalPages ? levelPage + 1 : 0;
     state.uiIndex = 0;
     rebuildUi();
     return;
@@ -609,7 +628,15 @@ function updateUiInput() {
     }
   }
 
-  if (state.gameState === "levels" || state.gameState === "tasks") {
+  if (state.gameState === "levels") {
+    if (state.leftPressed || state.upPressed) {
+      state.uiIndex = (state.uiIndex - 1 + count) % count;
+    }
+
+    if (state.rightPressed || state.downPressed) {
+      state.uiIndex = (state.uiIndex + 1) % count;
+    }
+  } else if (state.gameState === "tasks") {
     const columns = 2;
 
     if (state.leftPressed && state.uiIndex % columns > 0) {

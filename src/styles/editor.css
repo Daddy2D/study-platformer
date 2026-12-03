@@ -511,6 +511,51 @@ button.wide {
   color: var(--fg);
 }
 
+/* ---------- Горячие клавиши ---------- */
+
+.shortcuts-dialog {
+  width: min(560px, calc(100vw - 32px));
+  padding: var(--space-5);
+  color: var(--fg);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-raised);
+}
+
+.shortcuts-dialog::backdrop {
+  background: color-mix(in oklab, var(--fg) 45%, transparent);
+}
+
+.shortcuts-dialog h2 {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.shortcuts-list {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-5);
+}
+
+.shortcuts-list div {
+  display: contents;
+}
+
+.shortcuts-list dt {
+  color: var(--fg-2);
+  font-weight: 800;
+}
+
+.shortcuts-list dd {
+  margin: 0;
+  color: var(--muted);
+  line-height: var(--leading-body);
+}
+
 /* ---------- Узкие экраны ---------- */
 
 @media (max-width: 700px) {

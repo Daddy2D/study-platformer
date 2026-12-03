@@ -20,6 +20,7 @@ export const STORAGE_KEYS = {
   customResults: "platformer.customResults.v1",
   testLevel: "platformer.testLevel.v1",
   sound: "platformer.sound.v1",
+  audio: "platformer.audio.v1",
   levelSettings: "platformer.levelSettings.v1",
   progress: "platformer.progress.v1",
   editorDraft: "platformer.editorDraft.v1"
@@ -245,6 +246,33 @@ export function getSoundEnabled() {
 
 export function setSoundEnabled(enabled) {
   return writeStorage(STORAGE_KEYS.sound, Boolean(enabled));
+}
+
+// Громкость музыки и эффектов: 0..1, хранится одним объектом.
+function clampVolume(value, fallback) {
+  const number = Number(value);
+
+  return Number.isFinite(number)
+    ? Math.max(0, Math.min(1, number))
+    : fallback;
+}
+
+export function getAudioVolumes() {
+  const raw = readStorage(STORAGE_KEYS.audio, {});
+
+  return {
+    music: clampVolume(raw && raw.music, 0.25),
+    sfx: clampVolume(raw && raw.sfx, 0.8)
+  };
+}
+
+export function saveAudioVolumes(volumes) {
+  const clean = {
+    music: clampVolume(volumes.music, 0.25),
+    sfx: clampVolume(volumes.sfx, 0.8)
+  };
+
+  return writeStorage(STORAGE_KEYS.audio, clean);
 }
 
 // ============================================
