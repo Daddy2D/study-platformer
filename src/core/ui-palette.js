@@ -19,6 +19,7 @@ const TOKENS = {
   danger: "--danger",
   border: "--border",
   borderSoft: "--border-soft",
+  displayFont: "--font-display",
   font: "--font-body"
 };
 
@@ -37,7 +38,8 @@ const FALLBACK = {
   danger: "#e5484d",
   border: "#eadfba",
   borderSoft: "#f5eccd",
-  font: "Inter, system-ui, sans-serif"
+  displayFont: "Unbounded, Nunito, system-ui, sans-serif",
+  font: "Nunito, Segoe UI, system-ui, sans-serif"
 };
 
 let cache = null;
@@ -62,9 +64,13 @@ export function getUiPalette() {
   return cache;
 }
 
-// Шрифт канваса тоже берём из токенов, чтобы меню совпадало с редактором.
-export function uiFont(size, weight = "normal") {
-  return `${weight} ${size}px ${getUiPalette().font}`;
+// Шрифты канваса берём из токенов, чтобы меню совпадало с редактором.
+// role = "display" включает Unbounded, иначе используется Nunito.
+export function uiFont(size, weight = "normal", role = "body") {
+  const palette = getUiPalette();
+  const family = role === "display" ? palette.displayFont : palette.font;
+
+  return `${weight} ${size}px ${family}`;
 }
 
 // Полупрозрачные панели: hex из токена превращаем в rgba.

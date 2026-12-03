@@ -4,5 +4,6 @@
 // Модуль game.js сам собирает экраны, читает адресную строку
 // и запускает игровой цикл.
 
+import "./styles/fonts.css";
 import "../docs/design/tokens.css";
 import "./game/game.js";

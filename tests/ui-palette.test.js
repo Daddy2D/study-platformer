@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getUiPalette, withAlpha } from "../src/core/ui-palette.js";
+import { getUiPalette, uiFont, withAlpha } from "../src/core/ui-palette.js";
 
 describe("withAlpha", () => {
   it("превращает hex в rgba", () => {
@@ -20,5 +20,10 @@ describe("getUiPalette", () => {
     expect(palette.surface).toBe("#ffffff");
     expect(palette.accent).toBe("#ff6b00");
     expect(palette.danger).toBe("#e5484d");
+  });
+
+  it("разделяет текстовый и заголовочный шрифты", () => {
+    expect(uiFont(16, "700", "display")).toContain("Unbounded");
+    expect(uiFont(16, "400")).toContain("Nunito");
   });
 });

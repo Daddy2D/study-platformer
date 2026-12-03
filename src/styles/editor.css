@@ -4,6 +4,7 @@
    ============================================ */
 
 @import "../../docs/design/tokens.css";
+@import "./fonts.css";
 
 * {
   box-sizing: border-box;
@@ -21,6 +22,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
+  font-size: var(--text-base);
   overflow: hidden;
 }
 
@@ -57,6 +59,7 @@ select:focus-visible {
   color: var(--fg);
   font-family: var(--font-display);
   font-size: var(--text-xl);
+  font-weight: 700;
   letter-spacing: var(--tracking-display);
   white-space: nowrap;
 }
@@ -64,7 +67,7 @@ select:focus-visible {
 .back-link {
   padding: var(--space-2) var(--space-3);
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
   background: var(--surface-warm);
   border-radius: var(--radius-pill);
@@ -106,7 +109,7 @@ select:focus-visible {
 .card {
   padding: var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--border-soft);
+  border: 2px solid var(--border-soft);
   border-radius: var(--radius-md);
   box-shadow: var(--elev-flat);
 }
@@ -114,9 +117,9 @@ select:focus-visible {
 .card h2 {
   margin: 0 0 var(--space-3);
   color: var(--fg-2);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .card.help p {
@@ -152,7 +155,7 @@ select {
   font-weight: normal;
   color: var(--fg);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: var(--radius-sm);
   outline: none;
   transition: border-color var(--motion-fast) var(--ease-standard);
@@ -178,10 +181,11 @@ button {
   padding: var(--space-2) var(--space-4);
   min-height: 44px;
   font: inherit;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--fg);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
@@ -196,7 +200,8 @@ button:hover:not(:disabled) {
 }
 
 button:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(2px);
+  border-bottom-width: 2px;
 }
 
 button:disabled {
@@ -208,6 +213,7 @@ button.primary {
   color: var(--accent-on);
   background: var(--accent);
   border-color: var(--accent);
+  border-bottom-color: var(--accent-active);
 }
 
 button.primary:hover:not(:disabled) {
@@ -219,6 +225,7 @@ button.green {
   color: var(--accent-on);
   background: var(--success);
   border-color: var(--success);
+  border-bottom-color: color-mix(in oklab, var(--success), black 18%);
 }
 
 button.green:hover:not(:disabled) {
@@ -230,6 +237,7 @@ button.danger {
   color: var(--accent-on);
   background: var(--danger);
   border-color: var(--danger);
+  border-bottom-color: color-mix(in oklab, var(--danger), black 18%);
 }
 
 button.danger:hover:not(:disabled) {
@@ -281,7 +289,7 @@ button.wide {
   border: 2px solid color-mix(in oklab, var(--fg) 24%, transparent);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 800;
   color: var(--surface);
   text-shadow: 0 1px 2px color-mix(in oklab, var(--fg) 45%, transparent);
 }
@@ -378,11 +386,12 @@ button.wide {
   border-top: 1px solid var(--border-soft);
   font-size: var(--text-xs);
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 #selectionInfo {
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 #miniMap {
@@ -399,7 +408,7 @@ button.wide {
 
 #validation {
   margin-left: auto;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 #validation.ok {
@@ -426,7 +435,7 @@ button.wide {
   border-radius: var(--radius-md);
   background: var(--fg);
   color: var(--surface);
-  font-weight: 700;
+  font-weight: 800;
   box-shadow: var(--elev-raised);
   opacity: 0;
   pointer-events: none;

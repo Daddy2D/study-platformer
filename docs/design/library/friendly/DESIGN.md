@@ -28,9 +28,10 @@ Approachable, intuitive design with rounded elements, ample whitespace, and soft
 
 ## 3. Typography
 
-- **Scale:** 14/16/18/24/32/40
-- **Families:** primary=Noto Serif Display, display=Noto Serif Display, mono=Space Mono
-- **Weights:** 100, 200, 300, 400, 500, 600, 700, 800, 900
+- **Scale:** 14/16/18/24/32/40/48/56
+- **Families:** body=Nunito, display=Unbounded, mono=Space Mono
+- **Weights:** 400, 600, 700, 800
+- **Cyrillic:** оба семейства с кириллицей, файлы лежат в проекте
 - Headings should carry the style personality; body text should optimize scanability and contrast.
 
 ## 4. Spacing & Grid
