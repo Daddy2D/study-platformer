@@ -1,4 +1,5 @@
 import { getAudioVolumes } from "../core/storage.js";
+import { state } from "../core/state.js";
 import {
   getMusicOptions,
   initAudio,
@@ -74,12 +75,14 @@ export function openSoundPanel() {
   initAudio();
   syncControls();
   panel.hidden = false;
+  state.modalOpen = true;
   musicInput?.focus();
 }
 
 export function closeSoundPanel() {
   if (panel) {
     panel.hidden = true;
+    state.modalOpen = false;
   }
 }
 
