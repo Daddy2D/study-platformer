@@ -62,6 +62,10 @@ export function isPointInRect(x, y, rect) {
 }
 
 window.addEventListener("keydown", event => {
+  if (state.modalOpen) {
+    return;
+  }
+
   if (PREVENT_DEFAULT_KEYS.includes(event.code)) {
     event.preventDefault();
   }
@@ -124,9 +128,19 @@ window.addEventListener("keyup", event => {
   keys[event.code] = false;
 });
 
-window.addEventListener("pointermove", updateMousePosition);
+window.addEventListener("pointermove", event => {
+  if (state.modalOpen) {
+    return;
+  }
+
+  updateMousePosition(event);
+});
 
 window.addEventListener("pointerdown", event => {
+  if (state.modalOpen || event.target !== canvas) {
+    return;
+  }
+
   updateMousePosition(event);
 
   if (event.button !== 0) {

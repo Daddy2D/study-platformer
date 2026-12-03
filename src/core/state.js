@@ -17,6 +17,7 @@ export const state = {
   uiSubtitle: "",
   uiHint: "",
   uiMessage: "",
+  modalOpen: false,
 
   // Объекты текущего уровня
   solids: [],
