@@ -22,10 +22,10 @@ export function createBoss(px, py, type) {
     1,
     SETTINGS.bossHealth + (isSnow ? 1 : 0) + (isCastle ? 2 : 0)
   );
-  const phase2At =
-    isSnow || isCastle
-      ? Math.max(1, Math.ceil(hp / 2))
-      : SETTINGS.bossPhase2At;
+  const phase2At = Math.min(
+    hp,
+    Math.max(1, SETTINGS.bossPhase2At)
+  );
 
   return {
     x: px + (TILE - width) / 2,
@@ -70,6 +70,10 @@ export function createBoss(px, py, type) {
       SETTINGS.bossBulletSpeed1 + (isSnow ? 0.4 : isCastle ? 0.2 : 0),
     bulletSpeed2:
       SETTINGS.bossBulletSpeed2 + (isSnow ? 0.4 : isCastle ? 0.2 : 0),
+    bulletCount1: SETTINGS.bossBulletCount1,
+    bulletCount2: SETTINGS.bossBulletCount2,
+    bulletSpread1: (SETTINGS.bossBulletSpread1 * Math.PI) / 180,
+    bulletSpread2: (SETTINGS.bossBulletSpread2 * Math.PI) / 180,
     bulletSize:
       SETTINGS.bossBulletWidth + (isSnow ? 2 : isCastle ? 4 : 0),
     jumpForce:
@@ -82,11 +86,6 @@ export function createBoss(px, py, type) {
       40,
       SETTINGS.bossJumpCooldown2 - (isSnow ? 10 : isCastle ? 5 : 0)
     ),
-    fanOffsets: isSnow
-      ? [-0.42, -0.21, 0, 0.21, 0.42]
-      : isCastle
-        ? [-0.5, 0, 0.5]
-        : [-0.26, 0, 0.26],
     jumpTimer: Math.max(
       60,
       SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isCastle ? 10 : 0)
@@ -280,10 +279,22 @@ function shootBossBullets() {
   const baseX = dir * Math.cos(angle);
   const baseY = Math.sin(angle);
 
-  const offsets =
+  const count =
     state.boss.phase === 2
-      ? state.boss.fanOffsets
-      : [0];
+      ? state.boss.bulletCount2
+      : state.boss.bulletCount1;
+  const spread =
+    state.boss.phase === 2
+      ? state.boss.bulletSpread2
+      : state.boss.bulletSpread1;
+
+  const offsets =
+    count <= 1
+      ? [0]
+      : Array.from(
+          { length: count },
+          (_, index) => (index - (count - 1) / 2) * spread
+        );
 
   for (const offset of offsets) {
     const cosOffset = Math.cos(offset);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOSS_PRESETS,
   DEFAULT_SETTINGS,
   EDITABLE_SETTINGS,
   SETTINGS,
@@ -80,6 +81,25 @@ describe("пресеты настроек", () => {
 
         expect(preset.values[field.key]).toBeGreaterThanOrEqual(field.min);
         expect(preset.values[field.key]).toBeLessThanOrEqual(field.max);
+      }
+    }
+  });
+});
+
+describe("пресеты босса", () => {
+  it("задают все параметры босса в допустимых границах", () => {
+    const bossFields = EDITABLE_SETTINGS.filter(field => field.group === "boss");
+
+    for (const preset of BOSS_PRESETS) {
+      for (const field of bossFields) {
+        const value = preset.values[field.key];
+
+        expect(value, `${preset.label}: ${field.key}`).toBeGreaterThanOrEqual(
+          field.min
+        );
+        expect(value, `${preset.label}: ${field.key}`).toBeLessThanOrEqual(
+          field.max
+        );
       }
     }
   });

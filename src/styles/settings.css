@@ -224,6 +224,49 @@ button.wide {
   margin-bottom: 0;
 }
 
+/* ---------- Босс ---------- */
+
+.boss-card {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-soft);
+}
+
+.boss-card[hidden] {
+  display: none;
+}
+
+.boss-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.boss-head h3 {
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.boss-head .presets {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+.boss-head .presets button {
+  flex: 0 1 auto;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+}
+
+.boss-card .hint {
+  margin-top: 0;
+}
+
 /* ---------- Пресеты ---------- */
 
 .presets {
