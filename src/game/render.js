@@ -958,6 +958,53 @@ function drawBossMessage() {
   ctx.restore();
 }
 
+function drawStarIcon(x, y, size) {
+  const C = getUiPalette();
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const outer = size / 2;
+  const inner = outer * 0.45;
+
+  ctx.beginPath();
+
+  for (let i = 0; i < 10; i++) {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+    const radius = i % 2 === 0 ? outer : inner;
+    const px = cx + Math.cos(angle) * radius;
+    const py = cy + Math.sin(angle) * radius;
+
+    if (i === 0) {
+      ctx.moveTo(px, py);
+    } else {
+      ctx.lineTo(px, py);
+    }
+  }
+
+  ctx.closePath();
+  ctx.fillStyle = C.accent;
+  ctx.fill();
+}
+
+function drawClockIcon(x, y, size) {
+  const C = getUiPalette();
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+
+  ctx.strokeStyle = C.fg2;
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, size / 2 - 1, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx, cy - size * 0.28);
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + size * 0.22, cy + size * 0.1);
+  ctx.stroke();
+}
+
 function drawHud() {
   const C = getUiPalette();
 
@@ -989,12 +1036,16 @@ function drawHud() {
 
   ctx.fillStyle = C.fg;
   ctx.font = uiFont(15, "700");
-  ctx.fillText(`Очки: ${state.score}`, 24, 88);
-  ctx.fillText(`Монеты: ${state.coinsTaken}/${state.coinsTotal}`, 190, 88);
-  ctx.fillText(`Ключи: ${state.keyCount}`, 24, 112);
+  drawStarIcon(24, 73, 18);
+  ctx.fillText(`Очки: ${state.score}`, 46, 88);
+  drawSprite("coin", C.warn, 190, 73, 18, 18);
+  ctx.fillText(`Монеты: ${state.coinsTaken}/${state.coinsTotal}`, 212, 88);
+  drawSprite("key", C.success, 24, 97, 18, 18);
+  ctx.fillText(`Ключи: ${state.keyCount}`, 46, 112);
+  drawClockIcon(190, 97, 18);
   ctx.fillText(
     `Время: ${formatTimeFrames(state.levelTimerFrames)}`,
-    190,
+    212,
     112
   );
 
