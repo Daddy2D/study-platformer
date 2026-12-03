@@ -1,4 +1,5 @@
 import {
+  BOSS_PRESETS,
   DEFAULT_SETTINGS,
   EDITABLE_SETTINGS,
   SETTINGS_PRESETS,
@@ -11,7 +12,7 @@ import {
   saveLevelSettings,
   deleteLevelSettings
 } from "../core/storage.js";
-import { LEVEL_NAMES, LEVEL_META } from "../data/levels/index.js";
+import { LEVELS, LEVEL_NAMES, LEVEL_META } from "../data/levels/index.js";
 
 // ============================================
 // СТРАНИЦА НАСТРОЕК УРОВНЕЙ
@@ -19,6 +20,9 @@ import { LEVEL_NAMES, LEVEL_META } from "../data/levels/index.js";
 
 const settingsFields = document.getElementById("settingsFields");
 const advancedFields = document.getElementById("advancedFields");
+const bossCard = document.getElementById("bossCard");
+const bossFields = document.getElementById("bossFields");
+const bossPresets = document.getElementById("bossPresets");
 const advancedPanel = document.querySelector(".advanced-panel");
 const levelSelect = document.getElementById("levelSelect");
 const levelHint = document.getElementById("levelHint");
@@ -92,6 +96,7 @@ function showToast(message, type) {
 function buildFields() {
   settingsFields.innerHTML = "";
   advancedFields.innerHTML = "";
+  bossFields.innerHTML = "";
 
   for (const field of EDITABLE_SETTINGS) {
     const wrapper = document.createElement("div");
@@ -156,7 +161,11 @@ function buildFields() {
     wrapper.appendChild(hint);
 
     const target =
-      field.group === "advanced" ? advancedFields : settingsFields;
+      field.group === "boss"
+        ? bossFields
+        : field.group === "advanced"
+          ? advancedFields
+          : settingsFields;
 
     target.appendChild(wrapper);
     fieldRefs.push({ field, number, range });
@@ -194,8 +203,13 @@ function readFormValues() {
 function buildOverrides() {
   const values = readFormValues();
   const overrides = {};
+  const hasBoss = levelHasBoss();
 
   for (const field of EDITABLE_SETTINGS) {
+    if (field.group === "boss" && !hasBoss) {
+      continue;
+    }
+
     if (values[field.key] !== DEFAULT_SETTINGS[field.key]) {
       overrides[field.key] = values[field.key];
     }
@@ -238,6 +252,64 @@ function buildPresets() {
 
     presetsElement.appendChild(button);
   }
+}
+
+function buildBossPresets() {
+  if (!bossPresets) {
+    return;
+  }
+
+  bossPresets.innerHTML = "";
+
+  for (const preset of BOSS_PRESETS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = preset.label;
+
+    button.addEventListener("click", () => {
+      for (const ref of fieldRefs) {
+        if (ref.field.group !== "boss") {
+          continue;
+        }
+
+        const value = preset.values[ref.field.key];
+
+        if (value === undefined) {
+          continue;
+        }
+
+        const clean = clampSettingValue(ref.field, value);
+        ref.number.value = formatValue(ref.field, clean);
+        ref.range.value = String(toDisplayValue(ref.field, clean));
+      }
+
+      dirty = true;
+      setStatus(
+        `Пресет босса «${preset.label}» выбран. Нажми «Сохранить».`,
+        "warn"
+      );
+    });
+
+    bossPresets.appendChild(button);
+  }
+}
+
+function levelHasBoss() {
+  if (!selectedKey) {
+    return false;
+  }
+
+  let rows;
+
+  if (selectedKey.startsWith("builtin:")) {
+    const index = Number(selectedKey.split(":")[1]);
+    rows = LEVELS[index] || null;
+  } else {
+    const id = selectedKey.slice("custom:".length);
+    rows = getCustomLevel(id)?.rows || null;
+  }
+
+  return Boolean(rows && rows.some(row => String(row).includes("Z")));
 }
 
 function populateLevels() {
@@ -308,6 +380,10 @@ function loadSelectedLevel() {
   const overrides = baseSettings || userOverrides
     ? { ...(baseSettings || {}), ...(userOverrides || {}) }
     : null;
+
+  if (bossCard) {
+    bossCard.hidden = !levelHasBoss();
+  }
 
   setFormValues(overrides);
   dirty = false;
@@ -438,5 +514,6 @@ window.addEventListener("beforeunload", event => {
 
 buildFields();
 buildPresets();
+buildBossPresets();
 populateLevels();
 loadSelectedLevel();

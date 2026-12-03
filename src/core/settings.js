@@ -197,6 +197,10 @@ export const DEFAULT_SETTINGS = {
   bossShootCooldown2: 78,
   bossBulletSpeed1: 4.2,
   bossBulletSpeed2: 5.2,
+  bossBulletCount1: 1,
+  bossBulletCount2: 3,
+  bossBulletSpread1: 12,
+  bossBulletSpread2: 15,
   bossBulletWidth: 14,
   bossBulletHeight: 14,
   bossBulletLife: 260,
@@ -397,7 +401,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossHealth",
-    group: "advanced",
+    group: "boss",
     label: "Здоровье босса",
     min: 1,
     max: 6,
@@ -405,8 +409,17 @@ export const EDITABLE_SETTINGS = [
     hint: "Сколько ударов прыжком выдерживает босс."
   },
   {
+    key: "bossPhase2At",
+    group: "boss",
+    label: "Вторая фаза с удара",
+    min: 1,
+    max: 6,
+    step: 1,
+    hint: "После какого оставшегося здоровья начинается вторая фаза."
+  },
+  {
     key: "bossSpeedPhase1",
-    group: "advanced",
+    group: "boss",
     label: "Скорость босса: фаза 1",
     min: 0.5,
     max: 3,
@@ -415,7 +428,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossSpeedPhase2",
-    group: "advanced",
+    group: "boss",
     label: "Скорость босса: фаза 2",
     min: 0.5,
     max: 3,
@@ -424,7 +437,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossShootCooldown1",
-    group: "advanced",
+    group: "boss",
     label: "Босс стреляет: фаза 1",
     min: 60,
     max: 240,
@@ -433,7 +446,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossShootCooldown2",
-    group: "advanced",
+    group: "boss",
     label: "Босс стреляет: фаза 2",
     min: 40,
     max: 180,
@@ -442,7 +455,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossBulletSpeed1",
-    group: "advanced",
+    group: "boss",
     label: "Снаряды босса: фаза 1",
     min: 2,
     max: 8,
@@ -451,12 +464,48 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossBulletSpeed2",
-    group: "advanced",
+    group: "boss",
     label: "Снаряды босса: фаза 2",
     min: 2,
     max: 8,
     step: 0.1,
     hint: "Скорость снарядов босса во второй фазе."
+  },
+  {
+    key: "bossBulletCount1",
+    group: "boss",
+    label: "Снарядов за выстрел: фаза 1",
+    min: 1,
+    max: 9,
+    step: 1,
+    hint: "Сколько снарядов вылетает разом в первой фазе."
+  },
+  {
+    key: "bossBulletCount2",
+    group: "boss",
+    label: "Снарядов за выстрел: фаза 2",
+    min: 1,
+    max: 9,
+    step: 1,
+    hint: "Сколько снарядов вылетает разом во второй фазе."
+  },
+  {
+    key: "bossBulletSpread1",
+    group: "boss",
+    label: "Разброс снарядов: фаза 1",
+    min: 0,
+    max: 45,
+    step: 1,
+    hint: "Угол между соседними снарядами в градусах."
+  },
+  {
+    key: "bossBulletSpread2",
+    group: "boss",
+    label: "Разброс снарядов: фаза 2",
+    min: 0,
+    max: 45,
+    step: 1,
+    hint: "Угол между соседними снарядами в градусах."
   },
   {
     key: "shooterRangeX",
@@ -487,7 +536,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossJumpForce",
-    group: "advanced",
+    group: "boss",
     label: "Сила прыжка босса",
     min: -18,
     max: -7,
@@ -496,7 +545,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossJumpCooldown1",
-    group: "advanced",
+    group: "boss",
     label: "Прыжки босса: фаза 1",
     min: 80,
     max: 300,
@@ -505,7 +554,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "bossJumpCooldown2",
-    group: "advanced",
+    group: "boss",
     label: "Прыжки босса: фаза 2",
     min: 50,
     max: 240,
@@ -691,6 +740,73 @@ export const SETTINGS_PRESETS = [
       springForce: -16,
       movingPlatformHorizontalSpeed: 1.0,
       movingPlatformVerticalSpeed: 0.8
+    }
+  }
+];
+
+// Пресеты только для босса: остальные параметры уровня не трогают.
+export const BOSS_PRESETS = [
+  {
+    id: "boss-easy",
+    label: "Лёгкий",
+    values: {
+      bossHealth: 2,
+      bossPhase2At: 1,
+      bossSpeedPhase1: 0.8,
+      bossSpeedPhase2: 1.2,
+      bossShootCooldown1: 180,
+      bossShootCooldown2: 130,
+      bossBulletSpeed1: 3.2,
+      bossBulletSpeed2: 4,
+      bossBulletCount1: 1,
+      bossBulletCount2: 3,
+      bossBulletSpread1: 12,
+      bossBulletSpread2: 10,
+      bossJumpForce: -10,
+      bossJumpCooldown1: 230,
+      bossJumpCooldown2: 150
+    }
+  },
+  {
+    id: "boss-normal",
+    label: "Обычный",
+    values: {
+      bossHealth: 3,
+      bossPhase2At: 1,
+      bossSpeedPhase1: 1.15,
+      bossSpeedPhase2: 1.85,
+      bossShootCooldown1: 125,
+      bossShootCooldown2: 78,
+      bossBulletSpeed1: 4.2,
+      bossBulletSpeed2: 5.2,
+      bossBulletCount1: 1,
+      bossBulletCount2: 3,
+      bossBulletSpread1: 12,
+      bossBulletSpread2: 15,
+      bossJumpForce: -12,
+      bossJumpCooldown1: 170,
+      bossJumpCooldown2: 105
+    }
+  },
+  {
+    id: "boss-hard",
+    label: "Злой",
+    values: {
+      bossHealth: 6,
+      bossPhase2At: 3,
+      bossSpeedPhase1: 1.6,
+      bossSpeedPhase2: 2.4,
+      bossShootCooldown1: 90,
+      bossShootCooldown2: 55,
+      bossBulletSpeed1: 5,
+      bossBulletSpeed2: 6.5,
+      bossBulletCount1: 3,
+      bossBulletCount2: 7,
+      bossBulletSpread1: 12,
+      bossBulletSpread2: 18,
+      bossJumpForce: -14.5,
+      bossJumpCooldown1: 110,
+      bossJumpCooldown2: 70
     }
   }
 ];

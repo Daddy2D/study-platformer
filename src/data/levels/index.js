@@ -88,10 +88,20 @@ export const LEVEL_META = [
   },
   {
     author: "",
-    note: "Снежные вершины и Ледяной страж."
+    note: "Снежные вершины и Ледяной страж.",
+    settings: {
+      bossPhase2At: 2,
+      bossBulletCount2: 5,
+      bossBulletSpread2: 12
+    }
   },
   {
     author: "",
-    note: "Каменный замок и Каменный страж."
+    note: "Каменный замок и Каменный страж.",
+    settings: {
+      bossPhase2At: 3,
+      bossBulletCount2: 3,
+      bossBulletSpread2: 28
+    }
   }
 ];
