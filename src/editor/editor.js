@@ -147,7 +147,7 @@ const TILES = {
     hint: "Сверху стоит, снизу и сбоку проходит насквозь."
   },
   "R": {
-    name: "Разрушаемый",
+    name: "Хрупкий",
     color: "#b8793f",
     letter: "R",
     textColor: "#ffffff",
@@ -1258,6 +1258,11 @@ function buildPalette() {
       image.alt = "";
       image.draggable = false;
       swatch.appendChild(image);
+
+      const letter = document.createElement("span");
+      letter.className = "swatch-letter";
+      letter.textContent = info.letter;
+      swatch.appendChild(letter);
     } else {
       swatch.classList.add("empty");
     }
