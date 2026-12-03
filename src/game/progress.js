@@ -89,13 +89,17 @@ function sanitizeProgress(raw) {
   }
 
   if (raw.levels && typeof raw.levels === "object") {
-    for (let index = 0; index < TOTAL_CAMPAIGN_LEVELS; index++) {
-      const record = sanitizeLevelProgress(
-        raw.levels[builtinLevelKey(index)]
-      );
+    // Сохраняем и записи уровней, которых сейчас нет в линии:
+    // если работы детей вернут из ветки, их прогресс останется.
+    for (const [key, value] of Object.entries(raw.levels)) {
+      if (!/^builtin:\d+$/.test(key)) {
+        continue;
+      }
+
+      const record = sanitizeLevelProgress(value);
 
       if (record) {
-        progress.levels[builtinLevelKey(index)] = record;
+        progress.levels[key] = record;
       }
     }
   }

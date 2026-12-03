@@ -1,9 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   calculateLevelStars,
   formatTimeFrames,
+  getLevelProgress,
   getStarsText
 } from "../src/game/progress.js";
+
+const originalLocalStorage = globalThis.localStorage;
+
+afterEach(() => {
+  globalThis.localStorage = originalLocalStorage;
+});
 
 function result(overrides) {
   return {
@@ -63,5 +70,39 @@ describe("getStarsText", () => {
 
   it("не выходит за пределы трёх звёзд", () => {
     expect(getStarsText(7)).toBe("★★★");
+  });
+});
+
+describe("getLevelProgress", () => {
+  it("не теряет прогресс уровня, убранного из линии", () => {
+    const key = "platformer.progress.v1";
+    const stored = {
+      levels: {
+        "builtin:10": {
+          completed: true,
+          stars: 3,
+          bestTimeFrames: 600,
+          bestLives: 3,
+          startLives: 3,
+          bestCoins: 5,
+          coinsTotal: 5,
+          attempts: 2,
+          lastTimeFrames: 600,
+          lastStars: 3
+        }
+      },
+      stats: { deaths: 0, attempts: 2, completions: 1 }
+    };
+
+    globalThis.localStorage = {
+      getItem: name => (name === key ? JSON.stringify(stored) : null),
+      setItem: () => {}
+    };
+
+    expect(getLevelProgress(10)).toMatchObject({
+      completed: true,
+      stars: 3
+    });
+    expect(getLevelProgress(0)).toBeNull();
   });
 });
