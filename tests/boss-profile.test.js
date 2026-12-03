@@ -1,0 +1,64 @@
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  deleteBossProfile,
+  getBossProfile,
+  saveBossProfile
+} from "../src/core/storage.js";
+
+const originalLocalStorage = globalThis.localStorage;
+
+afterEach(() => {
+  globalThis.localStorage = originalLocalStorage;
+});
+
+function useStorage() {
+  const store = new Map();
+
+  globalThis.localStorage = {
+    getItem: key => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value)
+  };
+
+  return store;
+}
+
+describe("профиль босса", () => {
+  it("возвращает null, если профиля нет", () => {
+    useStorage();
+
+    expect(getBossProfile("builtin:5")).toBeNull();
+  });
+
+  it("сохраняет тип и имя, обрезая имя", () => {
+    useStorage();
+
+    saveBossProfile("builtin:5", {
+      type: "snow",
+      name: "  Ледяной страж по имени Очень Длинное Имя  "
+    });
+
+    const profile = getBossProfile("builtin:5");
+
+    expect(profile.type).toBe("snow");
+    expect(profile.name.length).toBe(24);
+    expect(profile.name.startsWith("Ледяной страж")).toBe(true);
+  });
+
+  it("заменяет неизвестный тип на обычный", () => {
+    useStorage();
+    saveBossProfile("custom:lvl_1", { type: "дракон", name: "Дракон" });
+
+    expect(getBossProfile("custom:lvl_1")).toEqual({
+      type: "default",
+      name: "Дракон"
+    });
+  });
+
+  it("удаляет профиль", () => {
+    useStorage();
+    saveBossProfile("builtin:5", { type: "castle", name: "Страж" });
+    deleteBossProfile("builtin:5");
+
+    expect(getBossProfile("builtin:5")).toBeNull();
+  });
+});

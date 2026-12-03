@@ -13,7 +13,7 @@ import { player, hurtPlayer } from "./player.js";
 // он двигается быстрее, чаще прыгает и стреляет веером.
 
 
-export function createBoss(px, py, type) {
+export function createBoss(px, py, type, name) {
   const width = SETTINGS.bossWidth;
   const height = SETTINGS.bossHeight;
   const isSnow = type === "snow";
@@ -47,11 +47,11 @@ export function createBoss(px, py, type) {
     active: false,
     dead: false,
     type: isSnow ? "snow" : isCastle ? "castle" : "default",
-    title: isSnow
+    title: name || (isSnow
       ? "ЛЕДЯНОЙ СТРАЖ"
       : isCastle
         ? "КАМЕННЫЙ СТРАЖ"
-        : "БОСС",
+        : "БОСС"),
     spriteName: isSnow ? "snowBoss" : isCastle ? "castleBoss" : "boss",
     color: isSnow ? "#7fd8ff" : isCastle ? "#b08a5a" : "#7b2ff7",
     speedPhase1:

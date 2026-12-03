@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { generateMusic, MUSIC_MOODS } from "../src/core/music.js";
+
+describe("генератор музыки", () => {
+  it("один seed и настроение дают одинаковый трек", () => {
+    const first = generateMusic({ seed: 42, mood: "calm", tempo: 90 });
+    const second = generateMusic({ seed: 42, mood: "calm", tempo: 90 });
+
+    expect(second).toEqual(first);
+  });
+
+  it("разные seed дают разные треки", () => {
+    const first = generateMusic({ seed: 42, mood: "cheerful", tempo: 120 });
+    const second = generateMusic({ seed: 43, mood: "cheerful", tempo: 120 });
+
+    expect(second).not.toEqual(first);
+  });
+
+  it("собирает 32 шага и держит темп в границах", () => {
+    const slow = generateMusic({ seed: 7, mood: "tense", tempo: 1 });
+    const fast = generateMusic({ seed: 7, mood: "tense", tempo: 999 });
+
+    expect(slow.steps).toHaveLength(32);
+    expect(slow.tempo).toBe(60);
+    expect(fast.tempo).toBe(180);
+  });
+
+  it("для каждого настроения есть мелодия", () => {
+    for (const mood of MUSIC_MOODS) {
+      const track = generateMusic({ seed: 1, mood: mood.id, tempo: 100 });
+      const leadNotes = track.steps.filter(step => step.lead);
+
+      expect(leadNotes.length, mood.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("ноты остаются в слышимом диапазоне", () => {
+    const track = generateMusic({ seed: 5, mood: "boss", tempo: 140 });
+
+    for (const step of track.steps) {
+      for (const frequency of [step.lead, step.bass, ...(step.pad || [])]) {
+        if (frequency) {
+          expect(frequency).toBeGreaterThan(50);
+          expect(frequency).toBeLessThan(2000);
+        }
+      }
+    }
+  });
+});

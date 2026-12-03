@@ -21,6 +21,8 @@ export const STORAGE_KEYS = {
   testLevel: "platformer.testLevel.v1",
   sound: "platformer.sound.v1",
   audio: "platformer.audio.v1",
+  music: "platformer.music.v1",
+  bossProfiles: "platformer.bossProfiles.v1",
   levelSettings: "platformer.levelSettings.v1",
   progress: "platformer.progress.v1",
   editorDraft: "platformer.editorDraft.v1"
@@ -273,6 +275,98 @@ export function saveAudioVolumes(volumes) {
   };
 
   return writeStorage(STORAGE_KEYS.audio, clean);
+}
+
+const MUSIC_MOOD_IDS = new Set(["calm", "cheerful", "tense", "boss"]);
+
+export function getMusicSettings() {
+  const raw = readStorage(STORAGE_KEYS.music, {});
+  const mood = raw && MUSIC_MOOD_IDS.has(raw.mood) ? raw.mood : "calm";
+  const tempo = Number(raw && raw.tempo);
+  const seed = Number(raw && raw.seed);
+
+  return {
+    mood,
+    tempo: Number.isFinite(tempo)
+      ? Math.max(60, Math.min(180, Math.round(tempo)))
+      : 96,
+    seed: Number.isFinite(seed) ? Math.trunc(seed) : 20261203
+  };
+}
+
+export function saveMusicSettings(settings) {
+  const clean = {
+    mood: MUSIC_MOOD_IDS.has(settings.mood) ? settings.mood : "calm",
+    tempo: Math.max(60, Math.min(180, Math.round(Number(settings.tempo) || 96))),
+    seed: Math.trunc(Number(settings.seed) || 20261203)
+  };
+
+  return writeStorage(STORAGE_KEYS.music, clean);
+}
+
+// Тип и имя босса храним отдельно от числовых настроек уровня.
+const BOSS_TYPES = new Set(["default", "snow", "castle"]);
+
+function getAllBossProfiles() {
+  const all = readStorage(STORAGE_KEYS.bossProfiles, {});
+
+  if (!all || typeof all !== "object" || Array.isArray(all)) {
+    return {};
+  }
+
+  return all;
+}
+
+export function getBossProfile(settingsKey) {
+  if (!settingsKey) {
+    return null;
+  }
+
+  const all = getAllBossProfiles();
+  const raw = all[settingsKey];
+
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+
+  return {
+    type: BOSS_TYPES.has(raw.type) ? raw.type : "default",
+    name: typeof raw.name === "string" ? raw.name.trim().slice(0, 24) : ""
+  };
+}
+
+export function saveBossProfile(settingsKey, profile) {
+  if (!settingsKey) {
+    return false;
+  }
+
+  const all = getAllBossProfiles();
+  const clean = {
+    type: BOSS_TYPES.has(profile && profile.type) ? profile.type : "default",
+    name: typeof profile?.name === "string"
+      ? profile.name.trim().slice(0, 24)
+      : ""
+  };
+
+  all[settingsKey] = clean;
+
+  return writeStorage(STORAGE_KEYS.bossProfiles, all);
+}
+
+export function deleteBossProfile(settingsKey) {
+  if (!settingsKey) {
+    return false;
+  }
+
+  const all = getAllBossProfiles();
+
+  if (all[settingsKey] === undefined) {
+    return true;
+  }
+
+  delete all[settingsKey];
+
+  return writeStorage(STORAGE_KEYS.bossProfiles, all);
 }
 
 // ============================================

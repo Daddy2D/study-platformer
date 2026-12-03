@@ -92,6 +92,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overflow-y: auto;
       background: color-mix(in oklab, var(--fg) 42%, transparent);
     }
 
@@ -101,12 +102,19 @@
 
     .sound-card {
       width: min(420px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      box-sizing: border-box;
       padding: var(--space-5);
       color: var(--fg);
       background: var(--surface);
       border: 2px solid var(--border);
       border-radius: var(--radius-md);
       box-shadow: var(--elev-raised);
+    }
+
+    .sound-card * {
+      box-sizing: border-box;
     }
 
     .sound-card h2 {
@@ -138,6 +146,35 @@
     .sound-row input[type="range"] {
       width: 100%;
       accent-color: var(--accent);
+    }
+
+    .music-generator {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .music-generator h3 {
+      margin: 0 0 var(--space-3);
+      font-family: var(--font-body);
+      font-size: var(--text-lg);
+      font-weight: 800;
+    }
+
+    .music-generator select,
+    .music-generator input[type="number"] {
+      width: 100%;
+      padding: var(--space-2) var(--space-3);
+      color: var(--fg);
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+    }
+
+    .music-generator button {
+      width: 100%;
+      margin-top: var(--space-2);
     }
 
     .sound-actions {
@@ -200,6 +237,29 @@
         <span>Эффекты <output id="sfxValue">80%</output></span>
         <input id="sfxVolume" type="range" min="0" max="100" step="1" value="80">
       </label>
+
+      <div class="music-generator">
+        <h3>Мелодия</h3>
+        <label class="sound-row">
+          <span>Настроение</span>
+          <select id="musicMood">
+            <option value="calm">Спокойное</option>
+            <option value="cheerful">Бодрое</option>
+            <option value="tense">Тревожное</option>
+            <option value="boss">Босс</option>
+          </select>
+        </label>
+        <label class="sound-row">
+          <span>Темп <output id="musicTempoValue">96</output></span>
+          <input id="musicTempo" type="range" min="60" max="180" step="1" value="96">
+        </label>
+        <label class="sound-row">
+          <span>Зерно</span>
+          <input id="musicSeed" type="number" min="1" max="999999" step="1" value="20261203">
+        </label>
+        <button id="musicGenerate" type="button">Сочинить заново</button>
+      </div>
+
       <div class="sound-actions">
         <button id="soundToggle" type="button">Выключить звук</button>
         <button id="soundClose" type="button" class="primary">Готово</button>
