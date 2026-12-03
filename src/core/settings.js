@@ -336,7 +336,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "movingPlatformHorizontalSpeed",
-    label: "Скорость платформ →",
+    label: "Платформы →",
     min: 0.5,
     max: 3,
     step: 0.1,
@@ -344,7 +344,7 @@ export const EDITABLE_SETTINGS = [
   },
   {
     key: "movingPlatformVerticalSpeed",
-    label: "Скорость платформ ↑",
+    label: "Платформы ↑",
     min: 0.5,
     max: 3,
     step: 0.1,

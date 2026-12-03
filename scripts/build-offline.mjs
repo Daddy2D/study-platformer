@@ -13,6 +13,7 @@ import { build } from "esbuild";
 const OUT_DIR = "dist-offline";
 const SPRITES_DIR = "public/sprites";
 const TOKENS_CSS = "docs/design/tokens.css";
+const FONTS_CSS = "src/styles/fonts.css";
 
 const MIME = {
   ".svg": "image/svg+xml",
@@ -42,6 +43,16 @@ function spriteReplacements() {
     });
 }
 
+// Шрифты превращаем в data URL: file:// не должен зависеть от папки fonts
+function inlineFonts(css) {
+  return css.replace(/url\((["']?)([^"')]+\.woff2)\1\)/g, (match, quote, file) => {
+    const fontPath = path.resolve(path.dirname(FONTS_CSS), file);
+    const data = fs.readFileSync(fontPath).toString("base64");
+
+    return `url(data:font/woff2;base64,${data})`;
+  });
+}
+
 async function bundle(entry) {
   const result = await build({
     entryPoints: [entry],
@@ -52,7 +63,23 @@ async function bundle(entry) {
     legalComments: "none",
     charset: "utf8",
     outdir: OUT_DIR,
-    write: false
+    write: false,
+    plugins: [
+      {
+        // CSS в офлайне вставляется в HTML отдельно, esbuild его не трогает.
+        name: "skip-css",
+        setup(build) {
+          build.onResolve({ filter: /\.css$/ }, args => ({
+            path: args.path,
+            namespace: "skip-css"
+          }));
+          build.onLoad(
+            { filter: /.*/, namespace: "skip-css" },
+            () => ({ contents: "", loader: "js" })
+          );
+        }
+      }
+    ]
   });
 
   return result.outputFiles.find(file => file.path.endsWith(".js")).text;
@@ -64,6 +91,7 @@ async function main() {
 
   const sprites = spriteReplacements();
   const tokens = fs.readFileSync(TOKENS_CSS, "utf8");
+  const fonts = inlineFonts(fs.readFileSync(FONTS_CSS, "utf8"));
   const report = [];
 
   for (const page of PAGES) {
@@ -88,21 +116,20 @@ async function main() {
       throw new Error(`не нашёл скрипт точки входа в ${page.html}`);
     }
 
-    if (page.css) {
-      // В офлайне @import некуда вести: токены вставляем в тот же <style>.
-      const css = fs
-        .readFileSync(page.css, "utf8")
-        .replace(/@import\s+["'][^"']*tokens\.css["'];?\s*/g, "");
+    if (page.css || page.tokens) {
+      // В офлайне @import некуда вести: токены и шрифты вставляем в тот же <style>.
+      const css = page.css
+        ? fs
+            .readFileSync(page.css, "utf8")
+            .replace(/@import\s+["'][^"']*tokens\.css["'];?\s*/g, "")
+            .replace(/@import\s+["'][^"']*fonts\.css["'];?\s*/g, "")
+        : "";
+
+      const styles = [tokens, fonts, css].filter(Boolean).join("\n");
 
       html = html.replace(
         "</head>",
-        `  <style>\n${tokens}\n${css}\n</style>\n</head>`
-      );
-    } else if (page.tokens) {
-      // Игре токены нужны для рамки канваса и тач-кнопок.
-      html = html.replace(
-        "</head>",
-        `  <style>\n${tokens}\n</style>\n</head>`
+        `  <style>\n${styles}\n</style>\n</head>`
       );
     }
 

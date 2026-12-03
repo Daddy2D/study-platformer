@@ -4,6 +4,7 @@
    ============================================ */
 
 @import "../../docs/design/tokens.css";
+@import "./fonts.css";
 
 * {
   box-sizing: border-box;
@@ -19,6 +20,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
+  font-size: var(--text-base);
 }
 
 button,
@@ -39,19 +41,27 @@ summary:focus-visible {
 button {
   padding: var(--space-2) var(--space-4);
   min-height: 44px;
+  font-weight: 800;
   color: var(--fg);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
     background var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard);
+    border-color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 button:hover:not(:disabled) {
   background: var(--surface-warm);
   border-color: var(--accent);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
 }
 
 button:disabled {
@@ -63,6 +73,7 @@ button.primary {
   color: var(--accent-on);
   background: var(--accent);
   border-color: var(--accent);
+  border-bottom-color: var(--accent-active);
 }
 
 button.primary:hover:not(:disabled) {
@@ -74,6 +85,7 @@ button.green {
   color: var(--accent-on);
   background: var(--success);
   border-color: var(--success);
+  border-bottom-color: color-mix(in oklab, var(--success), black 18%);
 }
 
 button.green:hover:not(:disabled) {
@@ -108,6 +120,7 @@ button.wide {
   color: var(--fg);
   font-family: var(--font-display);
   font-size: var(--text-xl);
+  font-weight: 700;
   letter-spacing: var(--tracking-display);
   white-space: nowrap;
 }
@@ -115,7 +128,7 @@ button.wide {
 .back-link {
   padding: var(--space-2) var(--space-3);
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
   background: var(--surface-warm);
   border-radius: var(--radius-pill);
@@ -156,7 +169,7 @@ button.wide {
 .card {
   padding: var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--border-soft);
+  border: 2px solid var(--border-soft);
   border-radius: var(--radius-md);
   box-shadow: var(--elev-flat);
 }
@@ -164,9 +177,9 @@ button.wide {
 .card h2 {
   margin: 0 0 var(--space-3);
   color: var(--fg-2);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .field {
@@ -183,7 +196,7 @@ button.wide {
   padding: var(--space-2) var(--space-3);
   color: var(--fg);
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: var(--radius-sm);
   outline: none;
   transition: border-color var(--motion-fast) var(--ease-standard);
@@ -235,7 +248,7 @@ button.wide {
 .setting-field {
   padding: var(--space-3);
   background: var(--bg);
-  border: 1px solid var(--border-soft);
+  border: 2px solid var(--border-soft);
   border-radius: var(--radius-sm);
 }
 
@@ -250,7 +263,7 @@ button.wide {
 .setting-head label {
   color: var(--fg);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .setting-head input[type="number"] {
@@ -259,9 +272,10 @@ button.wide {
   color: var(--fg);
   text-align: right;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: var(--radius-sm);
   outline: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .setting-head input[type="number"]:focus {
@@ -270,8 +284,54 @@ button.wide {
 
 .setting-field input[type="range"] {
   width: 100%;
-  margin: var(--space-1) 0 var(--space-2);
-  accent-color: var(--accent);
+  height: 8px;
+  margin: var(--space-2) 0 var(--space-3);
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--border-soft);
+  border-radius: var(--radius-pill);
+  outline: none;
+}
+
+.setting-field input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  background: var(--border-soft);
+  border-radius: var(--radius-pill);
+}
+
+.setting-field input[type="range"]::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.setting-field input[type="range"]::-moz-range-track {
+  height: 8px;
+  background: var(--border-soft);
+  border-radius: var(--radius-pill);
+}
+
+.setting-field input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.setting-field input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--focus-ring);
+}
+
+.setting-field input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: var(--focus-ring);
 }
 
 .setting-field .hint {

@@ -603,6 +603,10 @@ function drawUiButtons() {
 
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
+    // Нижняя грань: кнопка выглядит объёмной и проседает при нажатии
+    ctx.fillStyle = selected ? C.accent : C.border;
+    ctx.fillRect(rect.x + 2, rect.y + rect.h - 5, rect.w - 4, 3);
+
     ctx.strokeStyle = selected ? C.accent : C.border;
     ctx.lineWidth = selected ? 4 : 2;
     ctx.strokeRect(rect.x + 1, rect.y + 1, rect.w - 2, rect.h - 2);
@@ -613,14 +617,14 @@ function drawUiButtons() {
     ctx.fillStyle = C.fg;
 
     if (button.sub) {
-      ctx.font = uiFont(20, "bold");
+      ctx.font = uiFont(20, "800");
       ctx.fillText(button.label, cx, rect.y + rect.h / 2 - 2, rect.w - 24);
 
-      ctx.font = uiFont(13);
+      ctx.font = uiFont(13, "600");
       ctx.fillStyle = selected ? C.fg2 : C.muted;
       ctx.fillText(button.sub, cx, rect.y + rect.h / 2 + 16, rect.w - 24);
     } else {
-      ctx.font = uiFont(21, "bold");
+      ctx.font = uiFont(21, "800");
       ctx.fillText(button.label, cx, rect.y + rect.h / 2 + 7, rect.w - 24);
     }
   }
@@ -659,7 +663,7 @@ function drawStatsScreen() {
     state.uiTitle,
     canvas.width / 2,
     78,
-    uiFont(44, "bold"),
+    uiFont(44, "800", "display"),
     C.fg
   );
 
@@ -667,7 +671,7 @@ function drawStatsScreen() {
     state.uiSubtitle,
     canvas.width / 2,
     112,
-    uiFont(18),
+    uiFont(18, "600"),
     C.fg2
   );
 
@@ -680,7 +684,7 @@ function drawStatsScreen() {
   ctx.strokeRect(80, 135, 800, 92);
 
   ctx.textAlign = "left";
-  ctx.font = uiFont(18, "bold");
+  ctx.font = uiFont(18, "800");
   ctx.fillStyle = C.fg;
 
   ctx.fillText(
@@ -718,7 +722,7 @@ function drawStatsScreen() {
     const y = 274 + row * 46;
 
     ctx.textAlign = "left";
-    ctx.font = uiFont(16, "bold");
+    ctx.font = uiFont(16, "800");
     ctx.fillStyle = achievement.unlocked ? C.success : C.muted;
 
     ctx.fillText(
@@ -727,7 +731,7 @@ function drawStatsScreen() {
       y
     );
 
-    ctx.font = uiFont(12);
+    ctx.font = uiFont(12, "600");
     ctx.fillStyle = achievement.unlocked ? C.fg2 : C.muted;
 
     ctx.fillText(achievement.description, x + 18, y + 17);
@@ -741,7 +745,7 @@ function drawStatsScreen() {
     state.uiHint,
     canvas.width / 2,
     530,
-    uiFont(14),
+    uiFont(14, "600"),
     C.fg2
   );
 }
@@ -755,7 +759,7 @@ function drawMenuScreen() {
 
   // Заголовок с мягким светлым контуром, как наклейка
   ctx.textAlign = "center";
-  ctx.font = uiFont(52, "bold");
+  ctx.font = uiFont(52, "800", "display");
   ctx.lineWidth = 10;
   ctx.strokeStyle = withAlpha(C.bg, 0.92);
   ctx.strokeText(state.uiTitle, canvas.width / 2, 98);
@@ -767,7 +771,7 @@ function drawMenuScreen() {
     state.uiSubtitle,
     canvas.width / 2,
     138,
-    uiFont(20),
+    uiFont(20, "600"),
     C.fg2,
     canvas.width - 80
   );
@@ -777,7 +781,7 @@ function drawMenuScreen() {
       state.uiMessage,
       canvas.width / 2,
       firstButtonY - 22,
-      uiFont(17),
+      uiFont(17, "600"),
       C.fg,
       canvas.width - 80
     );
@@ -790,7 +794,7 @@ function drawMenuScreen() {
     state.uiHint,
     canvas.width / 2,
     state.gameState === "custom" ? canvas.height - 12 : canvas.height - 26,
-    uiFont(16),
+    uiFont(16, "600"),
     C.fg2,
     canvas.width - 60
   );
@@ -831,7 +835,7 @@ function drawSelectedLevelInfo() {
       author,
       canvas.width / 2,
       y,
-      uiFont(16, "bold"),
+      uiFont(16, "800"),
       C.fg,
       canvas.width - 80
     );
@@ -842,7 +846,7 @@ function drawSelectedLevelInfo() {
       note,
       canvas.width / 2,
       y + 24,
-      uiFont(15),
+      uiFont(15, "600"),
       C.fg2,
       canvas.width - 80
     );
@@ -865,21 +869,20 @@ function drawBossHud() {
   const y = 14;
   const height = 68;
 
-  ctx.fillStyle = withAlpha(C.surface, 0.94);
+  ctx.fillStyle = C.surface;
   ctx.fillRect(x, y, width, height);
 
   ctx.strokeStyle = C.border;
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, width, height);
-
   ctx.textAlign = "left";
   ctx.fillStyle = C.danger;
-  ctx.font = uiFont(18, "bold");
+  ctx.font = uiFont(17, "800");
   ctx.fillText(state.boss.title, x + 14, y + 25);
 
   ctx.textAlign = "right";
   ctx.fillStyle = C.fg2;
-  ctx.font = uiFont(15);
+  ctx.font = uiFont(14, "600");
   ctx.fillText(
     `Фаза ${state.boss.phase} из 2`,
     x + width - 14,
@@ -911,7 +914,7 @@ function drawBossHud() {
   if (!state.boss.active) {
     ctx.textAlign = "center";
     ctx.fillStyle = C.muted;
-    ctx.font = uiFont(14);
+    ctx.font = uiFont(14, "600");
     ctx.fillText("Босс ждёт игрока", x + width / 2, y + height - 6);
   }
 }
@@ -926,7 +929,7 @@ function drawBossMessage() {
   const padding = 22;
 
   ctx.save();
-  ctx.font = uiFont(24, "bold");
+  ctx.font = uiFont(24, "800");
 
   const textWidth = Math.min(
     canvas.width - 80,
@@ -947,7 +950,7 @@ function drawBossMessage() {
     state.bossMessageText,
     canvas.width / 2,
     132,
-    uiFont(24, "bold"),
+    uiFont(24, "800"),
     C.accentOn,
     canvas.width - 100
   );
@@ -960,15 +963,15 @@ function drawHud() {
 
   ctx.save();
 
-  ctx.fillStyle = withAlpha(C.surface, 0.94);
-  ctx.fillRect(12, 12, 375, 168);
+  ctx.fillStyle = C.surface;
+  ctx.fillRect(12, 12, 360, 148);
 
   ctx.strokeStyle = C.border;
   ctx.lineWidth = 2;
-  ctx.strokeRect(12, 12, 375, 168);
+  ctx.strokeRect(12, 12, 360, 148);
 
   ctx.fillStyle = C.fg;
-  ctx.font = uiFont(20, "bold");
+  ctx.font = uiFont(17, "800");
   ctx.textAlign = "left";
 
   const levelLabel =
@@ -978,34 +981,30 @@ function drawHud() {
         ? "Проверка уровня"
         : "Свой уровень";
 
-  ctx.fillText(levelLabel, 24, 42);
+  ctx.fillText(levelLabel, 24, 40, 336);
 
-  ctx.font = uiFont(16);
+  ctx.font = uiFont(14, "600");
   ctx.fillStyle = C.fg2;
-  ctx.fillText(state.currentLevelName, 24, 66, 350);
+  ctx.fillText(state.currentLevelName, 24, 62, 336);
 
   ctx.fillStyle = C.fg;
-  ctx.font = uiFont(18);
-  ctx.fillText(`Очки: ${state.score}`, 24, 96);
-  ctx.fillText(`Монеты: ${state.coinsTaken}/${state.coinsTotal}`, 190, 96);
-  ctx.fillText(`Ключи: ${state.keyCount}`, 24, 122);
+  ctx.font = uiFont(15, "700");
+  ctx.fillText(`Очки: ${state.score}`, 24, 88);
+  ctx.fillText(`Монеты: ${state.coinsTaken}/${state.coinsTotal}`, 190, 88);
+  ctx.fillText(`Ключи: ${state.keyCount}`, 24, 112);
   ctx.fillText(
     `Время: ${formatTimeFrames(state.levelTimerFrames)}`,
     190,
-    122
+    112
   );
 
-  ctx.font = uiFont(16);
-  ctx.fillStyle = C.fg2;
-  ctx.fillText("Жизни:", 24, 156);
-
   for (let i = 0; i < SETTINGS.startLives; i++) {
-    drawHeart(82 + i * 30, 138, 24, i < state.lives);
+    drawHeart(24 + i * 28, 124, 20, i < state.lives);
   }
 
   // Подсказка по управлению только на первом уровне
   if (state.levelSource === "builtin" && state.currentLevelIndex === 0 && !state.levelComplete) {
-    ctx.fillStyle = withAlpha(C.surface, 0.92);
+    ctx.fillStyle = C.surface;
     ctx.fillRect(400, 12, 548, 32);
 
     ctx.strokeStyle = C.border;
@@ -1013,7 +1012,7 @@ function drawHud() {
     ctx.strokeRect(400, 12, 548, 32);
 
     ctx.fillStyle = C.fg;
-    ctx.font = uiFont(15);
+    ctx.font = uiFont(14, "600");
     ctx.fillText(
       "← → — движение   Space — прыжок   P — пауза   R — заново   Q — меню",
       414,
@@ -1032,7 +1031,7 @@ function drawOverlayTitle(title, subtitle, color) {
   const cx = canvas.width / 2;
 
   ctx.textAlign = "center";
-  ctx.font = uiFont(44, "bold");
+  ctx.font = uiFont(44, "800", "display");
   ctx.lineWidth = 10;
   ctx.strokeStyle = withAlpha(C.bg, 0.92);
   ctx.strokeText(title, cx, 215);
@@ -1045,7 +1044,7 @@ function drawOverlayTitle(title, subtitle, color) {
       subtitle,
       cx,
       252,
-      uiFont(21),
+      uiFont(21, "600"),
       C.fg2,
       canvas.width - 80
     );
@@ -1066,7 +1065,7 @@ function drawOverlays() {
       state.uiHint,
       canvas.width / 2,
       canvas.height - 26,
-      uiFont(16),
+      uiFont(16, "600"),
       C.fg2
     );
     return;
@@ -1083,7 +1082,7 @@ function drawOverlays() {
       state.uiHint,
       canvas.width / 2,
       canvas.height - 26,
-      uiFont(16),
+      uiFont(16, "600"),
       C.fg2
     );
     return;
@@ -1100,7 +1099,7 @@ function drawOverlays() {
       state.uiHint,
       canvas.width / 2,
       canvas.height - 26,
-      uiFont(16),
+      uiFont(16, "600"),
       C.fg2
     );
     return;
@@ -1117,7 +1116,7 @@ function drawOverlays() {
       "УРОВЕНЬ ПРОЙДЕН!",
       canvas.width / 2,
       148,
-      uiFont(42, "bold"),
+      uiFont(42, "800", "display"),
       C.success
     );
 
@@ -1125,7 +1124,7 @@ function drawOverlays() {
       `Время: ${formatTimeFrames(state.levelTimerFrames)}`,
       canvas.width / 2,
       202,
-      uiFont(24),
+      uiFont(24, "600"),
       C.fg2
     );
 
@@ -1133,7 +1132,7 @@ function drawOverlays() {
       `Монеты: ${state.coinsTaken}/${state.coinsTotal}   Жизни: ${state.lives}`,
       canvas.width / 2,
       238,
-      uiFont(20),
+      uiFont(20, "600"),
       C.fg
     );
 
@@ -1141,7 +1140,7 @@ function drawOverlays() {
       `Звёзды: ${getStarsText(stars)}`,
       canvas.width / 2,
       290,
-      uiFont(36, "bold"),
+      uiFont(36, "800", "display"),
       C.accent
     );
 
@@ -1157,7 +1156,7 @@ function drawOverlays() {
         credit,
         canvas.width / 2,
         322,
-        uiFont(17),
+        uiFont(17, "600"),
         C.fg2,
         canvas.width - 80
       );
@@ -1169,7 +1168,7 @@ function drawOverlays() {
           "Новый рекорд времени!",
           canvas.width / 2,
           352,
-          uiFont(18),
+          uiFont(18, "800"),
           C.success
         );
       }
@@ -1178,7 +1177,7 @@ function drawOverlays() {
         `Лучшее: ${formatTimeFrames(result.bestTimeFrames)} · жизни: ${result.bestLives}`,
         canvas.width / 2,
         result.newBestTime ? 376 : 354,
-        uiFont(18),
+        uiFont(18, "600"),
         C.fg2
       );
     }
@@ -1192,7 +1191,7 @@ function drawOverlays() {
       nextText,
       canvas.width / 2,
       408,
-      uiFont(22),
+      uiFont(22, "600"),
       C.fg2
     );
   }
