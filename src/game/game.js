@@ -101,7 +101,7 @@ function rebuildUi() {
   );
 
   if (state.gameState === "menu") {
-    state.uiTitle = "МИНИ-ПЛАТФОРМЕР";
+    state.uiTitle = "StudyPlatformer";
     state.uiSubtitle = "Играем и учимся делать уровни";
     state.uiHint = "↑ ↓ — выбор    Enter или клик — ОК    M — звук";
 
