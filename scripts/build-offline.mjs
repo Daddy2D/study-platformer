@@ -143,13 +143,20 @@ async function main() {
     report.push(`${page.html} — ${Math.round(html.length / 1024)} КБ`);
   }
 
-  // Пак испытаний уже внутри игры, но кладём JSON рядом:
-  // его можно перенести на другой компьютер.
-  const packSource = path.join("src", "data", "challenge-pack.json");
+  // Паки уже внутри игры, но кладём JSON рядом:
+  // их можно перенести на другой компьютер.
+  const packs = [
+    { file: "challenge-pack.json", out: "Испытания.json", label: "пак уровней (50)" },
+    { file: "serious-pack.json", out: "Серьёзные.json", label: "пилот длинного уровня" }
+  ];
 
-  if (fs.existsSync(packSource)) {
-    fs.copyFileSync(packSource, path.join(OUT_DIR, "Испытания.json"));
-    report.push("Испытания.json — пак уровней (50)");
+  for (const pack of packs) {
+    const source = path.join("src", "data", pack.file);
+
+    if (fs.existsSync(source)) {
+      fs.copyFileSync(source, path.join(OUT_DIR, pack.out));
+      report.push(`${pack.out} — ${pack.label}`);
+    }
   }
 
   fs.writeFileSync(
@@ -165,6 +172,9 @@ async function main() {
       "Они уже стоят в игре: меню «Мои уровни» → группа «Испытания».",
       "JSON нужен, только чтобы перенести пак на другой компьютер:",
       "редактор → «Загрузить JSON» → выбери файл.",
+      "",
+      "Серьёзные.json — длинный уровень «Долина мостов»: он тоже уже в игре,",
+      "в «Моих уровнях» группой «Серьёзные».",
       "",
       "Свои уровни, настройки и прогресс сохраняются в браузере на этом компьютере.",
       "Чтобы перенести уровень, скачай его из редактора кнопкой «Скачать JSON».",
