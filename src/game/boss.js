@@ -5,7 +5,8 @@ import {
   addScreenShake,
   spawnBossDefeatBurst,
   spawnBossHitBurst,
-  spawnBossPhaseBurst
+  spawnBossPhaseBurst,
+  spawnMuzzleFlash
 } from "../core/effects.js";
 import { intersects, forSolidRects, clamp } from "./collision.js";
 import { player, hurtPlayer } from "./player.js";
@@ -323,6 +324,15 @@ function shootBossBullets() {
       dead: false
     });
   }
+
+  const muzzleColor =
+    state.boss.type === "snow"
+      ? "#7cc7ff"
+      : state.boss.type === "castle"
+        ? "#ffb35c"
+        : "#b54bff";
+
+  spawnMuzzleFlash(startX, startY, muzzleColor);
 }
 
 function damageBoss() {

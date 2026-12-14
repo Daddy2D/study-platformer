@@ -331,6 +331,32 @@ export function spawnBossHitBurst(x, y) {
   spawnFloatingText(x, y - 14, "+20", "#d9a6ff");
 }
 
+export function spawnMuzzleFlash(x, y, color = "#ffd166") {
+  spawnFlash(x, y, color, { radius: 14, life: 9 });
+  spawnBurst(x, y, {
+    colors: [color, "#ffffff"],
+    count: 6,
+    speed: 2.2,
+    gravity: 0.05,
+    life: [8, 16],
+    size: [2, 4],
+    shape: "spark"
+  });
+}
+
+export function spawnBulletImpact(x, y, color = "#ffd166") {
+  spawnRing(x, y, color, { radius: 3, speed: 2.5, width: 2, life: 12 });
+  spawnBurst(x, y, {
+    colors: [color, "#ffffff"],
+    count: 6,
+    speed: 2,
+    gravity: 0.1,
+    life: [10, 20],
+    size: [1.5, 3],
+    shape: "spark"
+  });
+}
+
 export function spawnBossDefeatBurst(x, y) {
   spawnConfetti(x, y, 120);
   spawnRing(x, y, "#ffffff", { radius: 12, speed: 7, width: 5, life: 30 });
@@ -348,8 +374,7 @@ export function spawnBossDefeatBurst(x, y) {
   spawnFloatingText(x, y - 24, "+100", "#ffd23d");
 }
 
-export function spawnBossPhaseBurst(x, y) {
-  spawnScreenFlash("#b54bff", 0.22, 16);
+export function spawnBossPhaseBurst(x, y) {  spawnScreenFlash("#b54bff", 0.22, 16);
   spawnRing(x, y, "#b54bff", { radius: 14, speed: 6, width: 5, life: 26 });
   spawnBurst(x, y, {
     colors: ["#ffffff", "#d9a6ff", "#b54bff"],

@@ -7,7 +7,7 @@ import {
 } from "../core/storage.js";
 import { TILE_CHARS, validateLevelRows } from "../core/level-format.js";
 import { playSound } from "../core/sound.js";
-import { resetEffects } from "../core/effects.js";
+import { resetEffects, spawnMuzzleFlash } from "../core/effects.js";
 import { intersects, clamp } from "./collision.js";
 import { player, placePlayer } from "./player.js";
 import { createBoss } from "./boss.js";
@@ -276,6 +276,11 @@ export function updateCannons() {
 
     cannon.shootCooldown = SETTINGS.cannonCooldown;
     playSound("cannon");
+    spawnMuzzleFlash(
+      cannon.x + cannon.w / 2 + cannon.dir * (cannon.w / 2 + 6),
+      cannon.y + cannon.h / 2,
+      "#ffd166"
+    );
   }
 }
 

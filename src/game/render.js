@@ -1217,15 +1217,15 @@ function drawHud() {
 
   ctx.save();
 
-  ctx.fillStyle = C.surface;
-  ctx.fillRect(12, 12, 360, 148);
+  ctx.fillStyle = withAlpha(C.surface, 0.92);
+  ctx.fillRect(10, 10, 430, 68);
 
   ctx.strokeStyle = C.border;
   ctx.lineWidth = 2;
-  ctx.strokeRect(12, 12, 360, 148);
+  ctx.strokeRect(10, 10, 430, 68);
 
   ctx.fillStyle = C.fg;
-  ctx.font = uiFont(17, "800");
+  ctx.font = uiFont(13, "800");
   ctx.textAlign = "left";
 
   const levelLabel =
@@ -1235,46 +1235,57 @@ function drawHud() {
         ? "Проверка уровня"
         : "Свой уровень";
 
-  ctx.fillText(levelLabel, 24, 40, 336);
+  ctx.fillText(levelLabel, 20, 28, 300);
 
-  ctx.font = uiFont(14, "600");
+  ctx.font = uiFont(11, "600");
   ctx.fillStyle = C.fg2;
-  ctx.fillText(state.currentLevelName, 24, 62, 336);
-
-  ctx.fillStyle = C.fg;
-  ctx.font = uiFont(15, "700");
-  drawStarIcon(24, 73, 18);
-  ctx.fillText(`Очки: ${state.score}`, 46, 88);
-  drawSprite("coin", C.warn, 190, 73, 18, 18);
-  ctx.fillText(`Монеты: ${state.coinsTaken}/${state.coinsTotal}`, 212, 88);
-  drawSprite("key", C.success, 24, 97, 18, 18);
-  ctx.fillText(`Ключи: ${state.keyCount}`, 46, 112);
-  drawClockIcon(190, 97, 18);
-  ctx.fillText(
-    `Время: ${formatTimeFrames(state.levelTimerFrames)}`,
-    212,
-    112
-  );
+  ctx.fillText(state.currentLevelName, 20, 44, 300);
 
   for (let i = 0; i < SETTINGS.startLives; i++) {
-    drawHeart(24 + i * 28, 124, 20, i < state.lives);
+    drawHeart(330 + i * 20, 14, 16, i < state.lives);
   }
 
-  // Подсказка по управлению только на первом уровне
-  if (state.levelSource === "builtin" && state.currentLevelIndex === 0 && !state.levelComplete) {
-    ctx.fillStyle = C.surface;
-    ctx.fillRect(400, 12, 548, 32);
+  ctx.fillStyle = C.fg;
+  ctx.font = uiFont(13, "700");
+  drawStarIcon(20, 46, 14);
+  ctx.fillText(`Очки: ${state.score}`, 38, 60);
+
+  drawSprite("coin", C.warn, 120, 46, 14, 14);
+  ctx.fillText(`Монеты: ${state.coinsTaken}/${state.coinsTotal}`, 138, 60);
+
+  drawSprite("key", C.success, 240, 46, 14, 14);
+  ctx.fillText(`Ключи: ${state.keyCount}`, 258, 60);
+
+  drawClockIcon(330, 46, 14);
+  ctx.fillText(
+    `Время: ${formatTimeFrames(state.levelTimerFrames)}`,
+    348,
+    60
+  );
+
+  // Подсказка по управлению только на первом уровне и только первые 10 секунд.
+  if (
+    state.levelSource === "builtin" &&
+    state.currentLevelIndex === 0 &&
+    !state.levelComplete &&
+    state.levelTimerFrames < 600
+  ) {
+    const hintWidth = 432;
+    const hintX = canvas.width - hintWidth - 10;
+
+    ctx.fillStyle = withAlpha(C.surface, 0.9);
+    ctx.fillRect(hintX, 10, hintWidth, 28);
 
     ctx.strokeStyle = C.border;
     ctx.lineWidth = 2;
-    ctx.strokeRect(400, 12, 548, 32);
+    ctx.strokeRect(hintX, 10, hintWidth, 28);
 
     ctx.fillStyle = C.fg;
-    ctx.font = uiFont(14, "600");
+    ctx.font = uiFont(12, "600");
     ctx.fillText(
-      "← → — движение   Space — прыжок   P — пауза   R — заново   Q — меню",
-      414,
-      34
+      "← → движение · Space прыжок · P пауза · R заново · Q меню",
+      hintX + 12,
+      29
     );
   }
 

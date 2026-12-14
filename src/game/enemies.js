@@ -2,6 +2,34 @@ import { SETTINGS } from "../core/settings.js";
 import { state } from "../core/state.js";
 import { intersects, forSolidRects, solidAt } from "./collision.js";
 import { player, hurtPlayer } from "./player.js";
+import {
+  spawnBulletImpact,
+  spawnMuzzleFlash
+} from "../core/effects.js";
+
+function bulletColor(bullet) {
+  if (bullet.boss) {
+    if (bullet.bossType === "snow") {
+      return "#7cc7ff";
+    }
+
+    if (bullet.bossType === "castle") {
+      return "#ffb35c";
+    }
+
+    return "#b54bff";
+  }
+
+  return bullet.cannon ? "#ffd166" : "#ff9f68";
+}
+
+function impactBullet(bullet) {
+  spawnBulletImpact(
+    bullet.x + bullet.w / 2,
+    bullet.y + bullet.h / 2,
+    bulletColor(bullet)
+  );
+}
 
 // ============================================
 // ВРАГИ И ПУЛИ
@@ -128,6 +156,12 @@ function updateShooterEnemy(enemy) {
       dead: false
     });
 
+    spawnMuzzleFlash(
+      enemy.x + enemy.w / 2 + enemy.dir * (enemy.w / 2 + 6),
+      enemy.y + enemy.h / 2,
+      "#ff9f68"
+    );
+
     enemy.shootCooldown = SETTINGS.shooterCooldown;
   }
 }
@@ -146,28 +180,52 @@ export function updateBullets() {
       bullet.dead = true;
     }
 
+    if (bullet.dead) {
+      continue;
+    }
+
     if (bullet.life !== undefined) {
       bullet.life -= 1;
 
       if (bullet.life <= 0) {
         bullet.dead = true;
+        impactBullet(bullet);
+        continue;
       }
     }
 
+    let hitSolid = false;
+
     forSolidRects(solid => {
-      if (intersects(bullet, solid)) {
+      if (!hitSolid && intersects(bullet, solid)) {
+        hitSolid = true;
         bullet.dead = true;
       }
     });
 
+    if (hitSolid) {
+      impactBullet(bullet);
+      continue;
+    }
+
+    let hitPlatform = false;
+
     for (const platform of state.movingPlatforms) {
       if (intersects(bullet, platform)) {
+        hitPlatform = true;
         bullet.dead = true;
+        break;
       }
     }
 
-    if (!bullet.dead && intersects(bullet, player)) {
+    if (hitPlatform) {
+      impactBullet(bullet);
+      continue;
+    }
+
+    if (intersects(bullet, player)) {
       bullet.dead = true;
+      impactBullet(bullet);
 
       if (hurtPlayer()) {
         return true;

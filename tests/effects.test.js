@@ -5,9 +5,11 @@ import {
   getEffectStats,
   resetEffects,
   spawnBurst,
+  spawnBulletImpact,
   spawnConfetti,
   spawnFloatingText,
   spawnLevelCompleteBurst,
+  spawnMuzzleFlash,
   spawnParticles,
   spawnScreenFlash,
   updateEffects
@@ -79,6 +81,15 @@ describe("эффекты", () => {
 
     expect(getEffectStats().uiConfetti).toBeGreaterThan(0);
     expect(getEffectStats().screenFlashes).toBe(1);
+  });
+
+  it("выстрел и попадание дают искры", () => {
+    spawnMuzzleFlash(0, 0);
+    spawnBulletImpact(0, 0);
+
+    expect(getEffectStats().particles).toBeGreaterThan(0);
+    expect(getEffectStats().flashes).toBeGreaterThan(0);
+    expect(getEffectStats().rings).toBeGreaterThan(0);
   });
 
   it("уважает prefers-reduced-motion", () => {
