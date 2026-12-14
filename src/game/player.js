@@ -2,7 +2,16 @@ import { SETTINGS } from "../core/settings.js";
 import { state } from "../core/state.js";
 import { keys } from "../core/input.js";
 import { playSound } from "../core/sound.js";
-import { addScreenShake, spawnParticles } from "../core/effects.js";
+import {
+  addScreenShake,
+  spawnCheckpointBurst,
+  spawnDoorBurst,
+  spawnHurtBurst,
+  spawnJumpDust,
+  spawnKeyBurst,
+  spawnLandingDust,
+  spawnSpringBurst
+} from "../core/effects.js";
 import {
   intersects,
   forSolidRects,
@@ -78,12 +87,9 @@ export function hurtPlayer() {
   recordLifeLost();
 
   addScreenShake(9);
-  spawnParticles(
+  spawnHurtBurst(
     player.x + player.w / 2,
-    player.y + player.h / 2,
-    "#ff5c5c",
-    12,
-    3
+    player.y + player.h / 2
   );
 
   if (state.lives <= 0) {
@@ -391,6 +397,7 @@ export function updatePlayer() {
       player.onGround = false;
       player.climbing = false;
       playSound("jump");
+      spawnJumpDust(player.x + player.w / 2, player.y + player.h);
     }
 
     state.jumpPressed = false;
@@ -419,12 +426,9 @@ export function updatePlayer() {
   }
 
   if (!wasOnGround && player.onGround && fallSpeed > 2) {
-    spawnParticles(
+    spawnLandingDust(
       player.x + player.w / 2,
-      player.y + player.h,
-      "rgba(255, 255, 255, 0.75)",
-      5,
-      1.4
+      player.y + player.h
     );
   }
 
@@ -471,13 +475,7 @@ function checkSprings() {
     player.jumpsLeft = SETTINGS.maxJumps;
     spring.timer = SETTINGS.springCooldown;
     playSound("spring");
-    spawnParticles(
-      spring.x + spring.w / 2,
-      spring.y,
-      "#ffd166",
-      7,
-      2
-    );
+    spawnSpringBurst(spring.x + spring.w / 2, spring.y);
   }
 }
 
@@ -501,12 +499,9 @@ export function updateCheckpoints() {
 
     checkpoint.active = true;
     playSound("checkpoint");
-    spawnParticles(
+    spawnCheckpointBurst(
       checkpoint.x + checkpoint.w / 2,
-      checkpoint.y + checkpoint.h / 2,
-      "#2ecc71",
-      8,
-      2
+      checkpoint.y + checkpoint.h / 2
     );
 
     state.currentCheckpoint = {
@@ -522,12 +517,9 @@ export function updateKeys() {
       key.taken = true;
       state.keyCount += 1;
       playSound("key");
-      spawnParticles(
+      spawnKeyBurst(
         key.x + key.w / 2,
-        key.y + key.h / 2,
-        "#f1c40f",
-        7,
-        2
+        key.y + key.h / 2
       );
     }
   }
@@ -554,6 +546,7 @@ export function updateDoors() {
       door.open = true;
       state.keyCount -= 1;
       playSound("door");
+      spawnDoorBurst(door.x + door.w / 2, door.y + door.h / 2);
     }
   }
 }

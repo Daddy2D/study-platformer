@@ -3,7 +3,7 @@
 // ============================================
 
 import { playSound } from "../core/sound.js";
-import { addScreenShake, spawnParticles } from "../core/effects.js";
+import { addScreenShake, spawnBreakBurst } from "../core/effects.js";
 
 export function breakBlock(block) {
   if (!block || block.broken) {
@@ -13,11 +13,9 @@ export function breakBlock(block) {
   block.broken = true;
   playSound("crack");
   addScreenShake(2);
-  spawnParticles(
+  spawnBreakBurst(
     block.x + block.w / 2,
     block.y + block.h / 2,
-    "#c08a4a",
-    10,
-    2.5
+    "#c08a4a"
   );
 }

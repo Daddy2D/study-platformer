@@ -1,7 +1,12 @@
 import { TILE, SETTINGS } from "../core/settings.js";
 import { state } from "../core/state.js";
 import { playSound } from "../core/sound.js";
-import { addScreenShake, spawnParticles } from "../core/effects.js";
+import {
+  addScreenShake,
+  spawnBossDefeatBurst,
+  spawnBossHitBurst,
+  spawnBossPhaseBurst
+} from "../core/effects.js";
 import { intersects, forSolidRects, clamp } from "./collision.js";
 import { player, hurtPlayer } from "./player.js";
 
@@ -331,12 +336,9 @@ function damageBoss() {
   state.bossMessageTimer = 80;
 
   addScreenShake(4);
-  spawnParticles(
+  spawnBossHitBurst(
     state.boss.x + state.boss.w / 2,
-    state.boss.y + state.boss.h / 2,
-    "#b54bff",
-    10,
-    2.8
+    state.boss.y + state.boss.h / 2
   );
 
   player.vy = SETTINGS.stompBounce;
@@ -353,12 +355,9 @@ function damageBoss() {
     state.bullets.length = 0;
     state.score += SETTINGS.bossScore;
     addScreenShake(12);
-    spawnParticles(
+    spawnBossDefeatBurst(
       state.boss.x + state.boss.w / 2,
-      state.boss.y + state.boss.h / 2,
-      "#ffd23d",
-      20,
-      4
+      state.boss.y + state.boss.h / 2
     );
     playSound("bossdown");
     return;
@@ -370,6 +369,10 @@ function damageBoss() {
     state.boss.shootTimer = 50;
     state.bossMessageTimer = 110;
     state.bossMessageText = `${state.boss.title} РАЗЪЯРЁН! ФАЗА 2`;
+    spawnBossPhaseBurst(
+      state.boss.x + state.boss.w / 2,
+      state.boss.y + state.boss.h / 2
+    );
     playSound("bossphase");
     return;
   }

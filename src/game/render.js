@@ -4,7 +4,12 @@ import { IMAGES } from "../core/sprites.js";
 import { state } from "../core/state.js";
 import { clamp } from "./collision.js";
 import { player } from "./player.js";
-import { drawParticles } from "../core/effects.js";
+import {
+  drawEffectOverlay,
+  drawParticles,
+  drawScreenFlash,
+  drawUiEffects
+} from "../core/effects.js";
 import { getUiPalette, uiFont, withAlpha } from "../core/ui-palette.js";
 import {
   formatTimeFrames,
@@ -1361,6 +1366,7 @@ function drawOverlays() {
   if (state.levelComplete) {
     ctx.fillStyle = withAlpha(C.bg, 0.96);
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawUiEffects(ctx);
 
     const result = state.lastLevelResult;
     const stars = result ? result.stars : 1;
@@ -1663,7 +1669,7 @@ function drawWorld() {
   }
 
   drawBoss();
-  drawParticles();
+  drawParticles(ctx);
 
   // После потери жизни игрок мигает
   const blinking =
@@ -1685,7 +1691,11 @@ function drawWorld() {
     );
   }
 
+  drawEffectOverlay(ctx);
+
   ctx.restore();
+
+  drawScreenFlash(ctx);
 
   if (state.currentBiome === "snow") {
     drawSnowfall(camX, camY);

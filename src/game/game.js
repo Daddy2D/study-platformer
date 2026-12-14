@@ -7,7 +7,12 @@ import {
   onSoundChange
 } from "../core/sound.js";
 import { openSoundPanel } from "../ui/sound-panel.js";
-import { updateEffects, spawnParticles } from "../core/effects.js";
+import {
+  spawnCoinBurst,
+  spawnLevelCompleteBurst,
+  spawnStompBurst,
+  updateEffects
+} from "../core/effects.js";
 import {
   getCustomLevels,
   getCustomLevel,
@@ -752,6 +757,12 @@ function completeLevel() {
   state.levelComplete = true;
   state.levelCompleteTimer = SETTINGS.levelTransitionDelay;
   playSound("win");
+  spawnLevelCompleteBurst(
+    player.x + player.w / 2,
+    player.y + player.h / 2,
+    canvas.width,
+    canvas.height
+  );
 }
 
 function updateGame() {
@@ -963,12 +974,9 @@ function updateGame() {
         player.jumpsLeft = 1;
         state.score += 5;
         playSound("stomp");
-        spawnParticles(
+        spawnStompBurst(
           enemy.x + enemy.w / 2,
-          enemy.y + enemy.h / 2,
-          "#ff9f68",
-          8,
-          2.2
+          enemy.y + enemy.h / 2
         );
       } else if (hurtPlayer()) {
         rebuildUi();
@@ -994,12 +1002,9 @@ function updateGame() {
       state.coinsTaken += 1;
       state.score += 1;
       playSound("coin");
-      spawnParticles(
+      spawnCoinBurst(
         coin.x + coin.w / 2,
-        coin.y + coin.h / 2,
-        "#ffd23d",
-        5,
-        1.8
+        coin.y + coin.h / 2
       );
     }
   }
