@@ -27,6 +27,9 @@ import {
   getTileVariant
 } from "./render/tiles.js";
 import { collectLights, drawLighting } from "./render/lighting.js";
+import { drawHub } from "./render/hub.js";
+import { drawDialogue } from "./render/dialogue.js";
+import { isDialogueOpen } from "./dialogue.js";
 
 // ============================================
 // ОТРИСОВКА
@@ -1736,6 +1739,34 @@ export function drawGame() {
 
   if (state.gameState === "levels") {
     drawLevelMapScreen();
+    return;
+  }
+
+  if (state.gameState === "hub") {
+    const reducedMotion = prefersReducedMotion();
+    const nowMs = Date.now();
+
+    drawHub(
+      ctx,
+      canvas.width,
+      canvas.height,
+      state.profile,
+      isDialogueOpen() || state.shopOpen ? null : state.hubNearby || null,
+      nowMs,
+      reducedMotion
+    );
+
+    if (isDialogueOpen()) {
+      drawDialogue(
+        ctx,
+        canvas.width,
+        canvas.height,
+        state.dialogue,
+        nowMs,
+        reducedMotion
+      );
+    }
+
     return;
   }
 

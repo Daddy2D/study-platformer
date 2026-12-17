@@ -86,6 +86,7 @@ export const state = {
   tuning: null,
   worldMapWorldId: null,
   dialogue: null,
+  hubNearby: null,
   shopOpen: false,
   shopIndex: 0,
   lastBigWorldReward: null,

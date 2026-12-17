@@ -251,6 +251,17 @@ if (touchControls) {
       state.pausePressed = true;
     });
   }
+
+  const interactButton = touchControls.querySelector('[data-action="interact"]');
+
+  if (interactButton) {
+    interactButton.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      initAudio();
+      state.interactPressed = true;
+    });
+  }
 }
 
 // Если вкладку скрыли или приложение свернули, отпускаем все клавиши

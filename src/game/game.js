@@ -60,6 +60,12 @@ import {
   getLevelProgress
 } from "./progress.js";
 import { drawGame } from "./render.js";
+import { createAbilityFlags } from "../data/abilities.js";
+import { loadProfile, saveProfile } from "../core/profile.js";
+import { talkToKeeper } from "./big-world.js";
+import { enterHub, updateHub } from "./hub.js";
+import { activateHubObject } from "./hub-data.js";
+import { advanceDialogue, isDialogueOpen, openDialogue } from "./dialogue.js";
 
 // ============================================
 // ПРАВИЛА ИГРЫ, ЭКРАНЫ И ГЛАВНЫЙ ЦИКЛ
@@ -106,11 +112,19 @@ function rebuildUi() {
   state.uiHint = "";
   state.uiMessage = "";
 
-  // Экранные кнопки нужны только в игре
+  // Экранные кнопки нужны в игре и в хабе
   document.body.classList.toggle(
     "touch-game",
-    state.gameState === "playing"
+    state.gameState === "playing" || state.gameState === "hub"
   );
+
+  if (state.gameState === "hub") {
+    state.uiTitle = "";
+    state.uiSubtitle = "";
+    state.uiHint = "";
+    state.uiButtons = [];
+    return;
+  }
 
   if (state.gameState === "menu") {
     state.uiTitle = "StudyPlatformer";
@@ -131,6 +145,7 @@ function rebuildUi() {
       ` · ★ ${overview.stars}/${overview.maxStars}`;
 
     const specs = [
+      { action: "bigworld", label: "Большой мир" },
       { action: "play", label: primaryLabel },
       { action: "levels", label: "Уровни" },
       { action: "custom", label: "Мои уровни" },
@@ -141,7 +156,7 @@ function rebuildUi() {
       { action: "sound", label: "Звук" }
     ];
 
-    state.uiButtons = layoutButtons(specs, 184, 380, 36, 4);
+    state.uiButtons = layoutButtons(specs, 150, 380, 34, 4);
     return;
   }
 
@@ -496,6 +511,13 @@ function goToMenu() {
   state.levelComplete = false;
   state.jumpPressed = false;
   state.currentBiome = "grass";
+  state.dialogue = null;
+  state.shopOpen = false;
+  state.shopIndex = 0;
+  state.bigWorld = null;
+  state.tuning = null;
+  state.worldMapWorldId = null;
+  state.abilities = createAbilityFlags(false);
   setState("menu");
 }
 
@@ -509,6 +531,12 @@ function activateButton(button) {
   }
 
   playSound("click");
+
+  if (button.action === "bigworld") {
+    enterHub();
+    rebuildUi();
+    return;
+  }
 
   if (button.action === "play") {
     startBuiltinGame(getContinueLevelIndex());
@@ -773,7 +801,74 @@ function completeLevel() {
   );
 }
 
+function updateHubFlow() {
+  if (isDialogueOpen()) {
+    if (state.confirmPressed || state.interactPressed || state.clickPressed) {
+      const result = advanceDialogue();
+
+      if (result && result.after === "shop") {
+        state.shopOpen = true;
+        state.shopIndex = 0;
+      }
+    }
+
+    clearOneShotInput();
+    return;
+  }
+
+  if (state.shopOpen) {
+    clearOneShotInput();
+    return;
+  }
+
+  if (state.backPressed || state.menuPressed) {
+    clearOneShotInput();
+    goToMenu();
+    return;
+  }
+
+  const { activated } = updateHub();
+
+  if (activated) {
+    const action = activateHubObject(activated, state.profile);
+
+    if (action?.kind === "world") {
+      state.worldMapWorldId = action.worldId;
+      clearOneShotInput();
+      setState("levels");
+      return;
+    }
+
+    if (action?.kind === "classic") {
+      state.worldMapWorldId = null;
+      clearOneShotInput();
+      setState("levels");
+      return;
+    }
+
+    if (action?.kind === "keeper") {
+      const { profile, line } = talkToKeeper(state.profile);
+      state.profile = profile;
+      saveProfile(profile);
+      openDialogue("Смотритель", [line.text]);
+    } else if (action?.kind === "shop") {
+      state.shopOpen = true;
+      state.shopIndex = 0;
+    } else if (action?.kind === "message") {
+      openDialogue(action.speaker || "Смотритель", action.lines);
+    }
+  }
+
+  clearOneShotInput();
+}
+
 function updateGame() {
+  // ------ ХАБ «ПЕРЕКРЁСТОК» ------
+  if (state.gameState === "hub") {
+    updateHubFlow();
+    return;
+  }
+
   // ------ ЭКРАНЫ МЕНЮ ------
   if (state.gameState !== "playing") {
     updateUiInput();
@@ -1047,9 +1142,14 @@ function updateGame() {
 installChallengePack();
 installSeriousPack();
 
+state.profile = loadProfile();
+
 const urlParams = new URLSearchParams(window.location.search);
 
-if (urlParams.get("test") === "1") {
+if (urlParams.get("hub") === "1") {
+  enterHub();
+  rebuildUi();
+} else if (urlParams.get("test") === "1") {
   startTestGame();
 } else if (urlParams.has("play")) {
   const customLevelId = urlParams.get("play");
