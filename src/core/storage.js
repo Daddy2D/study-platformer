@@ -6,6 +6,7 @@ import {
   parseLevel
 } from "./level-format.js";
 import { sanitizeSettingsOverrides } from "./settings.js";
+import { MUSIC_MOODS } from "./music.js";
 
 // ============================================
 // ХРАНИЛИЩЕ ДАННЫХ
@@ -285,7 +286,7 @@ export function saveAudioVolumes(volumes) {
   return writeStorage(STORAGE_KEYS.audio, clean);
 }
 
-const MUSIC_MOOD_IDS = new Set(["calm", "cheerful", "tense", "boss"]);
+const MUSIC_MOOD_IDS = new Set(MUSIC_MOODS.map(mood => mood.id));
 
 export function getMusicSettings() {
   const raw = readStorage(STORAGE_KEYS.music, {});

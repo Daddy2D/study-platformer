@@ -63,6 +63,32 @@ const MOODS = {
       [5, 8, 12],
       [4, 7, 11]
     ]
+  },
+  forest: {
+    label: "Лес",
+    root: 220,
+    tempo: 96,
+    scale: "pentatonic",
+    rest: 0.28,
+    chords: [
+      [0, 4, 7],
+      [2, 5, 9],
+      [3, 7, 10],
+      [5, 9, 12]
+    ]
+  },
+  hub: {
+    label: "Перекрёсток",
+    root: 220,
+    tempo: 84,
+    scale: "major",
+    rest: 0.22,
+    chords: [
+      [0, 4, 7],
+      [5, 9, 12],
+      [3, 7, 10],
+      [4, 7, 11]
+    ]
   }
 };
 

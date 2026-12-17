@@ -34,6 +34,19 @@ describe("генератор музыки", () => {
     }
   });
 
+  it("есть настроения леса и Перекрёстка", () => {
+    const ids = MUSIC_MOODS.map(mood => mood.id);
+
+    expect(ids).toContain("forest");
+    expect(ids).toContain("hub");
+    expect(MUSIC_MOODS.find(mood => mood.id === "hub").label).toBe("Перекрёсток");
+
+    const first = generateMusic({ seed: 42, mood: "forest", tempo: 96 });
+    const second = generateMusic({ seed: 42, mood: "forest", tempo: 96 });
+    expect(first.steps).toHaveLength(32);
+    expect(second).toEqual(first);
+  });
+
   it("ноты остаются в слышимом диапазоне", () => {
     const track = generateMusic({ seed: 5, mood: "boss", tempo: 140 });
 

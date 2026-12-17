@@ -306,6 +306,52 @@ export function playSound(name) {
     tone(120, 0.12, "square", 0.08, 0, 70);
     tone(180, 0.08, "sawtooth", 0.05, 0.02, 90);
   }
+
+  if (name === "switch") {
+    tone(660, 0.05, "triangle", 0.06, 0);
+    tone(880, 0.07, "triangle", 0.06, 0.05);
+  }
+
+  if (name === "gate") {
+    tone(300, 0.12, "square", 0.06, 0, 200);
+    tone(180, 0.1, "triangle", 0.06, 0.1);
+  }
+
+  if (name === "push") {
+    tone(140, 0.09, "triangle", 0.08, 0, 90);
+    tone(110, 0.07, "square", 0.04, 0.03);
+  }
+
+  if (name === "ability") {
+    [523, 659, 880].forEach((frequency, index) => {
+      tone(frequency, 0.12, "triangle", 0.08, index * 0.09);
+    });
+  }
+
+  if (name === "relic") {
+    [880, 1174, 1568].forEach((frequency, index) => {
+      tone(frequency, 0.14, "sine", 0.08, index * 0.08);
+    });
+  }
+
+  if (name === "portal") {
+    tone(240, 0.3, "sine", 0.08, 0, 720);
+    tone(360, 0.25, "triangle", 0.05, 0.08, 540);
+  }
+
+  if (name === "buy") {
+    tone(988, 0.08, "sine", 0.07, 0);
+    tone(1318, 0.12, "sine", 0.07, 0.07);
+  }
+
+  if (name === "deny") {
+    tone(220, 0.08, "square", 0.05, 0);
+    tone(180, 0.12, "square", 0.05, 0.09);
+  }
+
+  if (name === "dialogue") {
+    tone(520, 0.04, "square", 0.03, 0);
+  }
 }
 
 export function toggleSound() {

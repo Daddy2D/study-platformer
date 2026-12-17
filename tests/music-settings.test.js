@@ -55,4 +55,14 @@ describe("настройки музыки", () => {
       seed: 99
     });
   });
+
+  it("принимает лесное настроение", () => {
+    useStorage({ mood: "forest", tempo: 96, seed: 1 });
+
+    expect(getMusicSettings()).toEqual({
+      mood: "forest",
+      tempo: 96,
+      seed: 1
+    });
+  });
 });
