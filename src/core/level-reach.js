@@ -18,6 +18,8 @@ const HOOK_RANGE = 6;
 const SPRING_RISE = 8;
 const SPRING_DISTANCE = 6;
 const MAX_DISTANCE = 6;
+const GLIDE_MAX_DISTANCE = 14;
+const GLIDE_PER_FALL = 2;
 const LADDER_RADIUS = 2;
 
 // Платформы, которые могут висеть над ямой
@@ -27,6 +29,7 @@ export function isFinishReachable(rawRows, options = {}) {
   const jumpRise = Number.isFinite(options.jumpRise)
     ? options.jumpRise
     : JUMP_RISE;
+  const glide = options.glide === true;
 
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
     return { reachable: false, reason: "нет карты" };
@@ -142,7 +145,9 @@ export function isFinishReachable(rawRows, options = {}) {
       return { reachable: true, reason: "" };
     }
 
-    for (let dx = -SPRING_DISTANCE; dx <= SPRING_DISTANCE; dx++) {
+    const maxDx = glide ? GLIDE_MAX_DISTANCE : SPRING_DISTANCE;
+
+    for (let dx = -maxDx; dx <= maxDx; dx++) {
       for (let dy = -SPRING_RISE; dy < height; dy++) {
         if (dx === 0 && dy === 0) {
           continue;
@@ -150,7 +155,7 @@ export function isFinishReachable(rawRows, options = {}) {
 
         const next = nodes.get(cellKey(node.x + dx, node.y + dy));
 
-        if (!next || !canMove(node, next, dx, dy, jumpRise)) {
+        if (!next || !canMove(node, next, dx, dy, jumpRise, glide)) {
           continue;
         }
 
@@ -180,7 +185,7 @@ export function isFinishReachable(rawRows, options = {}) {
   };
 }
 
-function canMove(from, to, dx, dy, jumpRise) {
+function canMove(from, to, dx, dy, jumpRise, glide = false) {
   const distance = Math.abs(dx);
 
   // Крюк тянет до 6 клеток по прямой (евклидово), а не по квадрату
@@ -207,6 +212,17 @@ function canMove(from, to, dx, dy, jumpRise) {
     }
 
     return rise <= jumpRise && distance <= JUMP_DISTANCE;
+  }
+
+  // Вниз: с планером можно спланировать дальше. При падении 2.2 px/кадр
+  // и 5 px/кадр по горизонтали выходит ~2.27 клетки на клетку спуска.
+  if (glide && dy > 0) {
+    const limit = Math.min(
+      GLIDE_MAX_DISTANCE,
+      MAX_DISTANCE + dy * GLIDE_PER_FALL
+    );
+
+    return distance <= limit;
   }
 
   // Вниз или по ровному: прыжок с падением или шаг

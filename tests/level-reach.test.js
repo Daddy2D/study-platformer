@@ -303,4 +303,43 @@ describe("isFinishReachable", () => {
     expect(isFinishReachable(rows).reachable).toBe(true);
     expect(isFinishReachable(rows, { jumpRise: 2 }).reachable).toBe(false);
   });
+
+  it("планер перелетает с высокого острова на низкий", () => {
+    const rows = [
+      "..........................",
+      "..........................",
+      ".P........................",
+      "GGGGGG....................",
+      "..........................",
+      "..........................",
+      "..........................",
+      "..................X.......",
+      "..................GGGGGGGG",
+      "..................GGGGGGGG"
+    ];
+
+    expect(isFinishReachable(rows, { jumpRise: 2 }).reachable).toBe(false);
+    expect(
+      isFinishReachable(rows, { jumpRise: 2, glide: true }).reachable
+    ).toBe(true);
+  });
+
+  it("планер не достаёт до слишком далёкого острова", () => {
+    const rows = [
+      "..........................",
+      "..........................",
+      ".P........................",
+      "GGGGGG....................",
+      "..........................",
+      "..........................",
+      "..........................",
+      "..........................",
+      "....................X.....",
+      "....................GGGGGG"
+    ];
+
+    expect(
+      isFinishReachable(rows, { jumpRise: 2, glide: true }).reachable
+    ).toBe(false);
+  });
 });
