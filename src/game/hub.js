@@ -45,6 +45,7 @@ export function loadHub() {
   state.waters = [];
   state.anchors = [];
   state.hookPull = null;
+  state.gliding = false;
   resetMechanics();
   resetEffects();
 

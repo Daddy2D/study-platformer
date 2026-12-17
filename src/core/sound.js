@@ -362,6 +362,11 @@ export function playSound(name) {
     tone(360, 0.12, "triangle", 0.07, 0, 900);
     tone(720, 0.08, "sine", 0.04, 0.08, 1100);
   }
+
+  if (name === "glide") {
+    tone(620, 0.18, "sine", 0.035, 0, 380);
+    tone(460, 0.2, "triangle", 0.025, 0.06, 300);
+  }
 }
 
 export function toggleSound() {

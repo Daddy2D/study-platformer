@@ -357,6 +357,7 @@ export function loadLevel(index) {
   state.cannons.length = 0;
   state.anchors = [];
   state.hookPull = null;
+  state.gliding = false;
   resetMechanics();
   state.waters = buildWaterRectsFromLevel(rows, level.water, TILE);
 

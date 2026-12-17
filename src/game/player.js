@@ -23,6 +23,7 @@ import { breakBlock } from "./breakable.js";
 import { resetBossForRespawn } from "./boss.js";
 import { resetMechanicsOnRespawn, tryPushBlock } from "./mechanics.js";
 import { stepHookPull } from "./hook.js";
+import { shouldGlide, stepGlideVelocity } from "./glide.js";
 import { getSwimMaxSpeed, isInWater, stepSwimVelocity } from "./water.js";
 import { recordLifeLost } from "./progress.js";
 
@@ -56,6 +57,7 @@ export function placePlayer(x, y) {
   player.climbing = false;
   player.inWater = false;
   state.hookPull = null;
+  state.gliding = false;
   player.prevY = y;
 }
 
@@ -364,6 +366,9 @@ export function updatePlayer() {
     state.invulnerableTimer -= 1;
   }
 
+  const wasGliding = state.gliding === true;
+  state.gliding = false;
+
   // Крюк: тянем игрока к точке якоря и даём толчок вверх на прибытии.
   if (state.hookPull) {
     const next = stepHookPull(player, state.hookPull, SETTINGS.hookPullSpeed);
@@ -477,6 +482,8 @@ export function updatePlayer() {
     state.jumpPressed = false;
   }
 
+  let gliding = false;
+
   if (swimming) {
     if (player.vy < SETTINGS.swimMaxUp) {
       // Импульс толчка от воды не режем ограничением скорости плавания:
@@ -492,7 +499,25 @@ export function updatePlayer() {
     player.jumpsLeft = SETTINGS.maxJumps;
   } else {
     player.vy += SETTINGS.gravity;
+    gliding = shouldGlide({
+      hasGlide: state.abilities?.glide === true,
+      onGround: player.onGround,
+      vy: player.vy,
+      jumpHeld: Boolean(keys.Space || keys.ArrowUp || keys.KeyW),
+      swimming,
+      climbing: player.climbing && Boolean(ladder)
+    });
+
+    if (gliding) {
+      player.vy = stepGlideVelocity(player.vy, SETTINGS.glideMaxFall);
+    }
   }
+
+  if (gliding && !wasGliding) {
+    playSound("glide");
+  }
+
+  state.gliding = gliding;
 
   const fallSpeed = player.vy;
 

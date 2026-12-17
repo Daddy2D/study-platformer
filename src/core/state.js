@@ -46,6 +46,7 @@ export const state = {
   waters: [],
   anchors: [],
   hookPull: null,
+  gliding: false,
 
   keyCount: 0,
   coinsTaken: 0,
