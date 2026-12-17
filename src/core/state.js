@@ -43,6 +43,7 @@ export const state = {
   pushBlocks: [],
   abilityPickups: [],
   relics: [],
+  waters: [],
 
   keyCount: 0,
   coinsTaken: 0,

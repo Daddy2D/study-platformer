@@ -47,6 +47,15 @@ export const DEFAULT_SETTINGS = {
   // 2 - двойной прыжок
   maxJumps: 1,
 
+  // Плавание в воде: скорость, подъёмная сила, гребок и предел падения.
+  swimSpeedFactor: 0.8,
+  swimBuoyancy: -0.08,
+  swimAccel: 0.36,
+  swimDrag: 0.9,
+  swimMaxUp: -2.6,
+  swimMaxFall: 2.4,
+  swimJumpForce: -8.5,
+
   // ============================================
   // ЖИЗНИ
   // ============================================
