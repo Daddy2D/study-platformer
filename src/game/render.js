@@ -1615,6 +1615,10 @@ function drawWorld() {
     -Math.round(camY + shakeY)
   );
 
+  // Вода — фон под землёй, платформами и объектами: земля G перекрывает
+  // воду, а монеты/ключи/реликвии под водой остаются видны сверху.
+  drawWater(ctx, state.waters, biomeKit, timeMs, reducedMotion);
+
   const paintedBiomes = state.currentBiome === "grass" ||
     state.currentBiome === "forest" ||
     state.currentBiome === "caves" ||
@@ -1689,8 +1693,6 @@ function drawWorld() {
       drawSprite("ground", "#7a4f2a", solid.x, solid.y, solid.w, solid.h);
     }
   }
-
-  drawWater(ctx, state.waters, biomeKit, timeMs, reducedMotion);
 
   for (const platform of state.movingPlatforms) {
     if (!inView(platform)) continue;
