@@ -180,6 +180,62 @@ const TILES = {
     letter: "Z",
     textColor: "#ffffff",
     hint: "Побеждай прыжком на голову. На уровне только один."
+  },
+  "U": {
+    name: "Кнопка (золотая)",
+    color: "#f1c40f",
+    letter: "U",
+    textColor: "#5b4300",
+    hint: "По E рядом переключает золотые решётки J."
+  },
+  "J": {
+    name: "Решётка (золотая)",
+    color: "#d99a2b",
+    letter: "J",
+    textColor: "#3f2a06",
+    hint: "Твёрдая, пока золотая кнопка U не включит её."
+  },
+  "Q": {
+    name: "Кнопка (синяя)",
+    color: "#3b82f6",
+    letter: "Q",
+    textColor: "#ffffff",
+    hint: "По E рядом переключает синие решётки I."
+  },
+  "I": {
+    name: "Решётка (синяя)",
+    color: "#5a9de0",
+    letter: "I",
+    textColor: "#10304f",
+    hint: "Твёрдая, пока синяя кнопка Q не включит её."
+  },
+  "Y": {
+    name: "Толкаемый блок",
+    color: "#9a9284",
+    letter: "Y",
+    textColor: "#2f2a22",
+    hint: "Твёрдый и падает. Толкается со способностью «Толчок» (1)."
+  },
+  "^": {
+    name: "Летун",
+    color: "#f2b64a",
+    letter: "^",
+    textColor: "#4a3410",
+    hint: "Летает синусоидой вокруг своего места. Топтать можно."
+  },
+  "*": {
+    name: "Реликвия",
+    color: "#ffd75e",
+    letter: "*",
+    textColor: "#6b4a00",
+    hint: "Подбери, чтобы открыть секретный уровень мира."
+  },
+  "1": {
+    name: "Кристалл: толчок",
+    color: "#5fc7e8",
+    letter: "1",
+    textColor: "#0f3445",
+    hint: "Даёт способность «Толчок» — толкать блоки Y."
   }
 };
 
@@ -204,7 +260,15 @@ const PALETTE_ORDER = [
   "H",
   "W",
   "N",
-  "Z"
+  "Z",
+  "U",
+  "J",
+  "Q",
+  "I",
+  "Y",
+  "^",
+  "*",
+  "1"
 ];
 
 // ---------- Ссылки на элементы страницы ----------
@@ -1479,9 +1543,7 @@ function applyGrid(rows, name, id, markDirty, biome, author, note, pack) {
   grid = cleanRows.map(row => row.split(""));
 
   levelId = id || null;
-  levelBiome = biome === "snow" || biome === "castle"
-    ? biome
-    : "grass";
+  levelBiome = LEVEL_BIOMES.includes(biome) ? biome : "grass";
   levelAuthor = typeof author === "string" ? author : "";
   levelNote = typeof note === "string" ? note : "";
   levelPack = typeof pack === "string" ? pack : "";
@@ -2220,21 +2282,21 @@ bindMetaField(levelPackInput, value => {
 });
 
 biomeSelect.addEventListener("change", () => {
-  levelBiome =
-    biomeSelect.value === "snow" || biomeSelect.value === "castle"
-      ? biomeSelect.value
-      : "grass";
+  levelBiome = LEVEL_BIOMES.includes(biomeSelect.value)
+    ? biomeSelect.value
+    : "grass";
 
   dirty = true;
   scheduleDraftSave();
-  showToast(
-    levelBiome === "snow"
-      ? "Выбран снежный биом."
-      : levelBiome === "castle"
-        ? "Выбран биом замка."
-        : "Выбран обычный биом.",
-    "success"
-  );
+
+  const biomeNames = {
+    grass: "Выбран обычный биом.",
+    forest: "Выбран лесной биом.",
+    snow: "Выбран снежный биом.",
+    castle: "Выбран биом замка."
+  };
+
+  showToast(biomeNames[levelBiome], "success");
 });
 
 window.addEventListener("keydown", event => {

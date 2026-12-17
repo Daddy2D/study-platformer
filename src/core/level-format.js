@@ -29,12 +29,20 @@ export const TILE_CHARS = new Set([
   "W", // пила
   "N", // пушка
   "Z", // босс
-  "X"  // финишный флаг
+  "X", // финишный флаг
+  "U", // золотая кнопка
+  "J", // золотая решётка
+  "Q", // синяя кнопка
+  "I", // синяя решётка
+  "Y", // толкаемый блок
+  "^", // летун
+  "*", // реликвия мира
+  "1"  // кристалл способности «Толчок»
 ]);
 
 export const EMPTY_TILE = ".";
 
-export const LEVEL_BIOMES = ["grass", "snow", "castle"];
+export const LEVEL_BIOMES = ["grass", "forest", "snow", "castle"];
 
 export const LEVEL_LIMITS = {
   version: 1,
@@ -261,6 +269,14 @@ export function validateLevelRows(rawRows) {
 
   if (doorStacked) {
     warnings.push("двери D стоят друг на друге");
+  }
+
+  if ((counts.J || 0) > 0 && (counts.U || 0) === 0) {
+    warnings.push("решётка J без кнопки U");
+  }
+
+  if ((counts.I || 0) > 0 && (counts.Q || 0) === 0) {
+    warnings.push("решётка I без кнопки Q");
   }
 
   for (const boss of bosses) {

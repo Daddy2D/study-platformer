@@ -205,4 +205,15 @@ describe("isFinishReachable", () => {
     expect(result.reachable).toBe(false);
     expect(typeof result.reason).toBe("string");
   });
+
+  it("решётка и толкаемый блок не считаются глухой стеной", () => {
+    const rows = [
+      "..........",
+      ".P.J.Y..X.",
+      "GGGGGGGGGG",
+      "GGGGGGGGGG"
+    ];
+
+    expect(isFinishReachable(rows).reachable).toBe(true);
+  });
 });

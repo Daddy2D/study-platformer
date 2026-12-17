@@ -21,11 +21,15 @@ function has(list, pattern) {
 }
 
 describe("константы формата", () => {
-  it("знает все двадцать символов карты", () => {
-    expect(TILE_CHARS.size).toBe(20);
+  it("знает все двадцать восемь символов карты", () => {
+    expect(TILE_CHARS.size).toBe(28);
     expect(TILE_CHARS.has("Z")).toBe(true);
     expect(TILE_CHARS.has("X")).toBe(true);
     expect(TILE_CHARS.has(".")).toBe(false);
+
+    for (const char of ["U", "J", "Q", "I", "Y", "^", "*", "1"]) {
+      expect(TILE_CHARS.has(char)).toBe(true);
+    }
   });
 
   it("держит границы размеров", () => {
@@ -101,6 +105,10 @@ describe("parseLevel", () => {
     expect(parseLevel({ rows: SIMPLE, biome: "луна" }).level.biome).toBe("grass");
   });
 
+  it("принимает лесной биом", () => {
+    expect(parseLevel({ rows: SIMPLE, biome: "forest" }).level.biome).toBe("forest");
+  });
+
   it("выравнивает строки по самой длинной", () => {
     const { level } = parseLevel({
       rows: ["..........", ".P.....X", "GGGGGGGGGG", "GGGGGGGGGG"]
@@ -132,7 +140,7 @@ describe("validateLevelRows: ошибки", () => {
 
   it("ловит неизвестный символ", () => {
     const rows = [...SIMPLE];
-    rows[1] = ".P..Q..X..";
+    rows[1] = ".P..#..X..";
 
     expect(has(validateLevelRows(rows).errors, /неизвестн/i)).toBe(true);
   });
@@ -310,6 +318,37 @@ describe("validateLevelRows: предупреждения", () => {
     const warnings = validateLevelRows(SIMPLE).warnings;
 
     expect(has(warnings, /недостижим/i)).toBe(false);
+  });
+
+  it("знает новые символы Большого мира", () => {
+    const rows = [
+      ".............",
+      ".P.UJ.QIY*1^X",
+      "GGGGGGGGGGGGG",
+      "GGGGGGGGGGGGG"
+    ];
+    const result = validateLevelRows(rows);
+
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("предупреждает о решётке без своей кнопки", () => {
+    const noGold = [
+      "..........",
+      ".P..J...X.",
+      "GGGGGGGGGG",
+      "GGGGGGGGGG"
+    ];
+    const noBlue = [
+      "..........",
+      ".P..I...X.",
+      "GGGGGGGGGG",
+      "GGGGGGGGGG"
+    ];
+
+    expect(validateLevelRows(noGold).warnings).toContain("решётка J без кнопки U");
+    expect(validateLevelRows(noBlue).warnings).toContain("решётка I без кнопки Q");
   });
 });
 

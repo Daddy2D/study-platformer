@@ -21,5 +21,13 @@ export const PALETTE_ICONS = {
   H: { src: "sprites/ladder.svg" },
   W: { src: "sprites/saw.svg" },
   N: { src: "sprites/cannon.svg" },
-  Z: { src: "sprites/boss.svg" }
+  Z: { src: "sprites/boss.svg" },
+  U: { src: "sprites/switch-gold.svg" },
+  J: { src: "sprites/gate-gold.svg" },
+  Q: { src: "sprites/switch-blue.svg" },
+  I: { src: "sprites/gate-blue.svg" },
+  Y: { src: "sprites/pushblock.svg" },
+  "^": { src: "sprites/moth.svg" },
+  "*": { src: "sprites/relic.svg" },
+  "1": { src: "sprites/abilityPush.svg" }
 };
