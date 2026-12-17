@@ -1067,7 +1067,10 @@ function updateGame() {
     if (state.backPressed) {
       state.backPressed = false;
 
-      if (
+      if (state.gameState === "levels" && state.worldMapWorldId) {
+        enterHub();
+        rebuildUi();
+      } else if (
         state.gameState === "levels" ||
         state.gameState === "custom" ||
         state.gameState === "tasks" ||
