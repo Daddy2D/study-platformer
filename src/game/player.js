@@ -26,6 +26,8 @@ import { stepHookPull } from "./hook.js";
 import { shouldGlide, stepGlideVelocity } from "./glide.js";
 import { getSwimMaxSpeed, isInWater, stepSwimVelocity } from "./water.js";
 import { stepOxygen } from "./oxygen.js";
+import { isInWind, stepWindVelocity } from "./wind.js";
+import { isOnIce, stepHorizontalFriction } from "./ice.js";
 import { recordLifeLost } from "./progress.js";
 
 // ============================================
@@ -438,8 +440,9 @@ export function updatePlayer() {
     ? getSwimMaxSpeed(SETTINGS)
     : SETTINGS.playerMaxSpeed;
 
+  const slippery = !swimming && isOnIce(player, state.solids);
   player.vx += input * SETTINGS.playerAccel * speedFactor;
-  player.vx *= SETTINGS.playerFriction;
+  player.vx = stepHorizontalFriction(player.vx, slippery, SETTINGS);
   player.vx = clamp(player.vx, -maxSpeed, maxSpeed);
 
   const wasOnGround = player.onGround;
@@ -518,6 +521,10 @@ export function updatePlayer() {
 
     if (gliding) {
       player.vy = stepGlideVelocity(player.vy, SETTINGS.glideMaxFall);
+    }
+
+    if (isInWind(player, state.winds)) {
+      player.vy = stepWindVelocity(player.vy, SETTINGS);
     }
   }
 
@@ -686,6 +693,12 @@ export function checkSpikes() {
       if (intersects(player, hitbox)) {
         return hurtPlayer();
       }
+    }
+  }
+
+  for (const spike of state.movingSpikes || []) {
+    if (intersects(player, spike)) {
+      return hurtPlayer();
     }
   }
 

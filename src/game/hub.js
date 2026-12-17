@@ -47,6 +47,9 @@ export function loadHub() {
   state.hookPull = null;
   state.gliding = false;
   state.oxygen = SETTINGS.oxygenMax;
+  state.winds = [];
+  state.movingSpikes = [];
+  state.timedGateTimer = 0;
   resetMechanics();
   resetEffects();
 

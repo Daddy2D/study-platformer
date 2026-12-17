@@ -48,6 +48,9 @@ export const state = {
   hookPull: null,
   gliding: false,
   oxygen: SETTINGS.oxygenMax,
+  winds: [],
+  movingSpikes: [],
+  timedGateTimer: 0,
 
   keyCount: 0,
   coinsTaken: 0,

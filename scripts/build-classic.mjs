@@ -168,8 +168,8 @@ function buildLevel2() {
   ladder(g, 41, 13, 19);
   ladder(g, 55, 13, 19);
 
-  // Падающий мост через пропасть.
-  put(g, 62, WALK, "L");
+  // Хрупкий мост через пропасть.
+  put(g, 62, WALK, "+");
 
   // Батут и высокая полка.
   put(g, 75, WALK, "B");
@@ -243,6 +243,10 @@ function buildLevel3() {
   platform(g, 64, 80, 12, 1);
   ladder(g, 63, 11, 19);
   ladder(g, 81, 11, 19);
+
+  put(g, 88, WALK, "?");
+  rect(g, 92, 14, 92, 18, "G");
+  put(g, 92, WALK, "!");
 
   put(g, 7, WALK, "E");
   put(g, 16, 13, "E");
@@ -386,7 +390,8 @@ function buildLevel5() {
   put(g, 64, WALK, "L");
   put(g, 66, WALK, "L");
 
-  // Пилы, батут и секрет за разрушаемыми блоками.
+  // Движущиеся шипы, пилы, батут и секрет за разрушаемыми блоками.
+  put(g, 88, WALK, ">");
   put(g, 73, 15, "W");
   put(g, 79, 15, "W");
   put(g, 76, WALK, "B");
@@ -503,6 +508,9 @@ function buildLevel7() {
   spikes(g, 28, 30);
   spikes(g, 40, 42);
   spikes(g, 90, 92);
+  for (let x = 32; x <= 36; x++) {
+    put(g, x, GROUND, "=");
+  }
 
   put(g, 20, WALK, "L");
   put(g, 21, WALK, "L");

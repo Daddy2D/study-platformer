@@ -122,7 +122,7 @@ function createSpring(px, py) {
   };
 }
 
-function createFallingPlatform(px, py) {
+function createFallingPlatform(px, py, fragile = false) {
   const height = SETTINGS.fallingPlatformHeight;
 
   return {
@@ -132,6 +132,7 @@ function createFallingPlatform(px, py) {
     startY: py + (TILE - height) / 2,
     w: SETTINGS.fallingPlatformWidth,
     h: height,
+    fragile,
     state: "idle", // idle | shaking | falling | gone
     timer: 0,
     respawnTimer: 0,
@@ -153,7 +154,9 @@ export function updateFallingPlatforms() {
 
       if (onTop) {
         platform.state = "shaking";
-        platform.timer = SETTINGS.fallingShakeTime;
+        platform.timer = platform.fragile
+          ? SETTINGS.fragileShakeTime
+          : SETTINGS.fallingShakeTime;
         playSound("crack");
       }
 
@@ -177,7 +180,9 @@ export function updateFallingPlatforms() {
 
       if (platform.y > state.levelHeight + 200) {
         platform.state = "gone";
-        platform.respawnTimer = SETTINGS.fallingRespawnTime;
+        platform.respawnTimer = platform.fragile
+          ? SETTINGS.fragileRespawnTime
+          : SETTINGS.fallingRespawnTime;
       }
 
       continue;
@@ -351,6 +356,9 @@ export function loadLevel(index) {
   state.springs.length = 0;
   state.fallingPlatforms.length = 0;
   state.oneWayPlatforms.length = 0;
+  state.winds = [];
+  state.movingSpikes = [];
+  state.timedGateTimer = 0;
   state.breakableBlocks.length = 0;
   state.ladders.length = 0;
   state.saws.length = 0;
@@ -413,6 +421,28 @@ export function loadLevel(index) {
 
       if (char === "G") {
         state.solids.push({ x: px, y: py, w: TILE, h: TILE });
+      }
+
+      if (char === "=") {
+        state.solids.push({ x: px, y: py, w: TILE, h: TILE, slippery: true });
+      }
+
+      if (char === "&") {
+        state.winds.push({ x: px, y: py, w: TILE, h: TILE });
+      }
+
+      if (char === ">") {
+        state.movingSpikes.push({
+          x: px + 6,
+          y: py + 12,
+          w: 36,
+          h: 30,
+          startX: px + 6,
+          startY: py + 12,
+          dir: 1,
+          speed: SETTINGS.movingSpikeSpeed,
+          range: SETTINGS.movingSpikeRange
+        });
       }
 
       if (char === "P") {
@@ -514,8 +544,8 @@ export function loadLevel(index) {
         state.springs.push(createSpring(px, py));
       }
 
-      if (char === "L") {
-        state.fallingPlatforms.push(createFallingPlatform(px, py));
+      if (char === "L" || char === "+") {
+        state.fallingPlatforms.push(createFallingPlatform(px, py, char === "+"));
       }
 
       if (char === "O") {
@@ -585,24 +615,24 @@ export function loadLevel(index) {
         });
       }
 
-      if (char === "U" || char === "Q") {
+      if (char === "U" || char === "Q" || char === "?") {
         state.switches.push({
           x: px,
           y: py,
           w: TILE,
           h: TILE,
-          group: char === "U" ? "gold" : "blue",
+          group: char === "U" ? "gold" : char === "Q" ? "blue" : "timed",
           on: false
         });
       }
 
-      if (char === "J" || char === "I") {
+      if (char === "J" || char === "I" || char === "!") {
         state.gates.push({
           x: px,
           y: py,
           w: TILE,
           h: TILE,
-          group: char === "J" ? "gold" : "blue",
+          group: char === "J" ? "gold" : char === "I" ? "blue" : "timed",
           open: false
         });
       }

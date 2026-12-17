@@ -19,7 +19,7 @@ export const LEVEL_5 = [
   "........H......H.H......G....H...........H.....G......H..............H...............H..................................",
   "........H......H.H......G....H...........H.....G......H..............H...............H..................................",
   "........H......H.H...........H...........H.....G......H..............H...............H..................................",
-  "..P.CFC.H.C.E.CH.H......D.C.CHC..M...CFCQH.CEC.IC.C.C.H.F.T.C.C.L.L..HF.C.C.B.C.C.C.CHC.C.C..M...CECFC.CTC.CNCEC....X...",
+  "..P.CFC.H.C.E.CH.H......D.C.CHC..M...CFCQH.CEC.IC.C.C.H.F.T.C.C.L.L..HF.C.C.B.C.C.C.CHC.>.C..M...CECFC.CTC.CNCEC....X...",
   "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG.....GGGGGGGGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGGGGGGG.....GGGGGGGGGGGGGGGGGGGGGGGG",
   "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG.....GGGGGGGGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGGGGGGG.....GGGGGGGGGGGGGGGGGGGGGGGG",
   "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG.....GGGGGGGGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGGGGGGG.....GGGGGGGGGGGGGGGGGGGGGGGG",

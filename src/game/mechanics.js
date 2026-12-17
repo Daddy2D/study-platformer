@@ -52,11 +52,34 @@ export function resetMechanics() {
   state.pushBlocks = [];
   state.abilityPickups = [];
   state.relics = [];
+  state.movingSpikes = [];
+  state.timedGateTimer = 0;
 }
 
 // ---------- кнопки и решётки ----------
 
 export function toggleGateGroup(group) {
+  if (group === "timed") {
+    state.timedGateTimer = SETTINGS.timedGateDuration || 240;
+
+    for (const gate of state.gates) {
+      if (gate.group === "timed") {
+        gate.open = true;
+        spawnGateBurst(gate.x + gate.w / 2, gate.y + gate.h / 2, "#ffd27f");
+      }
+    }
+
+    for (const sw of state.switches) {
+      if (sw.group === "timed") {
+        sw.on = true;
+        spawnSwitchBurst(sw.x + sw.w / 2, sw.y + sw.h / 2, "#ffd27f");
+      }
+    }
+
+    playSound("gate");
+    return true;
+  }
+
   if (group !== "gold" && group !== "blue") {
     return false;
   }
@@ -280,6 +303,50 @@ export function updatePushBlocks(playerRect) {
   }
 }
 
+export function updateTimedGates() {
+  for (const gate of state.gates) {
+    if (gate.group === "timed" && state.timedGateTimer > 0) {
+      gate.open = true;
+    }
+  }
+
+  if (state.timedGateTimer <= 0) {
+    for (const gate of state.gates) {
+      if (gate.group === "timed" && gate.open) {
+        gate.open = false;
+      }
+    }
+    for (const sw of state.switches) {
+      if (sw.group === "timed" && sw.on) {
+        sw.on = false;
+      }
+    }
+    return;
+  }
+
+  state.timedGateTimer -= 1;
+}
+
+export function stepMovingSpike(spike) {
+  spike.x += spike.dir * spike.speed;
+
+  if (spike.x > spike.startX + spike.range) {
+    spike.x = spike.startX + spike.range;
+    spike.dir = -1;
+  } else if (spike.x < spike.startX - spike.range) {
+    spike.x = spike.startX - spike.range;
+    spike.dir = 1;
+  }
+
+  return spike.x;
+}
+
+export function updateMovingSpikes() {
+  for (const spike of state.movingSpikes || []) {
+    stepMovingSpike(spike);
+  }
+}
+
 export function resetMechanicsOnRespawn() {
   for (const block of state.pushBlocks) {
     block.x = block.startX;
@@ -297,6 +364,7 @@ export function resetMechanicsOnRespawn() {
   }
 
   state.gateOpen = { gold: false, blue: false };
+  state.timedGateTimer = 0;
 }
 
 // ---------- кристаллы способностей, реликвии, летун ----------

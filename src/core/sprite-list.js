@@ -56,5 +56,11 @@ export const SPRITES = {
   abilityHook: "sprites/abilityHook.svg",
   abilityGlide: "sprites/abilityGlide.svg",
   skyBoss: "sprites/skyboss.svg",
-  finalBoss: "sprites/finalboss.svg"
+  finalBoss: "sprites/finalboss.svg",
+  wind: "sprites/wind.svg",
+  iceTile: "sprites/iceTile.svg",
+  fragile: "sprites/fragile.svg",
+  timedSwitch: "sprites/timedSwitch.svg",
+  timedGate: "sprites/timedGate.svg",
+  movingSpike: "sprites/movingSpike.svg"
 };

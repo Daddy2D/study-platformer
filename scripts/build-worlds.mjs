@@ -1168,6 +1168,9 @@ function buildSky1() {
   put(g, 47, 16, "V");
   put(g, 75, 17, "V");
   put(g, 67, 19, "M");
+  put(g, 46, 17, "&");
+  put(g, 46, 18, "&");
+  put(g, 46, 19, "&");
 
   put(g, 3, walk, "P");
   put(g, 116, walk, "X");

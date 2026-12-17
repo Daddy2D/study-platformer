@@ -56,6 +56,18 @@ export const DEFAULT_SETTINGS = {
   swimMaxFall: 2.4,
   swimJumpForce: -8.5,
 
+  // Новые механики (улучшение 5): ветер, лёд, хрупкий мост, таймерная решётка,
+  // движущиеся шипы.
+  windLift: 0.4,
+  windMaxUp: -2.6,
+  windMaxFall: 2.2,
+  iceFriction: 0.985,
+  fragileShakeTime: 12,
+  fragileRespawnTime: 240,
+  timedGateDuration: 240,
+  movingSpikeSpeed: 1.5,
+  movingSpikeRange: TILE * 2,
+
   // Кислород под водой: запас в кадрах и сила постепенного погружения,
   // когда воздух кончился (Space-толчок по-прежнему поднимает вверх).
   oxygenMax: 600,

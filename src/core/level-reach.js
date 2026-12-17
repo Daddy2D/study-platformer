@@ -23,7 +23,7 @@ const GLIDE_PER_FALL = 2;
 const LADDER_RADIUS = 2;
 
 // Платформы, которые могут висеть над ямой
-const FLOATING_PLATFORMS = new Set(["M", "V", "L", "O"]);
+const FLOATING_PLATFORMS = new Set(["M", "V", "L", "O", "+"]);
 
 export function isFinishReachable(rawRows, options = {}) {
   const jumpRise = Number.isFinite(options.jumpRise)
@@ -49,7 +49,7 @@ export function isFinishReachable(rawRows, options = {}) {
   const blocks = (x, y) => {
     const char = tileAt(rows, x, y);
 
-    if (char === "G") {
+    if (char === "G" || char === "=") {
       return true;
     }
 
@@ -65,7 +65,7 @@ export function isFinishReachable(rawRows, options = {}) {
     if (char === "R") {
       const below = tileAt(rows, x, y + 1);
 
-      return below === "G" || below === "R" || (doorBlocks && below === "D");
+      return below === "G" || below === "R" || below === "=" || (doorBlocks && below === "D");
     }
 
     return false;

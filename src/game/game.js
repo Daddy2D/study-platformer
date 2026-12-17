@@ -51,7 +51,9 @@ import {
   pullCoins,
   updateAbilityPickups,
   updatePushBlocks,
-  updateRelics
+  updateRelics,
+  updateTimedGates,
+  updateMovingSpikes
 } from "./mechanics.js";
 import { intersects, clamp } from "./collision.js";
 import { updateBoss } from "./boss.js";
@@ -1287,6 +1289,8 @@ function updateGame() {
 
   updateMovingPlatforms();
   updateSaws();
+  updateTimedGates();
+  updateMovingSpikes();
   handleInteract(player);
   updatePlayer();
   updatePushBlocks(player);

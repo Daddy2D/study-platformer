@@ -133,8 +133,8 @@ function drawFallingPlatform(platform) {
   ctx.globalAlpha = platform.state === "falling" ? 0.7 : 1;
 
   drawSprite(
-    "falling",
-    "#c08a4a",
+    platform.fragile ? "fragile" : "falling",
+    platform.fragile ? "#d9b078" : "#c08a4a",
     platform.x + shake,
     platform.y,
     platform.w,
@@ -1525,6 +1525,58 @@ function drawOverlays() {
 // МИР
 // ============================================
 
+function drawIceBlock(solid) {
+  ctx.save();
+  ctx.fillStyle = "#bfeaf8";
+  ctx.fillRect(solid.x, solid.y, solid.w, solid.h);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.beginPath();
+  ctx.moveTo(solid.x + 6, solid.y + 10);
+  ctx.lineTo(solid.x + solid.w * 0.55, solid.y + 2);
+  ctx.lineTo(solid.x + solid.w - 8, solid.y + 12);
+  ctx.lineTo(solid.x + 10, solid.y + solid.h - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#4b9fc0";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(solid.x + 1, solid.y + 1, solid.w - 2, solid.h - 2);
+  ctx.restore();
+}
+
+function drawWindsAndSpikes(inView) {
+  const reducedMotion = prefersReducedMotion();
+  const time = Date.now();
+
+  for (const wind of state.winds || []) {
+    if (!inView(wind)) continue;
+    ctx.save();
+    ctx.fillStyle = "rgba(150, 235, 255, 0.16)";
+    ctx.fillRect(wind.x, wind.y, wind.w, wind.h);
+    ctx.strokeStyle = "rgba(210, 248, 255, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    const shift = reducedMotion ? 0 : (time * 0.04) % 24;
+
+    for (let index = 0; index < 2; index++) {
+      const x = wind.x + 14 + index * 18;
+      const y = wind.y + wind.h - 8 - shift - index * 10;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - 14);
+      ctx.moveTo(x - 4, y - 10);
+      ctx.lineTo(x, y - 14);
+      ctx.lineTo(x + 4, y - 10);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  for (const spike of state.movingSpikes || []) {
+    if (!inView(spike)) continue;
+    drawSprite("movingSpike", "#ffb35c", spike.x, spike.y, spike.w, spike.h);
+  }
+}
+
 function drawGlow(x, y, radius, color) {
   const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
 
@@ -1591,8 +1643,9 @@ function drawNewObjects(time) {
   }
 
   for (const gate of state.gates) {
+    const timed = gate.group === "timed";
     const gold = gate.group === "gold";
-    const name = gold ? "gateGold" : "gateBlue";
+    const name = timed ? "timedGate" : gold ? "gateGold" : "gateBlue";
 
     ctx.save();
 
@@ -1600,13 +1653,21 @@ function drawNewObjects(time) {
       ctx.globalAlpha = 0.22;
     }
 
-    drawSprite(name, gold ? "#d99a2b" : "#5a9de0", gate.x, gate.y, gate.w, gate.h);
+    drawSprite(
+      name,
+      timed ? "#ffd27f" : gold ? "#d99a2b" : "#5a9de0",
+      gate.x,
+      gate.y,
+      gate.w,
+      gate.h
+    );
     ctx.restore();
   }
 
   for (const sw of state.switches) {
+    const timed = sw.group === "timed";
     const gold = sw.group === "gold";
-    const name = gold ? "switchGold" : "switchBlue";
+    const name = timed ? "timedSwitch" : gold ? "switchGold" : "switchBlue";
     const pressed = sw.on ? 4 : 0;
 
     if (sw.on) {
@@ -1614,19 +1675,24 @@ function drawNewObjects(time) {
         sw.x + sw.w / 2,
         sw.y + sw.h / 2,
         30,
-        gold ? "rgba(255, 220, 120, 0.35)" : "rgba(140, 200, 255, 0.35)"
+        timed
+          ? "rgba(255, 220, 140, 0.45)"
+          : gold
+            ? "rgba(255, 220, 120, 0.35)"
+            : "rgba(140, 200, 255, 0.35)"
       );
     }
 
     drawSprite(
       name,
-      gold ? "#f1c40f" : "#3b82f6",
+      timed ? "#ffd27f" : gold ? "#f1c40f" : "#3b82f6",
       sw.x,
       sw.y + pressed,
       sw.w,
       sw.h
     );
   }
+
 }
 
 function drawWorld() {
@@ -1716,6 +1782,11 @@ function drawWorld() {
         drawSolidDecor(ctx, biomeKit, solid, variant);
       }
 
+      continue;
+    }
+
+    if (solid.slippery) {
+      drawIceBlock(solid);
       continue;
     }
 
@@ -1876,6 +1947,7 @@ function drawWorld() {
     drawExit(exit);
   }
 
+  drawWindsAndSpikes(inView);
   drawBoss();
   drawParticles(ctx);
 

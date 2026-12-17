@@ -5,10 +5,10 @@
 // Помни про дверь: символ D занимает свою клетку и клетку выше,
 // поэтому игрок стоит на две клетки выше символа.
 
-export const SOLID_CHARS = new Set(["G", "R"]);
+export const SOLID_CHARS = new Set(["G", "R", "="]);
 
 // На чём можно стоять. Двери сюда не входят — у них своя геометрия.
-export const SUPPORT_CHARS = new Set(["G", "R", "O", "L", "M", "V", "B"]);
+export const SUPPORT_CHARS = new Set(["G", "R", "O", "L", "M", "V", "B", "=", "+"]);
 
 export function tileAt(rows, x, y) {
   if (!Array.isArray(rows) || y < 0 || y >= rows.length || x < 0) {
