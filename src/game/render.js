@@ -27,6 +27,7 @@ import {
   getTileVariant
 } from "./render/tiles.js";
 import { collectLights, drawLighting } from "./render/lighting.js";
+import { drawWater } from "./render/water.js";
 import { drawHub } from "./render/hub.js";
 import { drawDialogue } from "./render/dialogue.js";
 import { drawShop } from "./render/shop.js";
@@ -1190,6 +1191,28 @@ function drawHud() {
     }
   });
 
+  // Компактная подсказка, пока игрок плывёт.
+  if (state.bigWorld && state.abilities?.swim && player.inWater) {
+    const hint = "↑ ↓ — плыть · Space — толчок от воды";
+    const boxW = 280;
+    const boxH = 26;
+    const boxX = canvas.width / 2 - boxW / 2;
+    const boxY = canvas.height - 44;
+
+    ctx.fillStyle = withAlpha(C.surface, 0.92);
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = C.border;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+    ctx.fillStyle = C.fg;
+    ctx.font = uiFont(13, "700");
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(hint, canvas.width / 2, boxY + boxH / 2 + 1);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+  }
+
   ctx.restore();
 }
 
@@ -1646,6 +1669,8 @@ function drawWorld() {
       drawSprite("ground", "#7a4f2a", solid.x, solid.y, solid.w, solid.h);
     }
   }
+
+  drawWater(ctx, state.waters, biomeKit, timeMs, reducedMotion);
 
   for (const platform of state.movingPlatforms) {
     if (!inView(platform)) continue;
