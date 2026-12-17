@@ -137,6 +137,29 @@ describe("профиль Большого мира", () => {
     expect(clean.worlds.forest.beam).toBe(true);
   });
 
+  it("принимает пещерные уровни и отбрасывает чужие", () => {
+    const clean = sanitizeProfile({
+      worlds: {
+        caves: {
+          levels: {
+            "caves-1": { cleared: true, stars: 2, bestCoins: 4 },
+            "caves-99": { cleared: true, stars: 3, bestCoins: 9 }
+          },
+          relic: true,
+          beam: false
+        }
+      }
+    });
+
+    expect(clean.worlds.caves.levels["caves-1"]).toEqual({
+      cleared: true,
+      stars: 2,
+      bestCoins: 4
+    });
+    expect(clean.worlds.caves.levels["caves-99"]).toBeUndefined();
+    expect(clean.worlds.caves.relic).toBe(true);
+  });
+
   it("не трогает чужие ключи хранилища", () => {
     store.set("platformer.progress.v1", "{\"keep\":true}");
     saveProfile(createEmptyProfile());

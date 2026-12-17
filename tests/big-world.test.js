@@ -65,9 +65,11 @@ describe("данные миров", () => {
     ]);
     expect(CLASSIC_WORLD).toEqual({ id: "classic", name: "Классика", biome: "grass" });
     expect(WORLDS.filter(world => world.ready).map(world => world.id)).toEqual([
-      "forest"
+      "forest",
+      "caves"
     ]);
     expect(findWorld("forest").name).toBe("Шёпот леса");
+    expect(findWorld("caves").name).toBe("Хрустальные пещеры");
     expect(findWorld("nope")).toBeNull();
   });
 
@@ -83,6 +85,21 @@ describe("данные миров", () => {
     expect(getWorldLevel("forest", "forest-3").hasRelic).toBe(true);
     expect(getWorldLevel("forest", "forest-4").bossName).toBe("Лесной страж");
     expect(getWorldLevel("forest", "nope")).toBeNull();
+  });
+
+  it("у пещер 4 основных уровня и секретный", () => {
+    expect(getMainLevels("caves").map(level => level.id)).toEqual([
+      "caves-1",
+      "caves-2",
+      "caves-3",
+      "caves-4"
+    ]);
+    expect(getWorldLevel("caves", "caves-secret").kind).toBe("secret");
+    expect(getWorldLevel("caves", "caves-2").grantsAbility).toBe("swim");
+    expect(getWorldLevel("caves", "caves-3").hasRelic).toBe(true);
+    expect(getWorldLevel("caves", "caves-4").bossType).toBe("caves");
+    expect(getWorldLevel("caves", "caves-4").bossName).toBe("Хранитель глубин");
+    expect(getWorldLevel("caves", "nope")).toBeNull();
   });
 });
 
@@ -110,7 +127,9 @@ describe("правила Большого мира", () => {
     expect(isLevelUnlocked(empty, "forest", "forest-1")).toBe(true);
     expect(isLevelUnlocked(empty, "forest", "forest-2")).toBe(false);
     expect(isLevelUnlocked(empty, "forest", "forest-secret")).toBe(false);
-    expect(isLevelUnlocked(empty, "caves", "caves-1")).toBe(false);
+    expect(isLevelUnlocked(empty, "caves", "caves-1")).toBe(true);
+    expect(isLevelUnlocked(empty, "caves", "caves-2")).toBe(false);
+    expect(isLevelUnlocked(empty, "caves", "caves-secret")).toBe(false);
     expect(isLevelUnlocked(empty, "forest", "nope")).toBe(false);
 
     const afterFirst = applyLevelResult(empty, "forest", "forest-1", {
@@ -206,6 +225,63 @@ describe("правила Большого мира", () => {
 
     const fifth = applyLevelResult(fourth.profile, "forest", "forest-4", { coins: 5, stars: 1 });
     expect(fifth.gains.beamGained).toBe(false);
+  });
+
+  it("способность swim выдаётся в caves-2 и без кристалла", () => {
+    const empty = createEmptyProfile();
+    const result = applyLevelResult(empty, "caves", "caves-2", {
+      coins: 0,
+      stars: 0
+    });
+
+    expect(result.gains.abilityGained).toBe("swim");
+    expect(result.profile.abilities.swim).toBe(true);
+    expect(result.profile.abilities.push).toBe(false);
+  });
+
+  it("четыре основных уровня пещер дают луч", () => {
+    let profile = createEmptyProfile();
+
+    for (const levelId of ["caves-1", "caves-2", "caves-3"]) {
+      const result = applyLevelResult(profile, "caves", levelId, {
+        coins: 0,
+        stars: 0
+      });
+      profile = result.profile;
+      expect(result.gains.beamGained).toBe(false);
+    }
+
+    const fourth = applyLevelResult(profile, "caves", "caves-4", {
+      coins: 0,
+      stars: 0
+    });
+    expect(fourth.gains.beamGained).toBe(true);
+    expect(fourth.profile.worlds.caves.beam).toBe(true);
+  });
+
+  it("карта пещер показывает 5 уровней, секрет за реликвией", () => {
+    const empty = createEmptyProfile();
+    const view = getWorldMapView(empty, "caves");
+
+    expect(view.world.id).toBe("caves");
+    expect(view.world.biome).toBe("caves");
+    expect(view.levels.map(level => level.id)).toEqual([
+      "caves-1",
+      "caves-2",
+      "caves-3",
+      "caves-4",
+      "caves-secret"
+    ]);
+    expect(view.levels[0].unlocked).toBe(true);
+    expect(view.levels[1].unlocked).toBe(false);
+    expect(view.levels[4].unlocked).toBe(false);
+
+    const afterFirst = applyLevelResult(empty, "caves", "caves-1", {
+      coins: 0,
+      stars: 1
+    }).profile;
+    const withRelic = grantRelic(afterFirst, "caves").profile;
+    expect(getWorldMapView(withRelic, "caves").levels[4].unlocked).toBe(true);
   });
 
   it("grantAbility и grantRelic не мутируют вход", () => {

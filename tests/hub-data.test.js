@@ -131,8 +131,9 @@ describe("данные хаба", () => {
     const oneBeam = profileWithBeams(1);
 
     expect(getHubPrompt(object("forest"), empty)).toBe("Войти: «Шёпот леса»");
-    expect(getHubPrompt(object("caves"), empty)).toBe(
-      "«Хрустальные пещеры»: мир ещё спит"
+    expect(getHubPrompt(object("caves"), empty)).toBe("Войти: «Хрустальные пещеры»");
+    expect(getHubPrompt(object("snow"), empty)).toBe(
+      "«Снежные шпили»: мир ещё спит"
     );
     expect(getHubPrompt(object("classic"), empty)).toBe("Классика: 8 уровней");
     expect(getHubPrompt(objectOfType("keeper"), empty)).toBe(
@@ -162,6 +163,10 @@ describe("данные хаба", () => {
       kind: "shop"
     });
     expect(activateHubObject(object("caves"), empty)).toEqual({
+      kind: "world",
+      worldId: "caves"
+    });
+    expect(activateHubObject(object("snow"), empty)).toEqual({
       kind: "message",
       speaker: "Смотритель",
       lines: [KEEPER_LINES.sleeping]

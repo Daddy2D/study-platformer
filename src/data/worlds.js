@@ -15,7 +15,7 @@ export const KEEPER_LINES = {
   intro:
     "Фонарь Перекрёстка погас, и миры задремали. Принеси по лучу из каждого мира — и он снова загорится.",
   forestDone:
-    "Луч леса уже в Фонаре! Остальные миры ещё спят — их арки откроются позже.",
+    "Луч в Фонаре! Другие проснувшиеся миры тоже ждут своих лучей.",
   sleeping: "Этот мир ещё спит. Его дорога откроется позже."
 };
 
@@ -97,9 +97,70 @@ export const WORLDS = [
     tagline: "Кристаллы, темнота и подземные озёра",
     biome: "caves",
     unlockBeams: 0,
-    ready: false,
+    ready: true,
     ability: "swim",
-    levels: []
+    levels: [
+      {
+        id: "caves-1",
+        name: "Синие гроты",
+        order: 0,
+        kind: "main",
+        note: "Знакомство с пещерами, водой и кнопками",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: [],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "caves-2",
+        name: "Затонувшие ходы",
+        order: 1,
+        kind: "main",
+        note: "Кристалл плавания и подводная тропа",
+        grantsAbility: "swim",
+        hasRelic: false,
+        requiredAbilities: [],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "caves-3",
+        name: "Хрустальный колодец",
+        order: 2,
+        kind: "main",
+        note: "Вертикальная шахта и тайник с реликвией",
+        grantsAbility: null,
+        hasRelic: true,
+        requiredAbilities: ["swim"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "caves-4",
+        name: "Сердце пещер",
+        order: 3,
+        kind: "main",
+        note: "Финал пещер и Хранитель глубин",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["swim"],
+        bossType: "caves",
+        bossName: "Хранитель глубин"
+      },
+      {
+        id: "caves-secret",
+        name: "Тайный грот",
+        order: 4,
+        kind: "secret",
+        note: "Секретный уровень за реликвию",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["swim"],
+        bossType: null,
+        bossName: ""
+      }
+    ]
   },
   {
     id: "snow",
