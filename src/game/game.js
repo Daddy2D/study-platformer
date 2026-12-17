@@ -62,7 +62,7 @@ import {
 import { drawGame } from "./render.js";
 import { createAbilityFlags } from "../data/abilities.js";
 import { loadProfile, saveProfile } from "../core/profile.js";
-import { talkToKeeper } from "./big-world.js";
+import { buyUpgrade, getShopView, talkToKeeper } from "./big-world.js";
 import { enterHub, updateHub } from "./hub.js";
 import { activateHubObject } from "./hub-data.js";
 import { advanceDialogue, isDialogueOpen, openDialogue } from "./dialogue.js";
@@ -801,6 +801,45 @@ function completeLevel() {
   );
 }
 
+function updateShopInput() {
+  const view = getShopView(state.profile);
+  const count = view.length;
+
+  if (count === 0) {
+    return;
+  }
+
+  state.shopIndex = Math.max(0, Math.min(count - 1, state.shopIndex));
+
+  if (state.upPressed) {
+    state.shopIndex = (state.shopIndex - 1 + count) % count;
+  }
+
+  if (state.downPressed) {
+    state.shopIndex = (state.shopIndex + 1) % count;
+  }
+
+  if (state.confirmPressed || state.interactPressed || state.clickPressed) {
+    const row = view[state.shopIndex];
+
+    if (row) {
+      const result = buyUpgrade(state.profile, row.id);
+
+      if (result.ok) {
+        state.profile = result.profile;
+        saveProfile(state.profile);
+        playSound("buy");
+      } else {
+        playSound("deny");
+      }
+    }
+  }
+
+  if (state.backPressed) {
+    state.shopOpen = false;
+  }
+}
+
 function updateHubFlow() {
   if (isDialogueOpen()) {
     if (state.confirmPressed || state.interactPressed || state.clickPressed) {
@@ -817,6 +856,7 @@ function updateHubFlow() {
   }
 
   if (state.shopOpen) {
+    updateShopInput();
     clearOneShotInput();
     return;
   }

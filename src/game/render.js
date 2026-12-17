@@ -29,7 +29,9 @@ import {
 import { collectLights, drawLighting } from "./render/lighting.js";
 import { drawHub } from "./render/hub.js";
 import { drawDialogue } from "./render/dialogue.js";
+import { drawShop } from "./render/shop.js";
 import { isDialogueOpen } from "./dialogue.js";
+import { getShopView } from "./big-world.js";
 
 // ============================================
 // ОТРИСОВКА
@@ -1764,6 +1766,15 @@ export function drawGame() {
         state.dialogue,
         nowMs,
         reducedMotion
+      );
+    } else if (state.shopOpen) {
+      drawShop(
+        ctx,
+        canvas.width,
+        canvas.height,
+        getShopView(state.profile),
+        state.shopIndex,
+        state.profile.bank
       );
     }
 

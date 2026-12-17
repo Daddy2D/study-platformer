@@ -16,6 +16,7 @@ import {
   buyUpgrade,
   countBeams,
   getBigWorldTuning,
+  getShopView,
   grantAbility,
   grantRelic,
   isLevelUnlocked,
@@ -292,5 +293,62 @@ describe("магазин и тюнинг", () => {
     expect(tuning.jumpMultiplier).toBeCloseTo(1.06, 10);
     expect(tuning.magnetRadius).toBe(48);
     expect(tuning.lightMultiplier).toBeCloseTo(1.6, 10);
+  });
+
+  it("витрина магазина показывает уровень, цену и доступность", () => {
+    const empty = createEmptyProfile();
+    const view = getShopView(empty);
+
+    expect(view).toHaveLength(5);
+    expect(view.map(row => row.id)).toEqual([
+      "hearts",
+      "boots",
+      "spring",
+      "magnet",
+      "lantern"
+    ]);
+
+    for (const row of view) {
+      expect(row.level).toBe(0);
+      expect(row.maxLevel).toBe(2);
+      expect(row.isMax).toBe(false);
+      expect(row.canBuy).toBe(false);
+      expect(row.cost).toBeGreaterThan(0);
+      expect(row.name.length).toBeGreaterThan(2);
+      expect(row.description.length).toBeGreaterThan(2);
+    }
+
+    const twenty = createEmptyProfile();
+    twenty.bank = 20;
+    const cheap = getShopView(twenty);
+    expect(cheap.filter(row => row.canBuy).map(row => row.id)).toEqual(["magnet"]);
+
+    const thirty = createEmptyProfile();
+    thirty.bank = 30;
+    expect(getShopView(thirty).every(row => row.canBuy)).toBe(true);
+
+    const maxed = createEmptyProfile();
+
+    for (const id of Object.keys(maxed.upgrades)) {
+      maxed.upgrades[id] = 2;
+    }
+
+    const maxView = getShopView(maxed);
+    expect(maxView.every(row => row.isMax && row.cost === null && !row.canBuy)).toBe(true);
+
+    const rich = createEmptyProfile();
+    rich.bank = 100;
+    const bought = buyUpgrade(rich, "magnet").profile;
+    const afterOne = getShopView(bought).find(row => row.id === "magnet");
+    expect(afterOne.level).toBe(1);
+    expect(afterOne.cost).toBe(45);
+    expect(afterOne.canBuy).toBe(true);
+
+    const twice = buyUpgrade(bought, "magnet").profile;
+    const afterTwo = getShopView(twice).find(row => row.id === "magnet");
+    expect(afterTwo.level).toBe(2);
+    expect(afterTwo.isMax).toBe(true);
+    expect(afterTwo.cost).toBeNull();
+    expect(afterTwo.canBuy).toBe(false);
   });
 });

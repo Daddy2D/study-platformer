@@ -6,7 +6,7 @@
 // Входной профиль не мутируется — возвращается копия.
 
 import { ABILITY_IDS } from "../data/abilities.js";
-import { UPGRADE_BY_ID } from "../data/shop.js";
+import { SHOP_UPGRADES, UPGRADE_BY_ID } from "../data/shop.js";
 import { cloneProfile, createEmptyProfile } from "../core/profile.js";
 import {
   KEEPER_LINES,
@@ -258,4 +258,26 @@ export function getBigWorldTuning(profile) {
     lightMultiplier:
       1 + (UPGRADE_BY_ID.lantern?.perLevel ?? 0.3) * levelOf("lantern")
   };
+}
+
+export function getShopView(profile) {
+  const bank = Math.max(0, Math.trunc(Number(profile?.bank) || 0));
+
+  return SHOP_UPGRADES.map(upgrade => {
+    const rawLevel = Math.trunc(Number(profile?.upgrades?.[upgrade.id]) || 0);
+    const level = Math.max(0, Math.min(upgrade.maxLevel, rawLevel));
+    const isMax = level >= upgrade.maxLevel;
+    const cost = isMax ? null : upgrade.costs[level];
+
+    return {
+      id: upgrade.id,
+      name: upgrade.name,
+      description: upgrade.description,
+      level,
+      maxLevel: upgrade.maxLevel,
+      cost,
+      isMax,
+      canBuy: !isMax && bank >= cost
+    };
+  });
 }
