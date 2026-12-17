@@ -135,6 +135,19 @@ describe("толкаемые блоки", () => {
     expect(tryPushBlock(block, 0, true)).toBe(false);
   });
 
+  it("блок не проезжает сквозь живого врага, а мёртвого не замечает", () => {
+    state.enemies = [
+      { x: 100 + SETTINGS.pushBlockSpeed, y: 100, w: 48, h: 48, dead: false }
+    ];
+
+    expect(tryPushBlock(block, 1, true)).toBe(false);
+    expect(block.x).toBe(100);
+
+    state.enemies[0].dead = true;
+    expect(tryPushBlock(block, 1, true)).toBe(true);
+    expect(block.x).toBe(100 + SETTINGS.pushBlockSpeed);
+  });
+
   it("впереди стена — блок не двигается", () => {
     block.x = 152;
     state.solids.push({ x: 200, y: 100, w: 48, h: 48 });

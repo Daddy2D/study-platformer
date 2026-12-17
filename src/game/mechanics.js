@@ -205,6 +205,14 @@ function blockRectCollides(rect, ignoreBlock) {
     }
   }
 
+  // Живой враг — преграда для камня: иначе блок въедет в него,
+  // а враг при развороте телепортируется сквозь камень в игрока.
+  for (const enemy of state.enemies || []) {
+    if (!enemy.dead && overlaps(rect, enemy)) {
+      return true;
+    }
+  }
+
   return false;
 }
 

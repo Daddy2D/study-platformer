@@ -25,6 +25,7 @@ import { resetMechanicsOnRespawn, tryPushBlock } from "./mechanics.js";
 import { stepHookPull } from "./hook.js";
 import { shouldGlide, stepGlideVelocity } from "./glide.js";
 import { getSwimMaxSpeed, isInWater, stepSwimVelocity } from "./water.js";
+import { stepOxygen } from "./oxygen.js";
 import { recordLifeLost } from "./progress.js";
 
 // ============================================
@@ -58,6 +59,7 @@ export function placePlayer(x, y) {
   player.inWater = false;
   state.hookPull = null;
   state.gliding = false;
+  state.oxygen = SETTINGS.oxygenMax;
   player.prevY = y;
 }
 
@@ -483,6 +485,7 @@ export function updatePlayer() {
   }
 
   let gliding = false;
+  const outOfBreath = state.oxygen <= 0;
 
   if (swimming) {
     if (player.vy < SETTINGS.swimMaxUp) {
@@ -490,7 +493,7 @@ export function updatePlayer() {
       // он должен вынести игрока к поверхности.
       player.vy *= SETTINGS.swimDrag;
     } else {
-      player.vy = stepSwimVelocity(player.vy, climbInput, SETTINGS);
+      player.vy = stepSwimVelocity(player.vy, climbInput, SETTINGS, outOfBreath);
     }
     player.jumpsLeft = 0;
   } else if (player.climbing && ladder) {
@@ -540,6 +543,11 @@ export function updatePlayer() {
   }
 
   player.inWater = hasSwim && isInWater(player, state.waters);
+  state.oxygen = stepOxygen(state.oxygen, {
+    inWater: player.inWater,
+    swimming: player.inWater,
+    max: SETTINGS.oxygenMax
+  });
 
   if (!wasOnGround && player.onGround && fallSpeed > 2) {
     spawnLandingDust(

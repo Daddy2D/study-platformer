@@ -46,6 +46,7 @@ export function loadHub() {
   state.anchors = [];
   state.hookPull = null;
   state.gliding = false;
+  state.oxygen = SETTINGS.oxygenMax;
   resetMechanics();
   resetEffects();
 

@@ -56,6 +56,11 @@ export const DEFAULT_SETTINGS = {
   swimMaxFall: 2.4,
   swimJumpForce: -8.5,
 
+  // Кислород под водой: запас в кадрах и сила постепенного погружения,
+  // когда воздух кончился (Space-толчок по-прежнему поднимает вверх).
+  oxygenMax: 600,
+  swimSinkAccel: 0.42,
+
   // Крюк: радиус E до якоря, скорость подтягивания и толчок вверх.
   hookRange: TILE * 6,
   hookPullSpeed: 14,

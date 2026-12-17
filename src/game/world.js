@@ -358,6 +358,7 @@ export function loadLevel(index) {
   state.anchors = [];
   state.hookPull = null;
   state.gliding = false;
+  state.oxygen = SETTINGS.oxygenMax;
   resetMechanics();
   state.waters = buildWaterRectsFromLevel(rows, level.water, TILE);
 

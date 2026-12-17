@@ -5,6 +5,7 @@ import { state } from "../core/state.js";
 import { clamp } from "./collision.js";
 import { player } from "./player.js";
 import { getBossOutlineColor } from "./boss-phase.js";
+import { getBubbleCount } from "./oxygen.js";
 import {
   drawEffectOverlay,
   drawParticles,
@@ -1100,6 +1101,55 @@ function drawClockIcon(x, y, size) {
   ctx.stroke();
 }
 
+
+function drawOxygenBubbles(ctx, C, oxygen, max) {
+  const total = 10;
+  const filled = getBubbleCount(oxygen, max, total);
+  const spacing = 17;
+  const width = total * spacing + 12;
+  const x = 20;
+  const y = 86;
+  const height = 28;
+  const reducedMotion = prefersReducedMotion();
+  const now = Date.now();
+
+  ctx.save();
+  ctx.fillStyle = withAlpha(C.surface, 0.92);
+  ctx.fillRect(x, y, width, height);
+  ctx.strokeStyle = C.border;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, width, height);
+
+  for (let index = 0; index < total; index++) {
+    const cx = x + 13 + index * spacing;
+    const bob = reducedMotion ? 0 : Math.sin(now / 320 + index * 1.3) * 1.4;
+    const cy = y + height / 2 + bob;
+    const radius = 5.6;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+
+    if (index < filled) {
+      ctx.fillStyle = filled <= 2 ? "#ff9f68" : "#7fe3ff";
+      ctx.fill();
+      ctx.strokeStyle = "#123044";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.beginPath();
+      ctx.arc(cx - 1.8, cy - 2, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = withAlpha(C.surfaceWarm || C.surface, 0.55);
+      ctx.fill();
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawHud() {
   const C = getUiPalette();
 
@@ -1211,10 +1261,27 @@ function drawHud() {
     }
   });
 
+  // Пузыри кислорода под водой.
+  if (state.abilities?.swim && player.inWater) {
+    drawOxygenBubbles(ctx, C, state.oxygen, SETTINGS.oxygenMax);
+  }
+
   // Компактная подсказка, пока игрок плывёт.
   if (state.bigWorld && state.abilities?.swim && player.inWater) {
-    const hint = "↑ ↓ — плыть · Space — толчок от воды";
-    const boxW = 280;
+    const outOfBreath = state.oxygen <= 0;
+    const low = state.oxygen <= SETTINGS.oxygenMax * 0.25;
+    const hint = outOfBreath
+      ? "Кислород кончился! Нажимай Space — вынырнуть"
+      : low
+        ? "Кислород на исходе — плыви к поверхности"
+        : "↑ ↓ — плыть · Space — толчок от воды";
+    ctx.save();
+    ctx.font = uiFont(13, "700");
+    const boxW = Math.min(
+      canvas.width - 20,
+      Math.ceil(ctx.measureText(hint).width) + 36
+    );
+    ctx.restore();
     const boxH = 26;
     const boxX = canvas.width / 2 - boxW / 2;
     const boxY = canvas.height - 44;

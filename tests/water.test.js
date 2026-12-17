@@ -38,6 +38,21 @@ describe("вода", () => {
     );
   });
 
+  it("без кислорода герой тонет, даже если грести вверх", () => {
+    expect(SETTINGS.swimSinkAccel).toBeGreaterThan(0);
+    let vy = 0;
+    for (let i = 0; i < 80; i++) {
+      vy = stepSwimVelocity(vy, -1, SETTINGS, true);
+    }
+    expect(vy).toBeGreaterThan(0);
+
+    let normal = 0;
+    for (let i = 0; i < 80; i++) {
+      normal = stepSwimVelocity(normal, -1, SETTINGS);
+    }
+    expect(normal).toBeLessThan(0);
+  });
+
   it("скорость погружения и всплытия ограничена", () => {
     let vy = 0;
     for (let i = 0; i < 200; i++) vy = stepSwimVelocity(vy, 1, SETTINGS);

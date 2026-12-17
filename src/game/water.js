@@ -86,9 +86,17 @@ export function getSwimMaxSpeed(settings) {
 
 // Один шаг вертикальной скорости в воде: гребок вверх/вниз,
 // подъёмная сила (buoyancy), вязкость и ограничение скорости.
-export function stepSwimVelocity(vy, verticalInput, settings) {
+export function stepSwimVelocity(
+  vy,
+  verticalInput,
+  settings,
+  outOfBreath = false
+) {
+  const buoyancy = outOfBreath
+    ? settings.swimSinkAccel ?? 0.42
+    : settings.swimBuoyancy;
   const next =
-    (vy + (verticalInput || 0) * settings.swimAccel + settings.swimBuoyancy) *
+    (vy + (verticalInput || 0) * settings.swimAccel + buoyancy) *
     settings.swimDrag;
 
   return Math.max(settings.swimMaxUp, Math.min(settings.swimMaxFall, next));

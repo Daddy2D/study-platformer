@@ -47,6 +47,7 @@ export const state = {
   anchors: [],
   hookPull: null,
   gliding: false,
+  oxygen: SETTINGS.oxygenMax,
 
   keyCount: 0,
   coinsTaken: 0,
