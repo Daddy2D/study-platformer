@@ -218,3 +218,46 @@ describe("небесный декор", () => {
     expect(calls).toBeGreaterThan(0);
   });
 });
+
+describe("замковый декор", () => {
+  it("камень, факел, знамя и окно рисуются без ошибок", () => {
+    let calls = 0;
+    const ctx = new Proxy(
+      {},
+      {
+        get(target, prop) {
+          if (prop === "createLinearGradient" || prop === "createRadialGradient") {
+            return () => ({ addColorStop() {} });
+          }
+          if (prop === "measureText") {
+            return () => ({ width: 10 });
+          }
+          return () => {
+            calls += 1;
+          };
+        },
+        set() {
+          return true;
+        }
+      }
+    );
+    const mask = {
+      top: true,
+      right: true,
+      bottom: true,
+      left: true,
+      topLeft: true,
+      topRight: true,
+      bottomLeft: true,
+      bottomRight: true
+    };
+
+    expect(() => {
+      for (let variant = 0; variant < 12; variant++) {
+        drawSolidTile(ctx, BIOME_KITS.castle, { x: 48, y: 96 }, mask, variant, 0);
+        drawSolidDecor(ctx, BIOME_KITS.castle, { x: 48, y: 96 }, variant);
+      }
+    }).not.toThrow();
+    expect(calls).toBeGreaterThan(0);
+  });
+});

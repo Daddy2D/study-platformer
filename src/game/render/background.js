@@ -401,6 +401,37 @@ function drawBirds(ctx, layer, camX, camY, width, height, timeMs, reducedMotion)
   }
 }
 
+
+function drawBanners(ctx, layer, camX, camY, width, height, timeMs, reducedMotion) {
+  const shift = camX * layer.factor;
+  const baseY = height * 0.42 - camY * layer.factor * 0.25;
+  const wrap = width + 220;
+
+  for (let index = 0; index < 7; index++) {
+    const worldX = index * 210 + pseudo(index, 150) * 70;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 110;
+    const bannerW = 26 + pseudo(index, 151) * 12;
+    const bannerH = 56 + pseudo(index, 152) * 42;
+    const wave = reducedMotion ? 0 : Math.sin(timeMs / 650 + index * 1.4) * 4;
+
+    ctx.fillStyle = layer.color;
+    ctx.beginPath();
+    ctx.moveTo(x - bannerW / 2, baseY);
+    ctx.lineTo(x + bannerW / 2, baseY);
+    ctx.lineTo(x + bannerW / 2 + wave * 0.4, baseY + bannerH);
+    ctx.lineTo(x + wave, baseY + bannerH + 14);
+    ctx.lineTo(x - bannerW / 2 + wave * 0.4, baseY + bannerH);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = layer.accent;
+    ctx.fillRect(x - bannerW / 2 - 4, baseY - 4, bannerW + 8, 6);
+    ctx.beginPath();
+    ctx.arc(x + wave * 0.5, baseY + bannerH * 0.45, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawTowers(ctx, layer, camX, camY, width, height) {
   const shift = (camX * layer.factor) % 420;
   const baseY = height - 105 - camY * layer.factor * 0.25;
@@ -717,6 +748,9 @@ function drawLayer(ctx, layer, camX, camY, width, height, timeMs, reducedMotion)
     case "towers":
       drawTowers(ctx, layer, camX, camY, width, height);
       break;
+    case "banners":
+      drawBanners(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
+      break;
     case "mist":
       drawMist(ctx, layer, camX, camY, width, height);
       break;
@@ -971,6 +1005,30 @@ function drawPetals(ctx, width, height, camX, timeMs) {
   }
 }
 
+
+function drawSparks(ctx, width, height, camX, timeMs) {
+  for (let index = 0; index < 28; index++) {
+    const x = ((pseudo(index, 160) * width + timeMs * (0.018 + pseudo(index, 161) * 0.02) - camX * 0.3) % width + width) % width;
+    const y = (height - ((pseudo(index, 162) * height + timeMs * (0.02 + pseudo(index, 163) * 0.025)) % height));
+    const flicker = 0.45 + 0.45 * Math.sin(timeMs / 260 + index * 2.3);
+
+    ctx.fillStyle = `rgba(255, 170, 90, ${Math.max(0.15, flicker)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.2 + pseudo(index, 164) * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let index = 0; index < 14; index++) {
+    const x = ((pseudo(index, 165) * width - camX * 0.25 + Math.sin(timeMs / 1400 + index) * 18) % width + width) % width;
+    const y = (pseudo(index, 166) * height + timeMs * (0.008 + pseudo(index, 167) * 0.01)) % height;
+
+    ctx.fillStyle = "rgba(210, 200, 220, 0.22)";
+    ctx.beginPath();
+    ctx.arc(x, y, 1.6 + pseudo(index, 168) * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false) {
   if (reducedMotion || kit.particles === "none") {
     return;
@@ -997,6 +1055,9 @@ export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false)
       break;
     case "embers":
       drawEmbers(ctx, width, height, camX, timeMs);
+      break;
+    case "sparks":
+      drawSparks(ctx, width, height, camX, timeMs);
       break;
     case "fireflies":
       drawFirefliesWeather(ctx, width, height, camX, timeMs);

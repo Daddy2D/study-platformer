@@ -82,4 +82,13 @@ describe("генератор музыки", () => {
     expect(first.steps).toHaveLength(32);
     expect(second).toEqual(first);
   });
+
+  it("есть замковое настроение", () => {
+    expect(MUSIC_MOODS.find(mood => mood.id === "castle").label).toBe("Замок");
+    const first = generateMusic({ seed: 42, mood: "castle", tempo: 88 });
+    const second = generateMusic({ seed: 42, mood: "castle", tempo: 88 });
+
+    expect(first.steps).toHaveLength(32);
+    expect(second).toEqual(first);
+  });
 });

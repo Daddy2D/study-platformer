@@ -116,6 +116,19 @@ const MOODS = {
       [4, 7, 11]
     ]
   },
+  castle: {
+    label: "Замок",
+    root: 164.81,
+    tempo: 88,
+    scale: "minor",
+    rest: 0.28,
+    chords: [
+      [0, 3, 7],
+      [5, 8, 12],
+      [3, 7, 10],
+      [0, 4, 7]
+    ]
+  },
   snow: {
     label: "Снега",
     root: 196,

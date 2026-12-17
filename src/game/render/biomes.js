@@ -183,11 +183,11 @@ export const BIOME_KITS = {
   castle: {
     id: "castle",
     name: "Каменный замок",
-    ambient: 0.2,
+    ambient: 0.5,
     sky: {
-      top: "#151b2c",
-      middle: "#302d42",
-      bottom: "#5a4350",
+      top: "#121727",
+      middle: "#2b2638",
+      bottom: "#5a3f4c",
       sunColor: "#f5e6c8",
       sunGlow: "rgba(245, 230, 200, 0.35)",
       sunX: 0.78,
@@ -203,17 +203,23 @@ export const BIOME_KITS = {
         accent: "#332d42",
         glow: "#ffb347"
       },
-      { kind: "mist", factor: 0.2, color: "rgba(18, 15, 28, 0.5)" },
-      { kind: "clouds", factor: 0.28, color: "rgba(200, 190, 220, 0.16)" }
+      {
+        kind: "banners",
+        factor: 0.16,
+        color: "#5a2a33",
+        accent: "#c05a5a"
+      },
+      { kind: "mist", factor: 0.22, color: "rgba(18, 15, 28, 0.5)" },
+      { kind: "clouds", factor: 0.3, color: "rgba(200, 190, 220, 0.16)" }
     ],
-    particles: "embers",
+    particles: "sparks",
     tiles: {
       surface: "#6f6a78",
       surfaceEdge: "#8a8494",
       dirt: "#4a4458",
       dirtDark: "#363045",
       accent: "#ffb347",
-      decor: ["stone", "torch", "banner"]
+      decor: ["stone", "torch", "banner", "window"]
     }
   },
   hub: {

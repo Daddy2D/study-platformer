@@ -1630,6 +1630,7 @@ function drawWorld() {
     state.currentBiome === "forest" ||
     state.currentBiome === "caves" ||
     state.currentBiome === "sky" ||
+    state.currentBiome === "castle" ||
     state.currentBiome === "hub";
   const solidCells = paintedBiomes ? collectSolidCells(state.solids) : null;
   const isSolidCell = (cx, cy) => solidCells.has(`${cx},${cy}`);

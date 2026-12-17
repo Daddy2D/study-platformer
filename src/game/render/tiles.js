@@ -366,6 +366,42 @@ function drawPine(ctx, kit, x, y) {
 
 function drawDecorItem(ctx, kit, kind, x, y) {
   switch (kind) {
+    case "torch": {
+      ctx.fillStyle = "#6b4a32";
+      ctx.fillRect(x - 2, y - 16, 4, 16);
+      ctx.fillStyle = "#ffb347";
+      ctx.beginPath();
+      ctx.arc(x, y - 20, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff3b0";
+      ctx.beginPath();
+      ctx.arc(x, y - 21, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case "banner": {
+      ctx.fillStyle = "#5a2a33";
+      ctx.fillRect(x - 7, y - 26, 14, 22);
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y - 4);
+      ctx.lineTo(x, y + 2);
+      ctx.lineTo(x + 7, y - 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#c05a5a";
+      ctx.fillRect(x - 2, y - 20, 4, 10);
+      break;
+    }
+    case "window": {
+      ctx.fillStyle = "#3a3244";
+      ctx.fillRect(x - 7, y - 24, 14, 20);
+      ctx.fillStyle = "#ffd27f";
+      ctx.fillRect(x - 4, y - 21, 8, 14);
+      ctx.fillStyle = "#3a3244";
+      ctx.fillRect(x - 1, y - 21, 2, 14);
+      ctx.fillRect(x - 4, y - 15, 8, 2);
+      break;
+    }
     case "cloud": {
       ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
       ctx.beginPath();

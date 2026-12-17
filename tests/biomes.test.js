@@ -6,7 +6,7 @@ import {
 } from "../src/game/render/biomes.js";
 
 const IDS = ["grass", "forest", "caves", "snow", "sky", "castle", "hub"];
-const PARTICLES = ["pollen", "leaves", "spores", "snow", "petals", "embers", "fireflies", "none"];
+const PARTICLES = ["pollen", "leaves", "spores", "snow", "petals", "embers", "sparks", "fireflies", "none"];
 
 describe("биом-киты", () => {
   it("есть семь китов с обязательными полями", () => {
@@ -65,7 +65,7 @@ describe("биом-киты", () => {
     expect(BIOME_KITS.forest.ambient).toBe(0.12);
     expect(BIOME_KITS.caves.ambient).toBeGreaterThanOrEqual(0.5);
     expect(BIOME_KITS.snow.ambient).toBe(0);
-    expect(BIOME_KITS.castle.ambient).toBe(0.2);
+    expect(BIOME_KITS.castle.ambient).toBe(0.5);
     expect(BIOME_KITS.hub.ambient).toBe(0.18);
   });
 
@@ -116,6 +116,22 @@ describe("небесный кит", () => {
     expect(sky.particles).toBe("petals");
     expect(sky.tiles.decor).toEqual(
       expect.arrayContaining(["cloud", "stone", "waterfall"])
+    );
+  });
+});
+
+describe("обновлённый замок", () => {
+  it("у замка ночные башни, знамёна, окна и искры", () => {
+    const castle = BIOME_KITS.castle;
+    const kinds = castle.layers.map(layer => layer.kind);
+
+    expect(kinds).toContain("towers");
+    expect(kinds).toContain("banners");
+    expect(kinds).toContain("mist");
+    expect(kinds).toContain("clouds");
+    expect(castle.particles).toBe("sparks");
+    expect(castle.tiles.decor).toEqual(
+      expect.arrayContaining(["stone", "torch", "banner", "window"])
     );
   });
 });
