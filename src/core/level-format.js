@@ -42,7 +42,8 @@ export const TILE_CHARS = new Set([
   "*", // реликвия мира
   "1", // кристалл способности «Толчок»
   "2", // кристалл способности «Плавание»
-  "3"  // кристалл способности «Крюк»
+  "3", // кристалл способности «Крюк»
+  "4" // кристалл способности «Планер»
 ]);
 
 export const EMPTY_TILE = ".";
@@ -51,7 +52,7 @@ export const EMPTY_TILE = ".";
 export const WATER_SYMBOL = "~";
 const WATER_CHARS = new Set([EMPTY_TILE, WATER_SYMBOL]);
 
-export const LEVEL_BIOMES = ["grass", "forest", "caves", "snow", "castle"];
+export const LEVEL_BIOMES = ["grass", "forest", "caves", "snow", "sky", "castle"];
 
 export const LEVEL_LIMITS = {
   version: 1,

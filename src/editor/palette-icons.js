@@ -34,5 +34,6 @@ export const PALETTE_ICONS = {
   "1": { src: "sprites/abilityPush.svg" },
   "2": { src: "sprites/abilitySwim.svg" },
   "3": { src: "sprites/abilityHook.svg" },
+  "4": { src: "sprites/abilityGlide.svg" },
   "A": { src: "sprites/anchor.svg" }
 };

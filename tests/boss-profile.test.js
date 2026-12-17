@@ -68,6 +68,19 @@ describe("профиль босса", () => {
     });
   });
 
+  it("сохраняет небесный тип босса", () => {
+    useStorage();
+    saveBossProfile("builtin:sky", {
+      type: "sky",
+      name: "Небесный страж"
+    });
+
+    expect(getBossProfile("builtin:sky")).toEqual({
+      type: "sky",
+      name: "Небесный страж"
+    });
+  });
+
   it("удаляет профиль", () => {
     useStorage();
     saveBossProfile("builtin:5", { type: "castle", name: "Страж" });

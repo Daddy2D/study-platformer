@@ -52,5 +52,7 @@ export const SPRITES = {
   abilitySwim: "sprites/abilitySwim.svg",
   caveBoss: "sprites/caveboss.svg",
   anchor: "sprites/anchor.svg",
-  abilityHook: "sprites/abilityHook.svg"
+  abilityHook: "sprites/abilityHook.svg",
+  abilityGlide: "sprites/abilityGlide.svg",
+  skyBoss: "sprites/skyboss.svg"
 };

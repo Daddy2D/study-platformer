@@ -319,7 +319,7 @@ export function saveMusicSettings(settings) {
 }
 
 // Тип и имя босса храним отдельно от числовых настроек уровня.
-const BOSS_TYPES = new Set(["default", "snow", "castle", "caves"]);
+const BOSS_TYPES = new Set(["default", "snow", "sky", "castle", "caves"]);
 
 function getAllBossProfiles() {
   const all = readStorage(STORAGE_KEYS.bossProfiles, {});

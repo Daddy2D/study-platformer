@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LEVEL_LIMITS,
+  LEVEL_BIOMES,
   TILE_CHARS,
   hasWaterRows,
   normalizeLevelData,
@@ -24,15 +25,16 @@ function has(list, pattern) {
 }
 
 describe("константы формата", () => {
-  it("знает все тридцать три символа карты", () => {
-    expect(TILE_CHARS.size).toBe(33);
+  it("знает все тридцать четыре символа карты", () => {
+    expect(TILE_CHARS.size).toBe(34);
     expect(TILE_CHARS.has("Z")).toBe(true);
     expect(TILE_CHARS.has("X")).toBe(true);
     expect(TILE_CHARS.has(".")).toBe(false);
 
-    for (const char of ["U", "J", "Q", "I", "Y", "^", "%", "~", "*", "1", "2", "3", "A"]) {
+    for (const char of ["U", "J", "Q", "I", "Y", "^", "%", "~", "*", "1", "2", "3", "4", "A"]) {
       expect(TILE_CHARS.has(char)).toBe(true);
     }
+    expect(LEVEL_BIOMES).toContain("sky");
   });
 
   it("держит границы размеров", () => {

@@ -29,7 +29,9 @@ describe("реестр спрайтов", () => {
       "abilitySwim",
       "caveBoss",
       "anchor",
-      "abilityHook"
+      "abilityHook",
+      "abilityGlide",
+      "skyBoss"
     ]) {
       expect(SPRITES[key], key).toBeTruthy();
     }
