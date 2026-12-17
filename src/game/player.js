@@ -449,7 +449,13 @@ export function updatePlayer() {
   }
 
   if (swimming) {
-    player.vy = stepSwimVelocity(player.vy, climbInput, SETTINGS);
+    if (player.vy < SETTINGS.swimMaxUp) {
+      // Импульс толчка от воды не режем ограничением скорости плавания:
+      // он должен вынести игрока к поверхности.
+      player.vy *= SETTINGS.swimDrag;
+    } else {
+      player.vy = stepSwimVelocity(player.vy, climbInput, SETTINGS);
+    }
     player.jumpsLeft = SETTINGS.maxJumps;
   } else if (player.climbing && ladder) {
     player.vy = climbInput * SETTINGS.ladderSpeed;

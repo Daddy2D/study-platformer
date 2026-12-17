@@ -27,7 +27,31 @@ export function drawWater(ctx, waters, kit, timeMs, reducedMotion = false) {
   const water = { ...DEFAULT_WATER, ...(kit?.water || {}) };
   const time = reducedMotion ? 0 : timeMs || 0;
 
-  for (const rect of waters) {
+  // Склеиваем соседние по вертикали отрезки в общую толщу воды,
+  // чтобы градиент был плавным, а не полосатым по клеткам.
+  const sorted = [...waters].sort((a, b) => a.x - b.x || a.y - b.y);
+  const merged = [];
+
+  for (const rect of sorted) {
+    const neighbor = merged.find(
+      item =>
+        item.x === rect.x &&
+        item.w === rect.w &&
+        (Math.abs(item.y + item.h - rect.y) < 0.5 ||
+          Math.abs(rect.y + rect.h - item.y) < 0.5)
+    );
+
+    if (neighbor) {
+      const top = Math.min(neighbor.y, rect.y);
+      const bottom = Math.max(neighbor.y + neighbor.h, rect.y + rect.h);
+      neighbor.y = top;
+      neighbor.h = bottom - top;
+    } else {
+      merged.push({ ...rect });
+    }
+  }
+
+  for (const rect of merged) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(rect.x, rect.y, rect.w, rect.h);
