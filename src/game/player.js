@@ -22,6 +22,7 @@ import {
 import { breakBlock } from "./breakable.js";
 import { resetBossForRespawn } from "./boss.js";
 import { resetMechanicsOnRespawn, tryPushBlock } from "./mechanics.js";
+import { getSwimMaxSpeed, isInWater, stepSwimVelocity } from "./water.js";
 import { recordLifeLost } from "./progress.js";
 
 // ============================================
@@ -39,6 +40,7 @@ export const player = {
   jumpsLeft: SETTINGS.maxJumps,
   standingPlatform: null,
   climbing: false,
+  inWater: false,
   prevY: 100
 };
 
@@ -51,6 +53,7 @@ export function placePlayer(x, y) {
   player.jumpsLeft = SETTINGS.maxJumps;
   player.standingPlatform = null;
   player.climbing = false;
+  player.inWater = false;
   player.prevY = y;
 }
 
@@ -367,6 +370,19 @@ export function updatePlayer() {
     return;
   }
 
+  const hasSwim = state.abilities?.swim === true;
+  const inWater = isInWater(player, state.waters);
+  const swimming = inWater && hasSwim;
+
+  // Без способности «Плавание» вода — опасность, как шипы.
+  if (inWater && !swimming) {
+    hurtPlayer();
+
+    if (state.hurtThisFrame || state.gameOver) {
+      return;
+    }
+  }
+
   let input = 0;
 
   if (keys.ArrowLeft || keys.KeyA) {
@@ -377,13 +393,14 @@ export function updatePlayer() {
     input += 1;
   }
 
-  player.vx += input * SETTINGS.playerAccel;
+  const speedFactor = swimming ? SETTINGS.swimSpeedFactor : 1;
+  const maxSpeed = swimming
+    ? getSwimMaxSpeed(SETTINGS)
+    : SETTINGS.playerMaxSpeed;
+
+  player.vx += input * SETTINGS.playerAccel * speedFactor;
   player.vx *= SETTINGS.playerFriction;
-  player.vx = clamp(
-    player.vx,
-    -SETTINGS.playerMaxSpeed,
-    SETTINGS.playerMaxSpeed
-  );
+  player.vx = clamp(player.vx, -maxSpeed, maxSpeed);
 
   const wasOnGround = player.onGround;
 
@@ -392,16 +409,20 @@ export function updatePlayer() {
   const climbDown = keys.ArrowDown || keys.KeyS;
   const climbInput = (climbUp ? -1 : 0) + (climbDown ? 1 : 0);
 
-  if (ladder && climbInput !== 0) {
-    player.climbing = true;
-  }
-
-  if (!ladder) {
+  if (swimming) {
     player.climbing = false;
-  }
+  } else {
+    if (ladder && climbInput !== 0) {
+      player.climbing = true;
+    }
 
-  if (wasOnGround && climbInput === 0) {
-    player.climbing = false;
+    if (!ladder) {
+      player.climbing = false;
+    }
+
+    if (wasOnGround && climbInput === 0) {
+      player.climbing = false;
+    }
   }
 
   if (player.onGround) {
@@ -409,7 +430,13 @@ export function updatePlayer() {
   }
 
   if (state.jumpPressed) {
-    if (player.jumpsLeft > 0) {
+    if (swimming) {
+      // Толчок от воды: помогает вынырнуть и выпрыгнуть на берег.
+      player.vy = SETTINGS.swimJumpForce;
+      player.onGround = false;
+      player.jumpsLeft = SETTINGS.maxJumps;
+      playSound("splash");
+    } else if (player.jumpsLeft > 0) {
       player.vy = SETTINGS.jumpForce;
       player.jumpsLeft -= 1;
       player.onGround = false;
@@ -421,7 +448,10 @@ export function updatePlayer() {
     state.jumpPressed = false;
   }
 
-  if (player.climbing && ladder) {
+  if (swimming) {
+    player.vy = stepSwimVelocity(player.vy, climbInput, SETTINGS);
+    player.jumpsLeft = SETTINGS.maxJumps;
+  } else if (player.climbing && ladder) {
     player.vy = climbInput * SETTINGS.ladderSpeed;
     player.onGround = false;
     player.jumpsLeft = SETTINGS.maxJumps;
@@ -442,6 +472,14 @@ export function updatePlayer() {
   if (state.hurtThisFrame) {
     return;
   }
+
+  // Игрок мог шагнуть в воду уже во время движения.
+  if (!hasSwim && isInWater(player, state.waters)) {
+    hurtPlayer();
+    return;
+  }
+
+  player.inWater = hasSwim && isInWater(player, state.waters);
 
   if (!wasOnGround && player.onGround && fallSpeed > 2) {
     spawnLandingDust(

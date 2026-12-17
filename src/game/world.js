@@ -10,6 +10,7 @@ import { ABILITY_BY_SYMBOL } from "../data/abilities.js";
 import { playSound } from "../core/sound.js";
 import { resetEffects, spawnMuzzleFlash } from "../core/effects.js";
 import { resetMechanics } from "./mechanics.js";
+import { buildWaterRects } from "./water.js";
 import { applyBigWorldTuning } from "./big-world.js";
 import { intersects, clamp } from "./collision.js";
 import { player, placePlayer } from "./player.js";
@@ -355,6 +356,7 @@ export function loadLevel(index) {
   state.saws.length = 0;
   state.cannons.length = 0;
   resetMechanics();
+  state.waters = buildWaterRects(rows, TILE);
 
   state.boss = null;
   state.bossDefeated = false;

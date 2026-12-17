@@ -42,6 +42,7 @@ export function loadHub() {
   state.ladders = [];
   state.saws = [];
   state.cannons = [];
+  state.waters = [];
   resetMechanics();
   resetEffects();
 
