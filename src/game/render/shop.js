@@ -42,7 +42,7 @@ export function getShopLayout(width, height, rowCount = 5) {
   return {
     panel: { x, y, w: panelW, h: PANEL_HEIGHT },
     rows,
-    close: { x: x + panelW - 128, y: y + PANEL_HEIGHT - 44, w: 96, h: 28 }
+    close: { x: x + panelW - 50, y: y + 10, w: 36, h: 32 }
   };
 }
 
@@ -75,9 +75,9 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
   ctx.fillText("Лавка Смотрителя", x + 32, y + 50);
 
   ctx.textAlign = "right";
-  ctx.font = uiFont(17, "800");
+  ctx.font = uiFont(16, "800");
   ctx.fillStyle = C.fg;
-  ctx.fillText(`Копилка: ${bank}`, x + panelW - 32, y + 48);
+  ctx.fillText(`Копилка: ${bank}`, x + panelW - 60, y + 48);
 
   layout.rows.forEach((rect, index) => {
     const row = view[index];
@@ -133,9 +133,9 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
   ctx.textBaseline = "alphabetic";
   ctx.font = uiFont(13, "600");
   ctx.fillStyle = C.fg2;
-  ctx.fillText("↑ ↓ — выбор · Enter — купить", x + 32, y + PANEL_HEIGHT - 24);
+  ctx.fillText("↑ ↓ / клик — выбор · Enter — купить", x + 32, y + PANEL_HEIGHT - 24);
 
-  // Кнопка «Назад»: нужна для мыши и тапа.
+  // Кнопка закрытия сверху справа: не перекрывается кнопками телефона.
   ctx.fillStyle = C.surfaceWarm;
   roundedRect(ctx, close.x, close.y, close.w, close.h, 8);
   ctx.fill();
@@ -143,10 +143,10 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = C.fg;
-  ctx.font = uiFont(13, "800");
+  ctx.font = uiFont(20, "800");
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("Назад", close.x + close.w / 2, close.y + close.h / 2 + 1);
+  ctx.fillText("×", close.x + close.w / 2, close.y + close.h / 2);
 
   ctx.restore();
 }

@@ -992,7 +992,11 @@ function updateShopInput() {
     }
 
     if (clickedRow >= 0) {
-      state.shopIndex = clickedRow;
+      if (clickedRow !== state.shopIndex) {
+        // Первый клик/тап выбирает строку, повторный по ней — покупает.
+        state.shopIndex = clickedRow;
+        clickedRow = -1;
+      }
     } else if (
       isPointInRect(state.mouseX, state.mouseY, layout.close) ||
       !isPointInRect(state.mouseX, state.mouseY, layout.panel)
