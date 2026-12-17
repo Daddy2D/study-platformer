@@ -216,4 +216,16 @@ describe("isFinishReachable", () => {
 
     expect(isFinishReachable(rows).reachable).toBe(true);
   });
+
+  it("вода не мешает проверке достижимости", () => {
+    const rows = [
+      "............",
+      ".P........X.",
+      "....~~~.....",
+      "GGGGGGGGGGGG",
+      "GGGGGGGGGGGG"
+    ];
+
+    expect(isFinishReachable(rows).reachable).toBe(true);
+  });
 });

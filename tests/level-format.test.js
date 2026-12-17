@@ -21,13 +21,13 @@ function has(list, pattern) {
 }
 
 describe("константы формата", () => {
-  it("знает все двадцать восемь символов карты", () => {
-    expect(TILE_CHARS.size).toBe(28);
+  it("знает все тридцать один символ карты", () => {
+    expect(TILE_CHARS.size).toBe(31);
     expect(TILE_CHARS.has("Z")).toBe(true);
     expect(TILE_CHARS.has("X")).toBe(true);
     expect(TILE_CHARS.has(".")).toBe(false);
 
-    for (const char of ["U", "J", "Q", "I", "Y", "^", "*", "1"]) {
+    for (const char of ["U", "J", "Q", "I", "Y", "^", "%", "~", "*", "1", "2"]) {
       expect(TILE_CHARS.has(char)).toBe(true);
     }
   });
@@ -107,6 +107,10 @@ describe("parseLevel", () => {
 
   it("принимает лесной биом", () => {
     expect(parseLevel({ rows: SIMPLE, biome: "forest" }).level.biome).toBe("forest");
+  });
+
+  it("принимает пещерный биом", () => {
+    expect(parseLevel({ rows: SIMPLE, biome: "caves" }).level.biome).toBe("caves");
   });
 
   it("выравнивает строки по самой длинной", () => {

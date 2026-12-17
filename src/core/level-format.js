@@ -36,13 +36,16 @@ export const TILE_CHARS = new Set([
   "I", // синяя решётка
   "Y", // толкаемый блок
   "^", // летун
+  "%", // прыгун
+  "~", // вода
   "*", // реликвия мира
-  "1"  // кристалл способности «Толчок»
+  "1", // кристалл способности «Толчок»
+  "2"  // кристалл способности «Плавание»
 ]);
 
 export const EMPTY_TILE = ".";
 
-export const LEVEL_BIOMES = ["grass", "forest", "snow", "castle"];
+export const LEVEL_BIOMES = ["grass", "forest", "caves", "snow", "castle"];
 
 export const LEVEL_LIMITS = {
   version: 1,

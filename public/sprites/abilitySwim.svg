@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="swim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8f6ff"/>
+      <stop offset="0.55" stop-color="#3fc8e8"/>
+      <stop offset="1" stop-color="#156a8c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="19" fill="url(#swim)" stroke="#134e68" stroke-width="2.5"/>
+  <path d="M10 25c4-4 7-4 11 0s7 4 11 0c2-2 4-3 6-3" fill="none" stroke="#eafcff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="18" cy="17" r="2.4" fill="#eafcff" opacity="0.8"/>
+  <circle cx="29" cy="14" r="1.6" fill="#eafcff" opacity="0.65"/>
+  <path d="M24 31c3 2 4 5 2 7" stroke="#eafcff" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>
