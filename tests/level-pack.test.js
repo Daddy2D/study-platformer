@@ -53,13 +53,26 @@ describe("buildPack", () => {
   });
 
   it("сохраняет принадлежность паку и порядок", () => {
-    const pack = buildPack(
+    const raw = buildPack(
       [level({ name: "А", pack: "Школа", order: 3 })],
       "Пак"
     );
 
-    expect(pack.levels[0].pack).toBe("Школа");
-    expect(pack.levels[0].order).toBe(3);
+    expect(raw.levels[0].pack).toBe("Школа");
+    expect(raw.levels[0].order).toBe(3);
+  });
+
+  it("переносит слой воды, если он есть, и не ломает старые паки", () => {
+    const water = ["~.........", "..........", "..........", ".........."];
+    const pack = buildPack([level({ water })], "Пак");
+
+    expect(pack.levels[0].water).toEqual(water);
+
+    const parsed = parsePack(pack);
+    expect(parsed.pack.levels[0].water).toEqual(water);
+
+    const legacy = parsePack(buildPack([level({})], "Старый пак"));
+    expect(legacy.pack.levels[0].water.every(row => /^\.+$/.test(row))).toBe(true);
   });
 });
 

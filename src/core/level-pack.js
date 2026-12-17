@@ -28,6 +28,7 @@ export function buildPack(levels, name, author) {
       pack: entry.pack || "",
       order: Number.isInteger(entry.order) ? entry.order : index,
       rows: entry.rows,
+      ...(Array.isArray(entry.water) ? { water: entry.water } : {}),
       updatedAt: entry.updatedAt,
       ...(entry.settings ? { settings: entry.settings } : {})
     }))
@@ -66,7 +67,7 @@ export function parsePack(raw) {
       return;
     }
 
-    const check = validateLevelRows(level.rows);
+    const check = validateLevelRows(level.rows, level.water);
 
     if (check.errors.length > 0) {
       errors.push(`уровень ${index + 1}: ${check.errors.join("; ")}`);

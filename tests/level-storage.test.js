@@ -138,6 +138,20 @@ describe("sanitizeLevel", () => {
     expect(level.pack).toBe("Работы детей");
   });
 
+  it("сохраняет слой воды и мигрирует старый ~ из rows", () => {
+    const water = ["~.......", "........", "........", "........"];
+    const level = sanitizeLevel({ rows: GOOD_ROWS, water });
+
+    expect(level.water).toEqual(water);
+
+    const legacy = sanitizeLevel({
+      rows: ["........", ".P~.....", "GGGGGGGG", "GGGGGGGG"]
+    });
+
+    expect(legacy.rows[1]).toBe(".P......");
+    expect(legacy.water[1]).toBe("..~.....");
+  });
+
   it("возвращает null для карты неверного формата", () => {
     expect(sanitizeLevel(null)).toBeNull();
     expect(sanitizeLevel({ rows: [".....", "..P..", "....X", "....."] })).toBeNull();
@@ -212,6 +226,26 @@ describe("результаты своих уровней", () => {
     saveCustomLevel({ id: saved.id, name: "Тест", rows: GOOD_ROWS });
 
     expect(getCustomResults()[saved.id]).toBeDefined();
+  });
+
+  it("сохраняет воду и сбрасывает результат при изменении только воды", () => {
+    const water = ["~.......", "........", "........", "........"];
+    const saved = saveCustomLevel({ name: "Тест", rows: GOOD_ROWS, water });
+
+    expect(getCustomLevel(saved.id).water).toEqual(water);
+
+    saveCustomResult(saved.id, { frames: 900 });
+
+    const changedWater = ["~.......", "~.......", "........", "........"];
+    const updated = saveCustomLevel({
+      id: saved.id,
+      name: "Тест",
+      rows: GOOD_ROWS,
+      water: changedWater
+    });
+
+    expect(updated.water).toEqual(changedWater);
+    expect(getCustomResults()[saved.id]).toBeUndefined();
   });
 
   it("удаляет результат вместе с уровнем", () => {

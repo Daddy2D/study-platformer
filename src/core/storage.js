@@ -2,6 +2,7 @@ import { MAX_PACK_NAME } from "./level-pack.js";
 import {
   LEVEL_BIOMES,
   LEVEL_LIMITS,
+  normalizeLevelData,
   normalizeLevelRows,
   parseLevel
 } from "./level-format.js";
@@ -84,6 +85,7 @@ export function sanitizeLevel(level) {
     id: typeof level.id === "string" && level.id ? level.id : makeLevelId(),
     name: clean.name,
     rows: clean.rows,
+    water: clean.water,
     biome: clean.biome,
     author: clean.author,
     note: clean.note,
@@ -126,10 +128,13 @@ export function saveCustomLevel(level) {
   const levels = getCustomLevels();
   const existingIndex = levels.findIndex(item => item.id === clean.id);
 
-  // Если карта изменилась, старый результат прохождения больше не действует
+  // Если карта или слой воды изменились, старый результат прохождения
+  // больше не действует.
   if (
     existingIndex >= 0 &&
-    levels[existingIndex].rows.join("\n") !== clean.rows.join("\n")
+    (levels[existingIndex].rows.join("\n") !== clean.rows.join("\n") ||
+      (levels[existingIndex].water || []).join("\n") !==
+        (clean.water || []).join("\n"))
   ) {
     deleteCustomResult(clean.id);
   }
@@ -446,9 +451,9 @@ export function saveEditorDraft(draft) {
     return false;
   }
 
-  const rows = normalizeLevelRows(draft.rows);
+  const data = normalizeLevelData(draft.rows, draft.water ?? null);
 
-  if (!rows) {
+  if (!data.rows || !data.water) {
     return false;
   }
 
@@ -465,7 +470,8 @@ export function saveEditorDraft(draft) {
     pack: typeof draft.pack === "string"
       ? draft.pack.trim().slice(0, MAX_PACK_NAME)
       : "",
-    rows: rows,
+    rows: data.rows,
+    water: data.water,
     biome: CUSTOM_LEVEL_BIOMES.includes(draft.biome)
       ? draft.biome
       : "grass",
@@ -481,9 +487,9 @@ export function getEditorDraft() {
     return null;
   }
 
-  const rows = normalizeLevelRows(raw.rows);
+  const data = normalizeLevelData(raw.rows, raw.water ?? null);
 
-  if (!rows) {
+  if (!data.rows || !data.water) {
     return null;
   }
 
@@ -500,7 +506,8 @@ export function getEditorDraft() {
     pack: typeof raw.pack === "string"
       ? raw.pack.trim().slice(0, MAX_PACK_NAME)
       : "",
-    rows: rows,
+    rows: data.rows,
+    water: data.water,
     biome: CUSTOM_LEVEL_BIOMES.includes(raw.biome)
       ? raw.biome
       : "grass",
