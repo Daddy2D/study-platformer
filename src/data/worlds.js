@@ -168,9 +168,70 @@ export const WORLDS = [
     tagline: "Вьюга, шпили и ледяные качели",
     biome: "snow",
     unlockBeams: 2,
-    ready: false,
+    ready: true,
     ability: "hook",
-    levels: []
+    levels: [
+      {
+        id: "snow-1",
+        name: "Ледяные пороги",
+        order: 0,
+        kind: "main",
+        note: "Знакомство со снежными шпилями и падающими плитами",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: [],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "snow-2",
+        name: "Студёные мосты",
+        order: 1,
+        kind: "main",
+        note: "Кристалл крюка и ледяные якоря",
+        grantsAbility: "hook",
+        hasRelic: false,
+        requiredAbilities: [],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "snow-3",
+        name: "Снежные шпили",
+        order: 2,
+        kind: "main",
+        note: "Вертикальные шпили и тайник с реликвией",
+        grantsAbility: null,
+        hasRelic: true,
+        requiredAbilities: ["hook"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "snow-4",
+        name: "Ледяная корона",
+        order: 3,
+        kind: "main",
+        note: "Финал снегов и Ледяной страж",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["hook"],
+        bossType: "snow",
+        bossName: "Ледяной страж"
+      },
+      {
+        id: "snow-secret",
+        name: "Вьюжный тайник",
+        order: 4,
+        kind: "secret",
+        note: "Секретный уровень за реликвию",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["hook"],
+        bossType: null,
+        bossName: ""
+      }
+    ]
   },
   {
     id: "sky",

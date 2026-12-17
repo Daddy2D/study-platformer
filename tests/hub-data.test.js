@@ -43,12 +43,6 @@ function profileWithBeams(count) {
   return profile;
 }
 
-function worldsWithReadySnow() {
-  return WORLDS.map(world =>
-    world.id === "snow" ? { ...world, ready: true } : world
-  );
-}
-
 describe("данные хаба", () => {
   it("карта 28×11, только пол и пустота", () => {
     expect(HUB_COLS).toBe(28);
@@ -127,27 +121,28 @@ describe("данные хаба", () => {
 
   it("подсказки у арок, Смотрителя и лавки", () => {
     const empty = createEmptyProfile();
-    const readySnow = worldsWithReadySnow();
     const oneBeam = profileWithBeams(1);
 
     expect(getHubPrompt(object("forest"), empty)).toBe("Войти: «Шёпот леса»");
     expect(getHubPrompt(object("caves"), empty)).toBe("Войти: «Хрустальные пещеры»");
-    expect(getHubPrompt(object("snow"), empty)).toBe(
-      "«Снежные шпили»: мир ещё спит"
+    expect(getHubPrompt(object("snow"), oneBeam)).toBe(
+      "«Снежные шпили»: нужно лучей 2"
+    );
+    expect(getHubPrompt(object("snow"), profileWithBeams(2))).toBe(
+      "Войти: «Снежные шпили»"
+    );
+    expect(getHubPrompt(object("sky"), empty)).toBe(
+      "«Небесные сады»: мир ещё спит"
     );
     expect(getHubPrompt(object("classic"), empty)).toBe("Классика: 8 уровней");
     expect(getHubPrompt(objectOfType("keeper"), empty)).toBe(
       "Поговорить со Смотрителем"
     );
     expect(getHubPrompt(objectOfType("shop"), empty)).toBe("Лавка Смотрителя");
-    expect(getHubPrompt(object("snow"), oneBeam, readySnow)).toBe(
-      "«Снежные шпили»: нужно лучей 2"
-    );
   });
 
   it("действия арок и персонажей", () => {
     const empty = createEmptyProfile();
-    const readySnow = worldsWithReadySnow();
 
     expect(activateHubObject(object("forest"), empty)).toEqual({
       kind: "world",
@@ -166,17 +161,17 @@ describe("данные хаба", () => {
       kind: "world",
       worldId: "caves"
     });
-    expect(activateHubObject(object("snow"), empty)).toEqual({
+    expect(activateHubObject(object("sky"), empty)).toEqual({
       kind: "message",
       speaker: "Смотритель",
       lines: [KEEPER_LINES.sleeping]
     });
-    expect(activateHubObject(object("snow"), profileWithBeams(1), readySnow)).toEqual({
+    expect(activateHubObject(object("snow"), profileWithBeams(1))).toEqual({
       kind: "message",
       speaker: "Смотритель",
       lines: ["Нужно лучей: 2, а у тебя 1."]
     });
-    expect(activateHubObject(object("snow"), profileWithBeams(2), readySnow)).toEqual({
+    expect(activateHubObject(object("snow"), profileWithBeams(2))).toEqual({
       kind: "world",
       worldId: "snow"
     });

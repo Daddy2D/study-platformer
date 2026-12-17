@@ -66,10 +66,12 @@ describe("данные миров", () => {
     expect(CLASSIC_WORLD).toEqual({ id: "classic", name: "Классика", biome: "grass" });
     expect(WORLDS.filter(world => world.ready).map(world => world.id)).toEqual([
       "forest",
-      "caves"
+      "caves",
+      "snow"
     ]);
     expect(findWorld("forest").name).toBe("Шёпот леса");
     expect(findWorld("caves").name).toBe("Хрустальные пещеры");
+    expect(findWorld("snow").name).toBe("Снежные шпили");
     expect(findWorld("nope")).toBeNull();
   });
 
@@ -101,6 +103,21 @@ describe("данные миров", () => {
     expect(getWorldLevel("caves", "caves-4").bossName).toBe("Хранитель глубин");
     expect(getWorldLevel("caves", "nope")).toBeNull();
   });
+
+  it("у снегов 4 основных уровня и секретный", () => {
+    expect(getMainLevels("snow").map(level => level.id)).toEqual([
+      "snow-1",
+      "snow-2",
+      "snow-3",
+      "snow-4"
+    ]);
+    expect(getWorldLevel("snow", "snow-secret").kind).toBe("secret");
+    expect(getWorldLevel("snow", "snow-2").grantsAbility).toBe("hook");
+    expect(getWorldLevel("snow", "snow-3").hasRelic).toBe(true);
+    expect(getWorldLevel("snow", "snow-4").bossType).toBe("snow");
+    expect(getWorldLevel("snow", "snow-4").bossName).toBe("Ледяной страж");
+    expect(getWorldLevel("snow", "nope")).toBeNull();
+  });
 });
 
 describe("правила Большого мира", () => {
@@ -130,6 +147,9 @@ describe("правила Большого мира", () => {
     expect(isLevelUnlocked(empty, "caves", "caves-1")).toBe(true);
     expect(isLevelUnlocked(empty, "caves", "caves-2")).toBe(false);
     expect(isLevelUnlocked(empty, "caves", "caves-secret")).toBe(false);
+    expect(isLevelUnlocked(empty, "snow", "snow-1")).toBe(false);
+    expect(isLevelUnlocked(withBeams(2), "snow", "snow-1")).toBe(true);
+    expect(isLevelUnlocked(withBeams(2), "snow", "snow-2")).toBe(false);
     expect(isLevelUnlocked(empty, "forest", "nope")).toBe(false);
 
     const afterFirst = applyLevelResult(empty, "forest", "forest-1", {
@@ -282,6 +302,64 @@ describe("правила Большого мира", () => {
     }).profile;
     const withRelic = grantRelic(afterFirst, "caves").profile;
     expect(getWorldMapView(withRelic, "caves").levels[4].unlocked).toBe(true);
+  });
+
+  it("способность hook выдаётся в snow-2 и без кристалла", () => {
+    const result = applyLevelResult(createEmptyProfile(), "snow", "snow-2", {
+      coins: 0,
+      stars: 0
+    });
+
+    expect(result.gains.abilityGained).toBe("hook");
+    expect(result.profile.abilities.hook).toBe(true);
+    expect(result.profile.abilities.push).toBe(false);
+  });
+
+  it("четыре основных снежных уровня дают луч", () => {
+    let profile = withBeams(2);
+
+    for (const levelId of ["snow-1", "snow-2", "snow-3"]) {
+      const result = applyLevelResult(profile, "snow", levelId, {
+        coins: 0,
+        stars: 0
+      });
+      profile = result.profile;
+      expect(result.gains.beamGained).toBe(false);
+    }
+
+    const fourth = applyLevelResult(profile, "snow", "snow-4", {
+      coins: 0,
+      stars: 0
+    });
+    expect(fourth.gains.beamGained).toBe(true);
+    expect(fourth.profile.worlds.snow.beam).toBe(true);
+  });
+
+  it("карта снегов показывает 5 уровней, секрет за реликвией", () => {
+    const beams = withBeams(2);
+    const view = getWorldMapView(beams, "snow");
+
+    expect(view.world.id).toBe("snow");
+    expect(view.world.biome).toBe("snow");
+    expect(view.levels.map(level => level.id)).toEqual([
+      "snow-1",
+      "snow-2",
+      "snow-3",
+      "snow-4",
+      "snow-secret"
+    ]);
+    expect(view.levels[0].unlocked).toBe(true);
+    expect(view.levels[1].unlocked).toBe(false);
+    expect(view.levels[4].unlocked).toBe(false);
+
+    const afterFirst = applyLevelResult(beams, "snow", "snow-1", {
+      coins: 0,
+      stars: 1
+    }).profile;
+    expect(getWorldMapView(afterFirst, "snow").levels[1].unlocked).toBe(true);
+
+    const withRelic = grantRelic(afterFirst, "snow").profile;
+    expect(getWorldMapView(withRelic, "snow").levels[4].unlocked).toBe(true);
   });
 
   it("grantAbility и grantRelic не мутируют вход", () => {
