@@ -350,3 +350,31 @@ export function updateRelics(playerRect) {
 
   return events;
 }
+
+// Магнит: монеты в радиусе тянутся к центру, не перелетая его.
+export function pullCoins(coins, center, radius, step) {
+  if (!(radius > 0) || !(step > 0)) {
+    return;
+  }
+
+  for (const coin of coins) {
+    if (coin.taken) {
+      continue;
+    }
+
+    const coinX = coin.x + coin.w / 2;
+    const coinY = coin.y + coin.h / 2;
+    const dx = center.x - coinX;
+    const dy = center.y - coinY;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist > radius || dist <= 0.01) {
+      continue;
+    }
+
+    const move = Math.min(step, dist);
+
+    coin.x += (dx / dist) * move;
+    coin.y += (dy / dist) * move;
+  }
+}

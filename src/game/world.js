@@ -10,6 +10,7 @@ import { ABILITY_BY_SYMBOL } from "../data/abilities.js";
 import { playSound } from "../core/sound.js";
 import { resetEffects, spawnMuzzleFlash } from "../core/effects.js";
 import { resetMechanics } from "./mechanics.js";
+import { applyBigWorldTuning } from "./big-world.js";
 import { intersects, clamp } from "./collision.js";
 import { player, placePlayer } from "./player.js";
 import { createBoss } from "./boss.js";
@@ -319,7 +320,7 @@ export function loadLevel(index) {
     ? getBossProfile(level.settingsKey)
     : null;
   state.currentBossType = bossProfile?.type || level.bossType || "default";
-  state.currentBossName = bossProfile?.name || "";
+  state.currentBossName = bossProfile?.name || level.bossName || "";
 
   const rows = level.rows;
 
@@ -376,6 +377,11 @@ export function loadLevel(index) {
 
   // 3 жизни даются заново на каждом уровне
   state.lives = SETTINGS.startLives;
+  state.maxLives = SETTINGS.startLives;
+
+  if (state.bigWorld) {
+    applyBigWorldTuning(state.profile);
+  }
   state.invulnerableTimer = 0;
 
   // Все строки уровня должны быть одинаковой длины.

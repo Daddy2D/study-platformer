@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { SETTINGS, applySettingsOverrides } from "../src/core/settings.js";
+import { state } from "../src/core/state.js";
 import { createEmptyProfile } from "../src/core/profile.js";
 import {
   CLASSIC_WORLD,
@@ -13,10 +15,12 @@ import {
   SECRET_CLEAR_BONUS,
   STAR_BONUS,
   applyLevelResult,
+  applyBigWorldTuning,
   buyUpgrade,
   countBeams,
   getBigWorldTuning,
   getShopView,
+  getWorldMapView,
   grantAbility,
   grantRelic,
   isLevelUnlocked,
@@ -350,5 +354,69 @@ describe("магазин и тюнинг", () => {
     expect(afterTwo.isMax).toBe(true);
     expect(afterTwo.cost).toBeNull();
     expect(afterTwo.canBuy).toBe(false);
+  });
+
+  it("карта мира показывает уровни, звёзды и замки", () => {
+    const empty = createEmptyProfile();
+    const view = getWorldMapView(empty, "forest");
+
+    expect(view.world).toEqual({
+      id: "forest",
+      name: "Шёпот леса",
+      tagline: expect.any(String),
+      biome: "forest"
+    });
+    expect(typeof view.subtitle).toBe("string");
+    expect(view.levels.map(level => level.id)).toEqual([
+      "forest-1",
+      "forest-2",
+      "forest-3",
+      "forest-4",
+      "forest-secret"
+    ]);
+
+    const first = view.levels[0];
+    expect(first.kind).toBe("main");
+    expect(first.unlocked).toBe(true);
+    expect(first.cleared).toBe(false);
+    expect(first.stars).toBe(0);
+    expect(first.note.length).toBeGreaterThan(0);
+    expect(view.levels[1].unlocked).toBe(false);
+    expect(view.levels[4].unlocked).toBe(false);
+
+    const afterFirst = applyLevelResult(empty, "forest", "forest-1", {
+      coins: 5,
+      stars: 2
+    }).profile;
+    const viewAfter = getWorldMapView(afterFirst, "forest");
+    expect(viewAfter.levels[0]).toMatchObject({ cleared: true, stars: 2 });
+    expect(viewAfter.levels[1].unlocked).toBe(true);
+    expect(viewAfter.levels[4].unlocked).toBe(false);
+
+    const withRelic = grantRelic(afterFirst, "forest").profile;
+    expect(getWorldMapView(withRelic, "forest").levels[4].unlocked).toBe(true);
+    expect(getWorldMapView(empty, "nope")).toBeNull();
+  });
+
+  it("applyBigWorldTuning меняет SETTINGS и жизни", () => {
+    applySettingsOverrides(null);
+    const baseSpeed = SETTINGS.playerMaxSpeed;
+    const baseJump = SETTINGS.jumpForce;
+    const baseLives = SETTINGS.startLives;
+    const profile = createEmptyProfile();
+
+    profile.upgrades.boots = 1;
+    profile.upgrades.spring = 1;
+    profile.upgrades.hearts = 2;
+
+    applyBigWorldTuning(profile);
+
+    expect(SETTINGS.playerMaxSpeed).toBeCloseTo(baseSpeed * 1.04, 10);
+    expect(SETTINGS.jumpForce).toBeCloseTo(baseJump * 1.03, 10);
+    expect(state.lives).toBe(Math.min(baseLives + 2, MAX_LIVES));
+    expect(state.tuning.speedMultiplier).toBeCloseTo(1.04, 10);
+
+    applySettingsOverrides(null);
+    state.tuning = null;
   });
 });

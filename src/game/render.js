@@ -32,6 +32,7 @@ import { drawDialogue } from "./render/dialogue.js";
 import { drawShop } from "./render/shop.js";
 import { isDialogueOpen } from "./dialogue.js";
 import { getShopView } from "./big-world.js";
+import { ABILITIES, ABILITY_IDS } from "../data/abilities.js";
 
 // ============================================
 // ОТРИСОВКА
@@ -673,7 +674,10 @@ function drawLevelMapScreen() {
     canvas.width - 80
   );
 
-  const levels = state.uiButtons.filter(button => button.action === "startLevel");
+  const levels = state.uiButtons.filter(
+    button =>
+      button.action === "startLevel" || button.action === "startWorldLevel"
+  );
 
   // Путь рисуем до точек, чтобы линия уходила под кружки.
   ctx.save();
@@ -704,7 +708,10 @@ function drawLevelMapScreen() {
 
   const selected = state.uiButtons[state.uiIndex];
 
-  if (selected && selected.action === "startLevel") {
+  if (
+    selected &&
+    (selected.action === "startLevel" || selected.action === "startWorldLevel")
+  ) {
     const panelX = 70;
     const panelY = 400;
     const panelW = 700;
@@ -729,7 +736,21 @@ function drawLevelMapScreen() {
 
     let details;
 
-    if (selected.locked) {
+    if (state.worldMapWorldId) {
+      if (selected.locked) {
+        details =
+          selected.kind === "secret"
+            ? "Нужна реликвия мира — найди её в тайнике."
+            : "Сначала пройди предыдущий уровень.";
+      } else if (selected.completed) {
+        const starLine =
+          "★".repeat(selected.stars) + "☆".repeat(3 - selected.stars);
+
+        details = `Звёзды: ${starLine}${selected.note ? ` · ${selected.note}` : ""}`;
+      } else {
+        details = selected.note || "Уровень готов к прохождению.";
+      }
+    } else if (selected.locked) {
       details = `Сначала пройди уровень ${selected.levelIndex}.`;
     } else if (selected.completed) {
       const best =
@@ -1078,7 +1099,9 @@ function drawHud() {
       ? `Уровень: ${state.currentLevelIndex + 1}/${state.gameLevels.length}`
       : state.levelSource === "test"
         ? "Проверка уровня"
-        : "Свой уровень";
+        : state.levelSource === "bigworld"
+          ? "Большой мир"
+          : "Свой уровень";
 
   ctx.fillText(levelLabel, 20, 28, 300);
 
@@ -1086,7 +1109,9 @@ function drawHud() {
   ctx.fillStyle = C.fg2;
   ctx.fillText(state.currentLevelName, 20, 44, 300);
 
-  for (let i = 0; i < SETTINGS.startLives; i++) {
+  const heartTotal = state.maxLives || SETTINGS.startLives;
+
+  for (let i = 0; i < heartTotal; i++) {
     drawHeart(330 + i * 20, 14, 16, i < state.lives);
   }
 
@@ -1136,6 +1161,33 @@ function drawHud() {
 
   drawBossHud();
   drawBossMessage();
+
+  // Иконки найденных способностей рядом с HUD.
+  const ownedAbilities = ABILITY_IDS.filter(
+    id => state.abilities && state.abilities[id]
+  );
+
+  ownedAbilities.forEach((id, index) => {
+    const x = 446 + index * 26;
+
+    if (id === "push") {
+      drawSprite("abilityPush", "#5fc7e8", x, 16, 22, 22);
+    } else {
+      ctx.fillStyle = withAlpha(C.surface, 0.92);
+      ctx.beginPath();
+      ctx.arc(x + 11, 27, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#5fc7e8";
+      ctx.beginPath();
+      ctx.arc(x + 11, 27, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#123044";
+      ctx.font = uiFont(11, "800");
+      ctx.textAlign = "center";
+      ctx.fillText(ABILITIES[id]?.symbol || "", x + 11, 31);
+      ctx.textAlign = "left";
+    }
+  });
 
   ctx.restore();
 }
@@ -1259,6 +1311,40 @@ function drawOverlays() {
       C.accent
     );
 
+    if (state.levelSource === "bigworld" && state.lastBigWorldReward) {
+      const gains = state.lastBigWorldReward;
+      const parts = [];
+
+      if (gains.bankCoins > 0) {
+        parts.push(`+${gains.bankCoins} в копилку`);
+      }
+
+      if (gains.abilityGained) {
+        parts.push(
+          `Способность: ${ABILITIES[gains.abilityGained]?.name || gains.abilityGained}!`
+        );
+      }
+
+      if (gains.beamGained) {
+        parts.push("Луч мира зажжён!");
+      }
+
+      if (gains.secretBonus > 0) {
+        parts.push(`Секрет: +${gains.secretBonus} монет`);
+      }
+
+      if (parts.length > 0) {
+        drawCenteredText(
+          parts.join(" · "),
+          canvas.width / 2,
+          326,
+          uiFont(18, "800"),
+          C.fg,
+          canvas.width - 80
+        );
+      }
+    }
+
     const credit = [
       state.currentLevelAuthor ? `Автор: ${state.currentLevelAuthor}` : "",
       state.currentLevelNote
@@ -1267,10 +1353,15 @@ function drawOverlays() {
       .join(" · ");
 
     if (credit) {
+      const creditY =
+        state.levelSource === "bigworld" && state.lastBigWorldReward
+          ? 352
+          : 322;
+
       drawCenteredText(
         credit,
         canvas.width / 2,
-        322,
+        creditY,
         uiFont(17, "600"),
         C.fg2,
         canvas.width - 80
@@ -1298,9 +1389,11 @@ function drawOverlays() {
     }
 
     const nextText =
-      state.currentLevelIndex + 1 < state.gameLevels.length
-        ? "Переход на следующий уровень..."
-        : "Завершение игры...";
+      state.levelSource === "bigworld"
+        ? "Возврат к карте мира..."
+        : state.currentLevelIndex + 1 < state.gameLevels.length
+          ? "Переход на следующий уровень..."
+          : "Завершение игры...";
 
     drawCenteredText(
       nextText,

@@ -6,6 +6,7 @@ import { PROFILE_KEY, createEmptyProfile } from "../src/core/profile.js";
 import {
   findNearbySwitch,
   handleInteract,
+  pullCoins,
   resetMechanics,
   resetMechanicsOnRespawn,
   toggleGateGroup,
@@ -340,5 +341,35 @@ describe("подборы и летун", () => {
     expect(state.relics[0].taken).toBe(true);
     expect(state.profile.worlds.forest).toBeUndefined();
     expect(store.has(PROFILE_KEY)).toBe(false);
+  });
+});
+
+describe("магнит монет", () => {
+  it("притягивает монеты в радиусе и не трогает остальные", () => {
+    const coins = [
+      { x: 100, y: 100, w: 32, h: 32, taken: false },
+      { x: 300, y: 100, w: 32, h: 32, taken: false }
+    ];
+    const center = { x: 150, y: 116 };
+
+    pullCoins(coins, center, 40, 4);
+
+    expect(coins[0].x).toBe(104);
+    expect(coins[0].y).toBe(100);
+    expect(coins[1].x).toBe(300);
+
+    const far = { x: 100, y: 100, w: 32, h: 32, taken: false };
+    pullCoins([far], { x: 500, y: 500 }, 40, 4);
+    expect(far.x).toBe(100);
+  });
+
+  it("монета в одном пикселе от центра не перелетает его", () => {
+    const center = { x: 150, y: 116 };
+    const coin = { x: center.x - 16 + 1, y: center.y - 16, w: 32, h: 32, taken: false };
+
+    pullCoins([coin], center, 40, 4);
+
+    expect(coin.x).toBeCloseTo(center.x - 16, 6);
+    expect(coin.y).toBeCloseTo(center.y - 16, 6);
   });
 });

@@ -8,6 +8,8 @@
 import { ABILITY_IDS } from "../data/abilities.js";
 import { SHOP_UPGRADES, UPGRADE_BY_ID } from "../data/shop.js";
 import { cloneProfile, createEmptyProfile } from "../core/profile.js";
+import { SETTINGS } from "../core/settings.js";
+import { state } from "../core/state.js";
 import {
   KEEPER_LINES,
   findWorld,
@@ -280,4 +282,58 @@ export function getShopView(profile) {
       canBuy: !isMax && bank >= cost
     };
   });
+}
+
+export function getWorldMapView(profile, worldId) {
+  const world = findWorld(worldId);
+
+  if (!world) {
+    return null;
+  }
+
+  const levels = [...world.levels]
+    .sort((a, b) => a.order - b.order)
+    .map(level => {
+      const progress = profile?.worlds?.[worldId]?.levels?.[level.id];
+
+      return {
+        id: level.id,
+        name: level.name,
+        note: level.note,
+        kind: level.kind,
+        order: level.order,
+        unlocked: isLevelUnlocked(profile, worldId, level.id),
+        cleared: Boolean(progress?.cleared),
+        stars: Math.max(0, Math.min(3, Math.trunc(Number(progress?.stars) || 0)))
+      };
+    });
+
+  const clearedMain = levels.filter(
+    level => level.kind === "main" && level.cleared
+  ).length;
+  const totalStars = levels.reduce((sum, level) => sum + level.stars, 0);
+
+  return {
+    world: {
+      id: world.id,
+      name: world.name,
+      tagline: world.tagline,
+      biome: world.biome
+    },
+    subtitle: `Пройдено ${clearedMain} из ${getMainLevels(worldId).length} · ★ ${totalStars}`,
+    levels
+  };
+}
+
+export function applyBigWorldTuning(profile) {
+  const tuning = getBigWorldTuning(profile);
+
+  SETTINGS.playerMaxSpeed *= tuning.speedMultiplier;
+  SETTINGS.playerAccel *= tuning.speedMultiplier;
+  SETTINGS.jumpForce *= tuning.jumpMultiplier;
+  state.maxLives = Math.min(SETTINGS.startLives + tuning.extraLives, MAX_LIVES);
+  state.lives = state.maxLives;
+  state.tuning = tuning;
+
+  return tuning;
 }

@@ -71,6 +71,8 @@ export function loadHub() {
   state.abilities = createAbilityFlags(false);
   state.bigWorld = null;
   state.tuning = null;
+  state.worldMapWorldId = null;
+  state.lastBigWorldReward = null;
   state.hubNearby = null;
 
   const startX = HUB_START_TILE.x * TILE + 4;

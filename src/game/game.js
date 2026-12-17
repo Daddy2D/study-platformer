@@ -21,6 +21,8 @@ import {
   saveCustomResult
 } from "../core/storage.js";
 import { LEVEL_NAMES, LEVEL_META } from "../data/levels/index.js";
+import { findWorld, getWorldLevel } from "../data/worlds.js";
+import { getLevelRows } from "../data/world-rows.js";
 import { paginateLevels, sortLevelsByPack } from "../core/level-pack.js";
 import { getTaskProgress } from "./tasks.js";
 import { installChallengePack } from "./challenge-pack.js";
@@ -46,6 +48,7 @@ import {
 import { updateEnemy, updateBullets } from "./enemies.js";
 import {
   handleInteract,
+  pullCoins,
   updateAbilityPickups,
   updatePushBlocks,
   updateRelics
@@ -62,7 +65,14 @@ import {
 import { drawGame } from "./render.js";
 import { createAbilityFlags } from "../data/abilities.js";
 import { loadProfile, saveProfile } from "../core/profile.js";
-import { buyUpgrade, getShopView, talkToKeeper } from "./big-world.js";
+import {
+  applyLevelResult,
+  buyUpgrade,
+  getShopView,
+  getWorldMapView,
+  isLevelUnlocked,
+  talkToKeeper
+} from "./big-world.js";
 import { enterHub, updateHub } from "./hub.js";
 import { activateHubObject } from "./hub-data.js";
 import { advanceDialogue, isDialogueOpen, openDialogue } from "./dialogue.js";
@@ -161,6 +171,38 @@ function rebuildUi() {
   }
 
   if (state.gameState === "levels") {
+    if (state.worldMapWorldId) {
+      const view = getWorldMapView(state.profile, state.worldMapWorldId);
+
+      if (!view) {
+        state.worldMapWorldId = null;
+        rebuildUi();
+        return;
+      }
+
+      state.uiTitle = view.world.name.toUpperCase();
+      state.uiSubtitle = `${view.subtitle} · ${view.world.tagline}`;
+      state.uiHint = "← → — выбор    Enter — играть    Esc — назад";
+
+      const specs = view.levels.map((level, index) => ({
+        action: "startWorldLevel",
+        worldId: state.worldMapWorldId,
+        levelId: level.id,
+        kind: level.kind,
+        levelIndex: index,
+        label: level.name,
+        note: level.note,
+        completed: level.cleared,
+        unlocked: level.unlocked,
+        locked: !level.unlocked,
+        stars: level.stars
+      }));
+
+      specs.push({ action: "back", label: "Назад" });
+      state.uiButtons = layoutLevelMapButtons(specs);
+      return;
+    }
+
     state.uiTitle = "КАРТА КАМПАНИИ";
 
     const overview = getProgressOverview();
@@ -287,17 +329,18 @@ function rebuildUi() {
       state.uiSubtitle = "";
       state.uiHint = "P или Esc — продолжить    Q — в меню    R — заново";
 
-      state.uiButtons = layoutButtons(
-        [
-          { action: "resume", label: "Продолжить" },
-          { action: "restart", label: "Начать уровень заново" },
-          { action: "menu", label: "В главное меню" }
-        ],
-        285,
-        360,
-        48,
-        12
-      );
+      const pauseSpecs = [
+        { action: "resume", label: "Продолжить" },
+        { action: "restart", label: "Начать уровень заново" }
+      ];
+
+      if (state.levelSource === "bigworld") {
+        pauseSpecs.push({ action: "toHub", label: "Вернуться в хаб" });
+      }
+
+      pauseSpecs.push({ action: "menu", label: "В главное меню" });
+
+      state.uiButtons = layoutButtons(pauseSpecs, 285, 360, 48, 12);
     }
 
     if (state.gameOver) {
@@ -387,7 +430,9 @@ function layoutLevelButtons(specs) {
 }
 
 function layoutLevelMapButtons(specs) {
-  const levels = specs.filter(spec => spec.action === "startLevel");
+  const levels = specs.filter(
+    spec => spec.action === "startLevel" || spec.action === "startWorldLevel"
+  );
   const back = specs.find(spec => spec.action === "back");
 
   const buttons = levels.map((spec, index) => {
@@ -395,6 +440,8 @@ function layoutLevelMapButtons(specs) {
 
     return {
       action: spec.action,
+      worldId: spec.worldId || null,
+      kind: spec.kind || "main",
       label: spec.label,
       sub: spec.sub || "",
       levelIndex: spec.levelIndex,
@@ -438,7 +485,20 @@ function openCustomScreen() {
 // ЗАПУСК ИГРЫ
 // ============================================
 
+function resetBigWorldState() {
+  state.bigWorld = null;
+  state.tuning = null;
+  state.worldMapWorldId = null;
+  state.dialogue = null;
+  state.shopOpen = false;
+  state.shopIndex = 0;
+  state.hubNearby = null;
+  state.lastBigWorldReward = null;
+}
+
 function startBuiltinGame(levelIndex) {
+  resetBigWorldState();
+  state.abilities = createAbilityFlags(false);
   state.gameLevels = BUILTIN_LEVELS;
   state.levelSource = "builtin";
   state.score = 0;
@@ -474,6 +534,8 @@ function startTestGame() {
 }
 
 function startSingleLevel(level, source, settingsKey) {
+  resetBigWorldState();
+  state.abilities = createAbilityFlags(true);
   state.gameLevels = [{
     id: level.id || null,
     name: level.name,
@@ -494,6 +556,56 @@ function startSingleLevel(level, source, settingsKey) {
   rebuildUi();
 }
 
+function startBigWorldLevel(worldId, levelId) {
+  const world = findWorld(worldId);
+  const levelMeta = getWorldLevel(worldId, levelId);
+  const rows = levelMeta ? getLevelRows(levelId) : null;
+  const profile = loadProfile();
+
+  if (
+    !world ||
+    !levelMeta ||
+    !rows ||
+    !isLevelUnlocked(profile, worldId, levelId)
+  ) {
+    playSound("deny");
+    rebuildUi();
+    return;
+  }
+
+  resetBigWorldState();
+  state.profile = profile;
+  state.abilities = { ...profile.abilities };
+  state.gameLevels = [{
+    id: levelId,
+    name: levelMeta.name,
+    rows,
+    settingsKey: null,
+    biome: world.biome,
+    bossType: levelMeta.bossType || "default",
+    bossName: levelMeta.bossName || "",
+    author: "",
+    note: levelMeta.note || ""
+  }];
+  state.levelSource = "bigworld";
+  state.bigWorld = { worldId, levelId };
+  state.worldMapWorldId = worldId;
+  state.score = 0;
+  state.gameState = "playing";
+  state.paused = false;
+  state.gameOver = false;
+  state.gameFinished = false;
+  loadLevel(0);
+  rebuildUi();
+}
+
+function openWorldMap(worldId) {
+  resetBigWorldState();
+  state.abilities = createAbilityFlags(false);
+  state.worldMapWorldId = worldId;
+  setState("levels");
+}
+
 function restartCurrentLevel() {
   state.score = state.scoreAtLevelStart;
   state.paused = false;
@@ -511,12 +623,7 @@ function goToMenu() {
   state.levelComplete = false;
   state.jumpPressed = false;
   state.currentBiome = "grass";
-  state.dialogue = null;
-  state.shopOpen = false;
-  state.shopIndex = 0;
-  state.bigWorld = null;
-  state.tuning = null;
-  state.worldMapWorldId = null;
+  resetBigWorldState();
   state.abilities = createAbilityFlags(false);
   setState("menu");
 }
@@ -598,6 +705,15 @@ function activateButton(button) {
     return;
   }
 
+  if (button.action === "startWorldLevel") {
+    if (button.locked) {
+      return;
+    }
+
+    startBigWorldLevel(button.worldId, button.levelId);
+    return;
+  }
+
   if (button.action === "playCustom") {
     startCustomGame(button.levelId);
     return;
@@ -613,7 +729,20 @@ function activateButton(button) {
   }
 
   if (button.action === "back") {
+    if (state.worldMapWorldId) {
+      enterHub();
+      rebuildUi();
+      return;
+    }
+
     setState("menu");
+    return;
+  }
+
+  if (button.action === "toHub") {
+    state.paused = false;
+    enterHub();
+    rebuildUi();
     return;
   }
 
@@ -768,6 +897,28 @@ function completeLevel() {
 
   if (state.levelSource === "builtin") {
     state.lastLevelResult = recordLevelCompletion(state.currentLevelIndex, result);
+  }
+
+  if (state.levelSource === "bigworld" && state.bigWorld) {
+    const { profile, gains } = applyLevelResult(
+      state.profile,
+      state.bigWorld.worldId,
+      state.bigWorld.levelId,
+      { coins: state.coinsTaken, stars }
+    );
+
+    state.profile = profile;
+    saveProfile(profile);
+    state.lastBigWorldReward = gains;
+    state.lastLevelResult = {
+      saved: false,
+      stars: stars,
+      newBestTime: false,
+      bestTimeFrames: null,
+      bestLives: state.lives,
+      bestCoins: state.coinsTaken,
+      startLives: SETTINGS.startLives
+    };
   }
 
   // Свой уровень: запоминаем прохождение для заданий урока
@@ -1053,7 +1204,9 @@ function updateGame() {
     state.levelCompleteTimer -= 1;
 
     if (state.levelCompleteTimer <= 0) {
-      if (state.currentLevelIndex + 1 < state.gameLevels.length) {
+      if (state.levelSource === "bigworld" && state.bigWorld) {
+        openWorldMap(state.bigWorld.worldId);
+      } else if (state.currentLevelIndex + 1 < state.gameLevels.length) {
         loadLevel(state.currentLevelIndex + 1);
       } else {
         state.gameFinished = true;
@@ -1141,6 +1294,15 @@ function updateGame() {
     rebuildUi();
     clearOneShotInput();
     return;
+  }
+
+  if (state.tuning?.magnetRadius > 0) {
+    pullCoins(
+      state.coins,
+      { x: player.x + player.w / 2, y: player.y + player.h / 2 },
+      state.tuning.magnetRadius,
+      SETTINGS.coinMagnetSpeed
+    );
   }
 
   for (const coin of state.coins) {

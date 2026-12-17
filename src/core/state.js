@@ -66,6 +66,7 @@ export const state = {
 
   // Жизни и защита после respawn
   lives: SETTINGS.startLives,
+  maxLives: SETTINGS.startLives,
   invulnerableTimer: 0,
   gameOver: false,
   hurtThisFrame: false,
