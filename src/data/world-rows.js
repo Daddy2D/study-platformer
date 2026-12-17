@@ -1,13 +1,37 @@
 // ============================================
 // КАРТЫ УРОВНЕЙ БОЛЬШОГО МИРА
 // ============================================
-// Строки уровней лежат в worlds-pack.json (собирается build-worlds).
-// Метаданные уровней — в worlds.js.
+// Строки уровней и слой воды лежат в worlds-pack.json
+// (собирается build-worlds). Метаданные уровней — в worlds.js.
 
 import pack from "./worlds-pack.json";
 
-export function getLevelRows(levelId) {
-  const rows = pack?.levels?.[levelId];
+function emptyWater(rows) {
+  return rows.map(row => ".".repeat(row.length));
+}
 
-  return Array.isArray(rows) ? rows : null;
+// Возвращает { rows, water } уровня Большого мира.
+export function getLevelData(levelId) {
+  const entry = pack?.levels?.[levelId];
+
+  if (Array.isArray(entry)) {
+    const rows = entry;
+    return { rows, water: emptyWater(rows) };
+  }
+
+  if (!entry || !Array.isArray(entry.rows)) {
+    return null;
+  }
+
+  const rows = entry.rows;
+  const water = Array.isArray(entry.water)
+    ? entry.water
+    : emptyWater(rows);
+
+  return { rows, water };
+}
+
+export function getLevelRows(levelId) {
+  const data = getLevelData(levelId);
+  return data ? data.rows : null;
 }

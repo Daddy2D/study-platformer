@@ -36,6 +36,36 @@ export function buildWaterRects(rows, tileSize = 48) {
   return rects;
 }
 
+// Вода уровня: отдельный слой water плюс легаси-~ в rows.
+// Клетка земли G перекрывает воду слоя (внутри земли воды нет).
+export function buildWaterRectsFromLevel(rows, water, tileSize = 48) {
+  if (!Array.isArray(rows) || rows.length === 0 || !(tileSize > 0)) {
+    return [];
+  }
+
+  const widths = rows.map(row => String(row ?? "").length);
+  const width = Math.max(0, ...widths);
+  const synthetic = [];
+
+  for (let y = 0; y < rows.length; y++) {
+    const mapRow = String(rows[y] ?? "");
+    const waterRow = Array.isArray(water) ? String(water[y] ?? "") : "";
+    let line = "";
+
+    for (let x = 0; x < width; x++) {
+      const mapChar = mapRow[x] ?? ".";
+      const wet =
+        mapChar === "~" || (waterRow[x] === "~" && mapChar !== "G");
+
+      line += wet ? "~" : ".";
+    }
+
+    synthetic.push(line);
+  }
+
+  return buildWaterRects(synthetic, tileSize);
+}
+
 export function isInWater(rect, waters) {
   if (!rect || !Array.isArray(waters)) {
     return false;

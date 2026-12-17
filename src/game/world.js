@@ -10,7 +10,7 @@ import { ABILITY_BY_SYMBOL } from "../data/abilities.js";
 import { playSound } from "../core/sound.js";
 import { resetEffects, spawnMuzzleFlash } from "../core/effects.js";
 import { resetMechanics } from "./mechanics.js";
-import { buildWaterRects } from "./water.js";
+import { buildWaterRectsFromLevel } from "./water.js";
 import { applyBigWorldTuning } from "./big-world.js";
 import { intersects, clamp } from "./collision.js";
 import { player, placePlayer } from "./player.js";
@@ -327,7 +327,7 @@ export function loadLevel(index) {
 
   // Игра грузит карту даже с ошибками, но пишет их в консоль:
   // так видно, что не так в уровне, не блокируя запуск.
-  const check = validateLevelRows(rows);
+  const check = validateLevelRows(rows, level.water);
 
   for (const problem of [...check.errors, ...check.warnings]) {
     console.warn(`Уровень ${index + 1}: ${problem}`);
@@ -356,7 +356,7 @@ export function loadLevel(index) {
   state.saws.length = 0;
   state.cannons.length = 0;
   resetMechanics();
-  state.waters = buildWaterRects(rows, TILE);
+  state.waters = buildWaterRectsFromLevel(rows, level.water, TILE);
 
   state.boss = null;
   state.bossDefeated = false;

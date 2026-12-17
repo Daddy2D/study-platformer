@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SETTINGS } from "../src/core/settings.js";
 import {
   buildWaterRects,
+  buildWaterRectsFromLevel,
   getSwimMaxSpeed,
   isInWater,
   stepSwimVelocity
@@ -47,5 +48,37 @@ describe("вода", () => {
     for (let i = 0; i < 200; i++) up = stepSwimVelocity(up, -1, SETTINGS);
     expect(up).toBeGreaterThanOrEqual(SETTINGS.swimMaxUp);
     expect(SETTINGS.swimJumpForce).toBeLessThan(0);
+  });
+});
+
+describe("вода из слоя уровня", () => {
+  it("объект в клетке со слоем воды не делает дыру", () => {
+    const rows = [".C..", ".P..", "GGGG"];
+    const water = ["~~..", "~~..", "...."];
+    const rects = buildWaterRectsFromLevel(rows, water, 48);
+
+    expect(rects).toEqual([
+      { x: 0, y: 0, w: 96, h: 48 },
+      { x: 0, y: 48, w: 96, h: 48 }
+    ]);
+  });
+
+  it("земля G перекрывает воду слоя", () => {
+    const rects = buildWaterRectsFromLevel(
+      ["G...", "G..."],
+      ["~~..", "~~.."],
+      48
+    );
+
+    expect(rects).toEqual([
+      { x: 48, y: 0, w: 48, h: 48 },
+      { x: 48, y: 48, w: 48, h: 48 }
+    ]);
+  });
+
+  it("старая вода ~ в rows тоже собирается", () => {
+    const rects = buildWaterRectsFromLevel(["..~~"], null, 48);
+
+    expect(rects).toEqual([{ x: 96, y: 0, w: 96, h: 48 }]);
   });
 });

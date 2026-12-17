@@ -22,7 +22,7 @@ import {
 } from "../core/storage.js";
 import { LEVEL_NAMES, LEVEL_META } from "../data/levels/index.js";
 import { findWorld, getWorldLevel } from "../data/worlds.js";
-import { getLevelRows } from "../data/world-rows.js";
+import { getLevelData } from "../data/world-rows.js";
 import { paginateLevels, sortLevelsByPack } from "../core/level-pack.js";
 import { getTaskProgress } from "./tasks.js";
 import { installChallengePack } from "./challenge-pack.js";
@@ -541,6 +541,7 @@ function startSingleLevel(level, source, settingsKey) {
     id: level.id || null,
     name: level.name,
     rows: level.rows,
+    water: level.water || null,
     settingsKey: settingsKey || null,
     biome: level.biome || "grass",
     bossType: level.bossType || "default",
@@ -560,12 +561,14 @@ function startSingleLevel(level, source, settingsKey) {
 function startBigWorldLevel(worldId, levelId) {
   const world = findWorld(worldId);
   const levelMeta = getWorldLevel(worldId, levelId);
-  const rows = levelMeta ? getLevelRows(levelId) : null;
+  const levelData = levelMeta ? getLevelData(levelId) : null;
+  const rows = levelData ? levelData.rows : null;
   const profile = loadProfile();
 
   if (
     !world ||
     !levelMeta ||
+    !levelData ||
     !rows ||
     !isLevelUnlocked(profile, worldId, levelId)
   ) {
@@ -581,6 +584,7 @@ function startBigWorldLevel(worldId, levelId) {
     id: levelId,
     name: levelMeta.name,
     rows,
+    water: levelData.water || null,
     settingsKey: null,
     biome: world.biome,
     bossType: levelMeta.bossType || "default",
