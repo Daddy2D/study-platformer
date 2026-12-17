@@ -10,6 +10,7 @@
     "build:offline": "node scripts/build-offline.mjs",
     "build:pack": "node scripts/build-challenge-pack.mjs",
     "build:serious": "node scripts/build-serious-pack.mjs",
+    "build:worlds": "node scripts/build-worlds.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
