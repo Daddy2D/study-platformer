@@ -19,6 +19,7 @@ import {
   spawnSwitchBurst
 } from "../core/effects.js";
 import { ABILITIES } from "../data/abilities.js";
+import { forSolidRects, intersects, solidAt } from "./collision.js";
 import { grantAbility, grantRelic } from "./big-world.js";
 
 function centerOf(rect) {
@@ -277,6 +278,85 @@ export function updateFlyingEnemy(enemy) {
   enemy.phase += SETTINGS.flyingEnemyPhaseStep;
   enemy.x = enemy.baseX + Math.sin(enemy.phase) * SETTINGS.flyingEnemyRange;
   enemy.y = enemy.baseY + Math.sin(enemy.phase * 2) * SETTINGS.flyingEnemyBob;
+}
+
+// Прыгун "%": ходит по платформе, разворачивается у стен и краёв,
+// а по таймеру прыгает в сторону игрока.
+export function updateJumperEnemy(enemy, playerRect) {
+  if (!enemy || enemy.dead) {
+    return;
+  }
+
+  enemy.vy += SETTINGS.gravity;
+
+  let hitWall = false;
+  const moveDir = enemy.dir;
+  enemy.x += enemy.dir * enemy.speed;
+
+  forSolidRects(solid => {
+    if (!intersects(enemy, solid)) {
+      return;
+    }
+
+    if (moveDir > 0) {
+      enemy.x = solid.x - enemy.w;
+    } else if (moveDir < 0) {
+      enemy.x = solid.x + solid.w;
+    }
+
+    if (!hitWall) {
+      enemy.dir *= -1;
+      hitWall = true;
+    }
+  });
+
+  enemy.y += enemy.vy;
+  enemy.onGround = false;
+
+  forSolidRects(solid => {
+    if (!intersects(enemy, solid)) {
+      return;
+    }
+
+    if (enemy.vy > 0) {
+      enemy.y = solid.y - enemy.h;
+      enemy.vy = 0;
+      enemy.onGround = true;
+    } else if (enemy.vy < 0) {
+      enemy.y = solid.y + solid.h;
+      enemy.vy = 0;
+    }
+  });
+
+  if (!hitWall && enemy.onGround) {
+    const frontX = enemy.dir > 0 ? enemy.x + enemy.w + 4 : enemy.x - 4;
+    const footY = enemy.y + enemy.h + 4;
+
+    if (!solidAt(frontX, footY)) {
+      enemy.dir *= -1;
+    }
+  }
+
+  if (enemy.jumpTimer > 0) {
+    enemy.jumpTimer -= 1;
+  }
+
+  if (enemy.onGround && enemy.jumpTimer <= 0 && playerRect) {
+    const dx =
+      playerRect.x + playerRect.w / 2 - (enemy.x + enemy.w / 2);
+    const dy =
+      playerRect.y + playerRect.h / 2 - (enemy.y + enemy.h / 2);
+
+    if (
+      Math.abs(dx) <= SETTINGS.jumperRangeX &&
+      Math.abs(dy) <= SETTINGS.jumperRangeY
+    ) {
+      enemy.dir = dx >= 0 ? 1 : -1;
+      enemy.vy = SETTINGS.jumperJumpForce;
+      enemy.onGround = false;
+      enemy.jumpTimer = SETTINGS.jumperCooldown;
+    }
+  }
 }
 
 export function updateAbilityPickups(playerRect) {

@@ -332,6 +332,21 @@ function drawEnemy(enemy) {
     return;
   }
 
+  if (enemy.jumper) {
+    const stretch = enemy.onGround ? 1 : 0.92;
+    const w = enemy.w * (enemy.onGround ? 1 : 1.02);
+    const h = enemy.h * stretch;
+    drawSprite(
+      "jumper",
+      "#5fd0c0",
+      enemy.x,
+      enemy.y + (enemy.h - h),
+      w,
+      h
+    );
+    return;
+  }
+
   const forest = state.currentBiome === "forest";
 
   drawSprite(

@@ -13,6 +13,7 @@ import {
   tryPushBlock,
   updateAbilityPickups,
   updateFlyingEnemy,
+  updateJumperEnemy,
   updatePushBlocks,
   updateRelics
 } from "../src/game/mechanics.js";
@@ -371,5 +372,80 @@ describe("магнит монет", () => {
 
     expect(coin.x).toBeCloseTo(center.x - 16, 6);
     expect(coin.y).toBeCloseTo(center.y - 16, 6);
+  });
+});
+
+describe("прыгун", () => {
+  function makeJumper(overrides = {}) {
+    return {
+      x: 180,
+      y: 400,
+      w: 40,
+      h: 40,
+      vx: 0,
+      vy: 0,
+      dir: 1,
+      speed: SETTINGS.jumperSpeed,
+      onGround: false,
+      dead: false,
+      jumper: true,
+      jumpTimer: 90,
+      ...overrides
+    };
+  }
+
+  it("падает и приземляется на пол, разворачивается у края", () => {
+    state.solids = [{ x: 0, y: 500, w: 240, h: 48 }];
+    const enemy = makeJumper();
+
+    for (let index = 0; index < 40; index++) {
+      updateJumperEnemy(enemy, null);
+    }
+
+    expect(enemy.y).toBe(460);
+    expect(enemy.onGround).toBe(true);
+
+    for (let index = 0; index < 80; index++) {
+      updateJumperEnemy(enemy, null);
+    }
+
+    expect(enemy.dir).toBe(-1);
+    expect(enemy.onGround).toBe(true);
+    expect(enemy.y).toBe(460);
+  });
+
+  it("прыгает в сторону игрока по таймеру", () => {
+    state.solids = [{ x: 0, y: 500, w: 240, h: 48 }];
+    const enemy = makeJumper({
+      x: 100,
+      y: 460,
+      onGround: true,
+      jumpTimer: 0,
+      dir: 1
+    });
+    const target = { x: 400, y: 400, w: 40, h: 40 };
+
+    updateJumperEnemy(enemy, target);
+
+    expect(enemy.vy).toBe(SETTINGS.jumperJumpForce);
+    expect(enemy.dir).toBe(1);
+    expect(enemy.onGround).toBe(false);
+    expect(enemy.jumpTimer).toBe(SETTINGS.jumperCooldown);
+  });
+
+  it("далёкий игрок не провоцирует прыжок", () => {
+    state.solids = [{ x: 0, y: 500, w: 240, h: 48 }];
+    const enemy = makeJumper({
+      x: 100,
+      y: 460,
+      onGround: true,
+      jumpTimer: 0
+    });
+    const far = { x: 5000, y: 0, w: 40, h: 40 };
+
+    updateJumperEnemy(enemy, far);
+
+    expect(enemy.vy).toBeGreaterThanOrEqual(0);
+    expect(enemy.onGround).toBe(true);
   });
 });

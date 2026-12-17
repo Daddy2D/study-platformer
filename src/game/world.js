@@ -669,6 +669,24 @@ export function loadLevel(index) {
           flying: true
         });
       }
+
+      if (char === "%") {
+        state.enemies.push({
+          x: px + 4,
+          y: py + TILE - SETTINGS.enemyHeight,
+          w: SETTINGS.enemyWidth,
+          h: SETTINGS.enemyHeight,
+          vx: 0,
+          vy: 0,
+          dir: -1,
+          speed: SETTINGS.jumperSpeed,
+          onGround: false,
+          dead: false,
+          shooter: false,
+          jumper: true,
+          jumpTimer: SETTINGS.jumperCooldown
+        });
+      }
     }
   });
 
