@@ -391,16 +391,6 @@ function caveCoins(grid, x0, x1, y, step = 1) {
   }
 }
 
-function caveCoinSpots(grid, spots) {
-  for (const [x, y] of spots) {
-    const cell = grid[y]?.[x];
-
-    if (cell === "." || cell === "~") {
-      grid[y][x] = "C";
-    }
-  }
-}
-
 function buildCaves1() {
   const g = caveMap();
   caveGround(g, 0, 119);
