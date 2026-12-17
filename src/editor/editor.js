@@ -2,6 +2,7 @@ import { LEVELS, LEVEL_NAMES, LEVEL_BIOMES } from "../data/levels/index.js";
 import { PALETTE_ICONS } from "./palette-icons.js";
 import {
   countTiles as countLevelTiles,
+  hasWaterRows,
   normalizeLevelData,
   normalizeLevelRows,
   validateLevelRows
@@ -918,14 +919,16 @@ function drawMap() {
 
         const char = clipboard.rows[y][x];
         const info = TILES[char] || TILES["."];
+        const px = targetX * CELL_SIZE;
+        const py = targetY * CELL_SIZE;
 
         ctx.fillStyle = info.color;
-        ctx.fillRect(
-          targetX * CELL_SIZE,
-          targetY * CELL_SIZE,
-          CELL_SIZE,
-          CELL_SIZE
-        );
+        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+
+        if (clipboard.water?.[y]?.[x] === "~" && char !== "G") {
+          ctx.fillStyle = "rgba(47, 183, 217, 0.45)";
+          ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+        }
       }
     }
 
@@ -1142,12 +1145,14 @@ function copySelection() {
   const width = selection.x2 - selection.x1 + 1;
   const height = selection.y2 - selection.y1 + 1;
   const rows = [];
+  const water = [];
 
   for (let y = selection.y1; y <= selection.y2; y++) {
     rows.push(grid[y].slice(selection.x1, selection.x2 + 1));
+    water.push(waterGrid[y].slice(selection.x1, selection.x2 + 1));
   }
 
-  clipboard = { w: width, h: height, rows: rows };
+  clipboard = { w: width, h: height, rows: rows, water: water };
   updateSelectionButtons();
   showToast(`Скопировано: ${width} × ${height}.`, "success");
   drawMap();
@@ -1162,7 +1167,8 @@ function deleteSelection() {
 
   for (let y = selection.y1; y <= selection.y2; y++) {
     for (let x = selection.x1; x <= selection.x2; x++) {
-      paintCell(x, y, ".");
+      paintCell(x, y, ".", "map");
+      paintCell(x, y, ".", "water");
     }
   }
 
@@ -1215,7 +1221,14 @@ function pasteClipboard(anchor) {
         continue;
       }
 
-      if (paintCell(targetX, targetY, clipboard.rows[y][x])) {
+      if (paintCell(targetX, targetY, clipboard.rows[y][x], "map")) {
+        changed = true;
+      }
+
+      const waterChar =
+        clipboard.water?.[y]?.[x] === "~" ? "~" : ".";
+
+      if (paintCell(targetX, targetY, waterChar, "water")) {
         changed = true;
       }
     }
@@ -2109,6 +2122,7 @@ function safeFileName(name) {
 function exportCurrentLevel() {
   const name = levelNameInput.value.trim() || "Мой уровень";
 
+  const water = rowsToStrings(waterGrid);
   const data = {
     version: 1,
     name: name,
@@ -2117,6 +2131,7 @@ function exportCurrentLevel() {
     note: levelNote,
     pack: levelPack,
     rows: rowsToStrings(grid),
+    ...(hasWaterRows(water) ? { water } : {}),
     updatedAt: Date.now()
   };
 
@@ -2223,7 +2238,9 @@ function importFromFile(file) {
         const duplicate = existing.some(
           level =>
             level.name === item.name &&
-            level.rows.join("\n") === item.rows.join("\n")
+            level.rows.join("\n") === item.rows.join("\n") &&
+            (level.water || []).join("\n") ===
+              (item.water || []).join("\n")
         );
 
         if (duplicate) {
@@ -2234,6 +2251,7 @@ function importFromFile(file) {
         const level = saveCustomLevel({
           name: item.name,
           rows: item.rows,
+          water: item.water,
           biome: item.biome,
           author: item.author,
           note: item.note,
@@ -2275,7 +2293,8 @@ function importFromFile(file) {
         saved[0].biome || "grass",
         saved[0].author,
         saved[0].note,
-        saved[0].pack
+        saved[0].pack,
+        saved[0].water
       );
       loadSelect.value = `custom:${saved[0].id}`;
       updateUndoButtons();
@@ -2310,7 +2329,8 @@ function importFromFile(file) {
       clean.biome || "grass",
       clean.author,
       clean.note,
-      clean.pack
+      clean.pack,
+      clean.water
     );
     importedSettings = sanitizeSettingsOverrides(data && data.settings);
     loadSelect.value = "";
