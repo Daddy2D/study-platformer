@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128">
+  <defs>
+    <linearGradient id="kingBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a6a5a"/>
+      <stop offset="0.55" stop-color="#5a3d36"/>
+      <stop offset="1" stop-color="#2e211f"/>
+    </linearGradient>
+    <linearGradient id="kingCrown" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe6a0"/>
+      <stop offset="1" stop-color="#c9863a"/>
+    </linearGradient>
+    <radialGradient id="kingHeart" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6c8"/>
+      <stop offset="0.5" stop-color="#ffb04a"/>
+      <stop offset="1" stop-color="#a03a24"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="48" cy="119" rx="34" ry="7" fill="#120c10" opacity="0.45"/>
+  <path d="M18 34 L26 14 L38 26 L48 8 L58 26 L70 14 L78 34 Z" fill="url(#kingCrown)" stroke="#5a3a1e" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="48" cy="24" r="5" fill="#e06a45" stroke="#5a3a1e" stroke-width="2"/>
+  <rect x="20" y="38" width="56" height="58" rx="13" fill="url(#kingBody)" stroke="#2e1f1a" stroke-width="3"/>
+  <path d="M20 56 C10 62 8 82 18 96 L26 88 C20 78 22 68 28 64 Z" fill="#4a332d" stroke="#2e1f1a" stroke-width="3"/>
+  <path d="M76 56 C86 62 88 82 78 96 L70 88 C76 78 74 68 68 64 Z" fill="#4a332d" stroke="#2e1f1a" stroke-width="3"/>
+  <circle cx="48" cy="68" r="12" fill="url(#kingHeart)" stroke="#5a2c1e" stroke-width="3"/>
+  <circle cx="38" cy="54" r="5" fill="#ffd9a0"/>
+  <circle cx="58" cy="54" r="5" fill="#ffd9a0"/>
+  <circle cx="38" cy="55" r="2.4" fill="#201310"/>
+  <circle cx="58" cy="55" r="2.4" fill="#201310"/>
+  <path d="M34 86 C42 91 54 91 62 86" fill="none" stroke="#2e1f1a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30 96 L26 114 M66 96 L70 114" stroke="#3a2924" stroke-width="6" stroke-linecap="round"/>
+  <path d="M28 42 C34 34 44 32 48 38 M68 42 C62 34 52 32 48 38" fill="none" stroke="#c9863a" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+</svg>

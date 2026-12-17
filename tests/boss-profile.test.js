@@ -99,4 +99,22 @@ describe("профиль босса", () => {
     });
     expect(fs.statSync(`public/${BOSS_SKINS.sky.sprite}`).size).toBeGreaterThan(50);
   });
+
+  it("знает финального Каменного короля", () => {
+    useStorage();
+    saveBossProfile("builtin:castle-4", {
+      type: "king",
+      name: "Каменный король"
+    });
+    expect(getBossProfile("builtin:castle-4")).toEqual({
+      type: "king",
+      name: "Каменный король"
+    });
+    expect(BOSS_SKINS.king).toEqual({
+      sprite: "sprites/finalboss.svg",
+      color: "#e06a45",
+      name: "КАМЕННЫЙ КОРОЛЬ"
+    });
+    expect(fs.statSync(`public/${BOSS_SKINS.king.sprite}`).size).toBeGreaterThan(50);
+  });
 });

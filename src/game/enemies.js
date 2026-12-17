@@ -26,6 +26,10 @@ function bulletColor(bullet) {
       return "#5fe6ff";
     }
 
+    if (bullet.bossType === "king") {
+      return "#e06a45";
+    }
+
     return "#b54bff";
   }
 

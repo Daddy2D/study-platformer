@@ -10,6 +10,7 @@ import {
 } from "../core/effects.js";
 import { intersects, forSolidRects, clamp } from "./collision.js";
 import { player, hurtPlayer } from "./player.js";
+import { getBossPhaseStats, resolveBossPhase } from "./boss-phase.js";
 
 // ============================================
 // БОСС
@@ -26,16 +27,19 @@ export function createBoss(px, py, type, name) {
   const isSky = type === "sky";
   const isCastle = type === "castle";
   const isCaves = type === "caves";
+  const isKing = type === "king";
   const hp = Math.max(
     1,
-    SETTINGS.bossHealth + (isSnow || isSky ? 1 : 0) + (isCastle ? 2 : 0)
+    SETTINGS.bossHealth +
+      (isSnow || isSky ? 1 : 0) +
+      (isCastle ? 2 : 0) +
+      (isKing ? 3 : 0)
   );
-  const phase2At = Math.min(
-    hp,
-    Math.max(1, SETTINGS.bossPhase2At)
-  );
+  const phase2At = isKing
+    ? Math.max(1, hp - 2)
+    : Math.min(hp, Math.max(1, SETTINGS.bossPhase2At));
 
-  return {
+  const boss = {
     x: px + (TILE - width) / 2,
     y: py + TILE - height,
     w: width,
@@ -51,64 +55,79 @@ export function createBoss(px, py, type, name) {
     hp: hp,
     maxHp: hp,
     phase: 1,
+    maxPhase: isKing ? 3 : 2,
     phase2At: phase2At,
+    phase3At: isKing ? 2 : null,
     active: false,
     dead: false,
-    type: isSnow ? "snow" : isSky ? "sky" : isCastle ? "castle" : isCaves ? "caves" : "default",
+    type: isSnow ? "snow" : isSky ? "sky" : isKing ? "king" : isCastle ? "castle" : isCaves ? "caves" : "default",
     title: name || (isSnow
       ? "ЛЕДЯНОЙ СТРАЖ"
       : isSky
         ? "НЕБЕСНЫЙ СТРАЖ"
-        : isCastle
-          ? "КАМЕННЫЙ СТРАЖ"
-          : isCaves
-            ? "ХРАНИТЕЛЬ ГЛУБИН"
-            : "БОСС"),
-    spriteName: isSnow ? "snowBoss" : isSky ? "skyBoss" : isCastle ? "castleBoss" : isCaves ? "caveBoss" : "boss",
-    color: isSnow ? "#7fd8ff" : isSky ? "#ffd27f" : isCastle ? "#b08a5a" : isCaves ? "#3fb8c9" : "#7b2ff7",
+        : isKing
+          ? "КАМЕННЫЙ КОРОЛЬ"
+          : isCastle
+            ? "КАМЕННЫЙ СТРАЖ"
+            : isCaves
+              ? "ХРАНИТЕЛЬ ГЛУБИН"
+              : "БОСС"),
+    spriteName: isSnow ? "snowBoss" : isSky ? "skyBoss" : isKing ? "finalBoss" : isCastle ? "castleBoss" : isCaves ? "caveBoss" : "boss",
+    color: isSnow ? "#7fd8ff" : isSky ? "#ffd27f" : isKing ? "#e06a45" : isCastle ? "#b08a5a" : isCaves ? "#3fb8c9" : "#7b2ff7",
     speedPhase1:
-      SETTINGS.bossSpeedPhase1 * (isSnow ? 1.15 : isSky ? 1.05 : isCastle ? 0.95 : 1),
+      SETTINGS.bossSpeedPhase1 * (isSnow ? 1.15 : isSky ? 1.05 : isKing ? 1.02 : isCastle ? 0.95 : 1),
     speedPhase2:
-      SETTINGS.bossSpeedPhase2 * (isSnow ? 1.15 : isSky ? 1.05 : isCastle ? 0.95 : 1),
+      SETTINGS.bossSpeedPhase2 * (isSnow ? 1.15 : isSky ? 1.05 : isKing ? 1.05 : isCastle ? 0.95 : 1),
     shootCooldown1: Math.max(
       40,
-      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isSky ? 5 : isCastle ? 5 : 0)
+      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isSky ? 5 : isKing ? 5 : isCastle ? 5 : 0)
     ),
     shootCooldown2: Math.max(
       30,
-      SETTINGS.bossShootCooldown2 - (isSnow ? 10 : isSky ? 5 : isCastle ? 5 : 0)
+      SETTINGS.bossShootCooldown2 - (isSnow ? 10 : isSky ? 5 : isKing ? 8 : isCastle ? 5 : 0)
     ),
     bulletSpeed1:
-      SETTINGS.bossBulletSpeed1 + (isSnow ? 0.4 : isSky ? 0.2 : isCastle ? 0.2 : 0),
+      SETTINGS.bossBulletSpeed1 + (isSnow ? 0.4 : isSky ? 0.2 : isKing ? 0.25 : isCastle ? 0.2 : 0),
     bulletSpeed2:
-      SETTINGS.bossBulletSpeed2 + (isSnow ? 0.4 : isSky ? 0.2 : isCastle ? 0.2 : 0),
+      SETTINGS.bossBulletSpeed2 + (isSnow ? 0.4 : isSky ? 0.2 : isKing ? 0.3 : isCastle ? 0.2 : 0),
     bulletCount1: SETTINGS.bossBulletCount1,
     bulletCount2: SETTINGS.bossBulletCount2,
     bulletSpread1: (SETTINGS.bossBulletSpread1 * Math.PI) / 180,
     bulletSpread2: (SETTINGS.bossBulletSpread2 * Math.PI) / 180,
     bulletSize:
-      SETTINGS.bossBulletWidth + (isSnow ? 2 : isSky ? 1 : isCastle ? 4 : 0),
+      SETTINGS.bossBulletWidth + (isSnow ? 2 : isSky ? 1 : isKing ? 3 : isCastle ? 4 : 0),
     jumpForce:
-      SETTINGS.bossJumpForce * (isSnow ? 1.15 : isSky ? 1.1 : isCastle ? 1.2 : 1),
+      SETTINGS.bossJumpForce * (isSnow ? 1.15 : isSky ? 1.1 : isKing ? 1.2 : isCastle ? 1.2 : 1),
     jumpCooldown1: Math.max(
       60,
-      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isSky ? 10 : isCastle ? 10 : 0)
+      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isSky ? 10 : isKing ? 15 : isCastle ? 10 : 0)
     ),
     jumpCooldown2: Math.max(
       40,
-      SETTINGS.bossJumpCooldown2 - (isSnow ? 10 : isSky ? 10 : isCastle ? 5 : 0)
+      SETTINGS.bossJumpCooldown2 - (isSnow ? 10 : isSky ? 10 : isKing ? 10 : isCastle ? 5 : 0)
     ),
     jumpTimer: Math.max(
       60,
-      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isSky ? 10 : isCastle ? 10 : 0)
+      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isSky ? 10 : isKing ? 15 : isCastle ? 10 : 0)
     ),
     shootTimer: Math.max(
       40,
-      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isSky ? 5 : isCastle ? 5 : 0)
+      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isSky ? 5 : isKing ? 5 : isCastle ? 5 : 0)
     ),
     hurtTimer: 0,
     contactGrace: 0
   };
+
+  if (isKing) {
+    boss.speedPhase3 = boss.speedPhase2 * 1.15;
+    boss.jumpCooldown3 = Math.max(30, boss.jumpCooldown2 - 15);
+    boss.shootCooldown3 = Math.max(24, boss.shootCooldown2 - 12);
+    boss.bulletCount3 = SETTINGS.bossBulletCount2 + 1;
+    boss.bulletSpread3 = (SETTINGS.bossBulletSpread2 * Math.PI) / 180;
+    boss.bulletSpeed3 = boss.bulletSpeed2 + 0.3;
+  }
+
+  return boss;
 }
 
 export function updateBoss() {
@@ -142,10 +161,8 @@ export function updateBoss() {
   state.boss.prevX = state.boss.x;
   state.boss.prevY = state.boss.y;
 
-  const speed =
-    state.boss.phase === 2
-      ? state.boss.speedPhase2
-      : state.boss.speedPhase1;
+  const stats = getBossPhaseStats(state.boss);
+  const speed = stats.speed;
 
   const bossCenter = state.boss.x + state.boss.w / 2;
   const playerCenter = player.x + player.w / 2;
@@ -207,10 +224,7 @@ export function updateBoss() {
   if (state.boss.onGround && state.boss.jumpTimer <= 0) {
     state.boss.vy = state.boss.jumpForce;
 
-    state.boss.jumpTimer =
-      state.boss.phase === 2
-        ? state.boss.jumpCooldown2
-        : state.boss.jumpCooldown1;
+    state.boss.jumpTimer = stats.jumpCooldown;
   }
 
   // Стрельба по игроку
@@ -218,10 +232,7 @@ export function updateBoss() {
 
   if (state.boss.shootTimer <= 0) {
     shootBossBullets();
-    state.boss.shootTimer =
-      state.boss.phase === 2
-        ? state.boss.shootCooldown2
-        : state.boss.shootCooldown1;
+    state.boss.shootTimer = stats.shootCooldown;
   }
 
   if (!intersects(player, state.boss)) {
@@ -271,10 +282,8 @@ export function updateBoss() {
 }
 
 function shootBossBullets() {
-  const speed =
-    state.boss.phase === 2
-      ? state.boss.bulletSpeed2
-      : state.boss.bulletSpeed1;
+  const stats = getBossPhaseStats(state.boss);
+  const speed = stats.bulletSpeed;
 
   const startX = state.boss.x + state.boss.w / 2;
   const startY = state.boss.y + state.boss.h * 0.32;
@@ -291,14 +300,8 @@ function shootBossBullets() {
   const baseX = dir * Math.cos(angle);
   const baseY = Math.sin(angle);
 
-  const count =
-    state.boss.phase === 2
-      ? state.boss.bulletCount2
-      : state.boss.bulletCount1;
-  const spread =
-    state.boss.phase === 2
-      ? state.boss.bulletSpread2
-      : state.boss.bulletSpread1;
+  const count = stats.bulletCount;
+  const spread = stats.bulletSpread;
 
   const offsets =
     count <= 1
@@ -336,8 +339,10 @@ function shootBossBullets() {
       ? "#7cc7ff"
       : state.boss.type === "sky"
         ? "#ffd27f"
-        : state.boss.type === "castle"
-        ? "#ffb35c"
+        : state.boss.type === "king"
+          ? "#e06a45"
+          : state.boss.type === "castle"
+            ? "#ffb35c"
         : state.boss.type === "caves"
           ? "#5fe6ff"
           : "#b54bff";
@@ -383,12 +388,17 @@ function damageBoss() {
     return;
   }
 
-  if (state.boss.hp <= state.boss.phase2At && state.boss.phase === 1) {
-    state.boss.phase = 2;
-    state.boss.jumpTimer = 40;
-    state.boss.shootTimer = 50;
+  const nextPhase = resolveBossPhase(state.boss, state.boss.hp);
+
+  if (nextPhase !== state.boss.phase) {
+    state.boss.phase = nextPhase;
+    state.boss.jumpTimer = nextPhase >= 3 ? 30 : 40;
+    state.boss.shootTimer = nextPhase >= 3 ? 40 : 50;
     state.bossMessageTimer = 110;
-    state.bossMessageText = `${state.boss.title} РАЗЪЯРЁН! ФАЗА 2`;
+    state.bossMessageText =
+      nextPhase >= 3
+        ? `${state.boss.title} В ЯРОСТИ! ФАЗА 3`
+        : `${state.boss.title} РАЗЪЯРЁН! ФАЗА 2`;
     spawnBossPhaseBurst(
       state.boss.x + state.boss.w / 2,
       state.boss.y + state.boss.h / 2
@@ -416,14 +426,9 @@ export function resetBossForRespawn() {
   state.boss.onGround = false;
   state.boss.hurtTimer = 0;
   state.boss.contactGrace = 0;
-  state.boss.jumpTimer =
-    state.boss.phase === 2
-      ? state.boss.jumpCooldown2
-      : state.boss.jumpCooldown1;
-  state.boss.shootTimer =
-    state.boss.phase === 2
-      ? state.boss.shootCooldown2
-      : state.boss.shootCooldown1;
+  const stats = getBossPhaseStats(state.boss);
+  state.boss.jumpTimer = stats.jumpCooldown;
+  state.boss.shootTimer = stats.shootCooldown;
 
   state.bossMessageTimer = 0;
   state.bossMessageText = "";

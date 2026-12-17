@@ -304,7 +304,9 @@ function drawBullet(bullet) {
         ? "#7fd8ff"
         : bullet.bossType === "sky"
           ? "#ffd27f"
-          : bullet.bossType === "castle"
+          : bullet.bossType === "king"
+            ? "#e06a45"
+            : bullet.bossType === "castle"
           ? "#ffa64d"
           : bullet.bossType === "caves"
             ? "#5fe6ff"
@@ -983,7 +985,7 @@ function drawBossHud() {
   ctx.fillStyle = C.fg2;
   ctx.font = uiFont(14, "600");
   ctx.fillText(
-    `Фаза ${state.boss.phase} из 2`,
+    `Фаза ${state.boss.phase} из ${state.boss.maxPhase || 2}`,
     x + width - 14,
     y + 25
   );

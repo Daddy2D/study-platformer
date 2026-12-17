@@ -23,6 +23,11 @@ export const BOSS_SKINS = {
     color: "#b08a5a",
     name: "КАМЕННЫЙ СТРАЖ"
   },
+  king: {
+    sprite: "sprites/finalboss.svg",
+    color: "#e06a45",
+    name: "КАМЕННЫЙ КОРОЛЬ"
+  },
   caves: {
     sprite: "sprites/caveboss.svg",
     color: "#3fb8c9",
