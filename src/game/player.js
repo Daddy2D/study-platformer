@@ -22,6 +22,7 @@ import {
 import { breakBlock } from "./breakable.js";
 import { resetBossForRespawn } from "./boss.js";
 import { resetMechanicsOnRespawn, tryPushBlock } from "./mechanics.js";
+import { stepHookPull } from "./hook.js";
 import { getSwimMaxSpeed, isInWater, stepSwimVelocity } from "./water.js";
 import { recordLifeLost } from "./progress.js";
 
@@ -54,6 +55,7 @@ export function placePlayer(x, y) {
   player.standingPlatform = null;
   player.climbing = false;
   player.inWater = false;
+  state.hookPull = null;
   player.prevY = y;
 }
 
@@ -360,6 +362,32 @@ export function updatePlayer() {
 
   if (state.invulnerableTimer > 0) {
     state.invulnerableTimer -= 1;
+  }
+
+  // Крюк: тянем игрока к точке якоря и даём толчок вверх на прибытии.
+  if (state.hookPull) {
+    const next = stepHookPull(player, state.hookPull, SETTINGS.hookPullSpeed);
+    const nextRect = { x: next.x, y: next.y, w: player.w, h: player.h };
+
+    if (blockedAt(nextRect)) {
+      state.hookPull = null;
+    } else {
+      player.x = next.x;
+      player.y = next.y;
+      player.vx = 0;
+      player.vy = 0;
+      player.onGround = false;
+      player.climbing = false;
+      player.standingPlatform = null;
+
+      if (next.arrived) {
+        state.hookPull = null;
+        player.vy = SETTINGS.hookBoost;
+        playSound("hook");
+      }
+
+      return;
+    }
   }
 
   carryPlayer();

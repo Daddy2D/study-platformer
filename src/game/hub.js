@@ -43,6 +43,8 @@ export function loadHub() {
   state.saws = [];
   state.cannons = [];
   state.waters = [];
+  state.anchors = [];
+  state.hookPull = null;
   resetMechanics();
   resetEffects();
 

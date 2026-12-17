@@ -44,6 +44,8 @@ export const state = {
   abilityPickups: [],
   relics: [],
   waters: [],
+  anchors: [],
+  hookPull: null,
 
   keyCount: 0,
   coinsTaken: 0,

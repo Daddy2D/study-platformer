@@ -357,6 +357,11 @@ export function playSound(name) {
     tone(520, 0.12, "sine", 0.07, 0, 260);
     tone(300, 0.16, "sine", 0.05, 0.05, 160);
   }
+
+  if (name === "hook") {
+    tone(360, 0.12, "triangle", 0.07, 0, 900);
+    tone(720, 0.08, "sine", 0.04, 0.08, 1100);
+  }
 }
 
 export function toggleSound() {

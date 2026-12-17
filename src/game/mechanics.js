@@ -21,6 +21,7 @@ import {
 import { ABILITIES } from "../data/abilities.js";
 import { forSolidRects, intersects, solidAt } from "./collision.js";
 import { grantAbility, grantRelic } from "./big-world.js";
+import { findNearbyAnchor } from "./hook.js";
 
 function centerOf(rect) {
   return {
@@ -107,6 +108,24 @@ export function findNearbySwitch(playerRect) {
 export function handleInteract(playerRect) {
   if (!state.interactPressed) {
     return false;
+  }
+
+  if (state.abilities?.hook === true) {
+    const anchor = findNearbyAnchor(
+      playerRect,
+      state.anchors,
+      SETTINGS.hookRange
+    );
+
+    if (anchor) {
+      state.hookPull = {
+        x: anchor.x + anchor.w / 2,
+        y: anchor.y + anchor.h / 2
+      };
+      state.interactPressed = false;
+      playSound("hook");
+      return true;
+    }
   }
 
   const sw = findNearbySwitch(playerRect);

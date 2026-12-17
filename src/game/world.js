@@ -355,6 +355,8 @@ export function loadLevel(index) {
   state.ladders.length = 0;
   state.saws.length = 0;
   state.cannons.length = 0;
+  state.anchors = [];
+  state.hookPull = null;
   resetMechanics();
   state.waters = buildWaterRectsFromLevel(rows, level.water, TILE);
 
@@ -601,6 +603,10 @@ export function loadLevel(index) {
           group: char === "J" ? "gold" : "blue",
           open: false
         });
+      }
+
+      if (char === "A") {
+        state.anchors.push({ x: px, y: py, w: TILE, h: TILE });
       }
 
       if (char === "Y") {
