@@ -398,7 +398,7 @@ describe("пак миров: Снежные шпили", () => {
       expect(validateLevelRows(rows, water).errors, id).toEqual([]);
       expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
       expect(
-        isFinishReachable(rows, { jumpRise: 2 }).reachable,
+        isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable,
         id
       ).toBe(true);
       expect(count(rows, "~"), id).toBe(0);
@@ -647,6 +647,20 @@ describe("пак миров: Небесные сады", () => {
         }
       }
     }
+  });
+
+  it("в sky-1 разрывы не длиннее трёх клеток или перекрыты M", () => {
+    const rows = levelRows("sky-1");
+    let run = 0;
+    let longest = 0;
+
+    for (let x = 0; x < rows[0].length; x++) {
+      const bridged = rows[20][x] === "G" || rows[19][x] === "M";
+      run = bridged ? 0 : run + 1;
+      longest = Math.max(longest, run);
+    }
+
+    expect(longest).toBeLessThanOrEqual(3);
   });
 
   it("над боссом sky-4 есть запас высоты", () => {

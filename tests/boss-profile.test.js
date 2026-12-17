@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
+import { BOSS_SKINS } from "../src/settings-page/boss-preview.js";
 import {
   deleteBossProfile,
   getBossProfile,
@@ -87,5 +89,14 @@ describe("профиль босса", () => {
     deleteBossProfile("builtin:5");
 
     expect(getBossProfile("builtin:5")).toBeNull();
+  });
+
+  it("превью настроек знает небесный скин босса", () => {
+    expect(BOSS_SKINS.sky).toEqual({
+      sprite: "sprites/skyboss.svg",
+      color: "#ffd27f",
+      name: "НЕБЕСНЫЙ СТРАЖ"
+    });
+    expect(fs.statSync(`public/${BOSS_SKINS.sky.sprite}`).size).toBeGreaterThan(50);
   });
 });

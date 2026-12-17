@@ -2,25 +2,32 @@
 // Не повторяет физику игры полностью: показывает размер, скорость,
 // количество снарядов и разброс, чтобы правки были видны сразу.
 
-const SPRITES = {
-  default: "sprites/boss.svg",
-  snow: "sprites/snowboss.svg",
-  castle: "sprites/castleboss.svg",
-  caves: "sprites/caveboss.svg"
-};
-
-const COLORS = {
-  default: "#7b2ff7",
-  snow: "#7fd8ff",
-  castle: "#b08a5a",
-  caves: "#3fb8c9"
-};
-
-const NAMES = {
-  default: "БОСС",
-  snow: "ЛЕДЯНОЙ СТРАЖ",
-  castle: "КАМЕННЫЙ СТРАЖ",
-  caves: "ХРАНИТЕЛЬ ГЛУБИН"
+export const BOSS_SKINS = {
+  default: {
+    sprite: "sprites/boss.svg",
+    color: "#7b2ff7",
+    name: "БОСС"
+  },
+  snow: {
+    sprite: "sprites/snowboss.svg",
+    color: "#7fd8ff",
+    name: "ЛЕДЯНОЙ СТРАЖ"
+  },
+  sky: {
+    sprite: "sprites/skyboss.svg",
+    color: "#ffd27f",
+    name: "НЕБЕСНЫЙ СТРАЖ"
+  },
+  castle: {
+    sprite: "sprites/castleboss.svg",
+    color: "#b08a5a",
+    name: "КАМЕННЫЙ СТРАЖ"
+  },
+  caves: {
+    sprite: "sprites/caveboss.svg",
+    color: "#3fb8c9",
+    name: "ХРАНИТЕЛЬ ГЛУБИН"
+  }
 };
 
 export function createBossPreview(canvas, getConfig) {
@@ -43,9 +50,9 @@ export function createBossPreview(canvas, getConfig) {
 
   const images = {};
 
-  for (const [type, src] of Object.entries(SPRITES)) {
+  for (const [type, skin] of Object.entries(BOSS_SKINS)) {
     const image = new Image();
-    image.src = src;
+    image.src = skin.sprite;
     images[type] = image;
   }
 
@@ -168,11 +175,15 @@ export function createBossPreview(canvas, getConfig) {
     ctx.fillStyle = colors.border;
     ctx.fillRect(0, groundY, canvas.width, 3);
 
-    const name = (config.bossName || NAMES[type] || NAMES.default).trim();
+    const name = (
+      config.bossName ||
+      BOSS_SKINS[type]?.name ||
+      BOSS_SKINS.default.name
+    ).trim();
     ctx.textAlign = "left";
     ctx.fillStyle = colors.fg;
     ctx.font = "800 17px Nunito, Segoe UI, sans-serif";
-    ctx.fillText(name || NAMES[type], 14, 26);
+    ctx.fillText(name || BOSS_SKINS[type]?.name || BOSS_SKINS.default.name, 14, 26);
 
     ctx.fillStyle = colors.fg2;
     ctx.font = "700 13px Nunito, Segoe UI, sans-serif";
@@ -193,7 +204,7 @@ export function createBossPreview(canvas, getConfig) {
     if (image && image.complete && image.naturalWidth > 0) {
       ctx.drawImage(image, bossX, bossY, bossSize, bossSize);
     } else {
-      ctx.fillStyle = COLORS[type] || COLORS.default;
+      ctx.fillStyle = BOSS_SKINS[type]?.color || BOSS_SKINS.default.color;
       ctx.fillRect(bossX, bossY, bossSize, bossSize);
     }
 
@@ -207,7 +218,7 @@ export function createBossPreview(canvas, getConfig) {
     for (const bullet of bullets) {
       ctx.beginPath();
       ctx.arc(bullet.x, bullet.y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = COLORS[type] || COLORS.default;
+      ctx.fillStyle = BOSS_SKINS[type]?.color || BOSS_SKINS.default.color;
       ctx.fill();
     }
 

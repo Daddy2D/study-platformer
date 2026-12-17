@@ -1123,7 +1123,7 @@ function buildSky1() {
   skyIsland(g, 18, 38, 20);
   skyIsland(g, 42, 64, 20);
   skyIsland(g, 69, 92, 20);
-  skyIsland(g, 97, 119, 20);
+  skyIsland(g, 96, 119, 20);
 
   // Верхние террасы и подъёмники.
   skyIsland(g, 27, 38, 15, 2);
@@ -1470,7 +1470,7 @@ function validateLevel(levelMeta, rows, water) {
 
   if (isCaves || isSnow || isSky) {
     if (width !== 120 || height !== 24) {
-      problems.push(`размер ${width}×${height}, для пещер и снегов нужно 120×24`);
+      problems.push(`размер ${width}×${height}, для пещер, снегов и небес нужно 120×24`);
     }
   } else if (width < 90 || width > 120 || height < 18 || height > 24) {
     problems.push(`размер ${width}×${height} вне 90–120 × 18–24`);
@@ -1486,7 +1486,9 @@ function validateLevel(levelMeta, rows, water) {
     problems.push(`предупреждение: ${warning}`);
   }
 
-  if (!isFinishReachable(rows).reachable) {
+  // Небеса проверяем по своему контракту ниже: планер по умолчанию
+  // в level-reach доступен, а у леса/пещер/снегов его нет.
+  if (!isSky && !isFinishReachable(rows, { glide: false }).reachable) {
     problems.push("финиш недостижим");
   }
 
