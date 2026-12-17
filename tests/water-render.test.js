@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_WATER,
   drawWater,
-  getWaterWave
+  getWaterWave,
+  mergeWaterRects
 } from "../src/game/render/water.js";
 
 describe("слой воды", () => {
@@ -17,6 +18,19 @@ describe("слой воды", () => {
     for (const key of ["surface", "deep", "highlight", "foam"]) {
       expect(DEFAULT_WATER[key].length).toBeGreaterThan(0);
     }
+  });
+
+  it("склеивает воду в цельные колонки без внутренних кромок", () => {
+    const merged = mergeWaterRects([
+      { x: 0, y: 0, w: 96, h: 48 },
+      { x: 0, y: 48, w: 96, h: 48 },
+      { x: 0, y: 96, w: 48, h: 48 }
+    ]);
+
+    expect(merged).toEqual([
+      { x: 0, y: 0, w: 48, h: 144 },
+      { x: 48, y: 0, w: 48, h: 96 }
+    ]);
   });
 
   it("drawWater экспортирована и рисует через переданный контекст", () => {

@@ -154,10 +154,14 @@ describe("пак миров: Хрустальные пещеры", () => {
 
       expect(count(rows, "%"), id).toBeGreaterThanOrEqual(1);
       expect(count(rows, "Y"), id).toBe(0);
-      expect(enemies, id).toBeGreaterThanOrEqual(7);
+      expect(enemies, id).toBeGreaterThanOrEqual(8);
       expect(enemies, id).toBeLessThanOrEqual(14);
       expect(checkpoints, id).toBeGreaterThanOrEqual(4);
       expect(checkpoints, id).toBeLessThanOrEqual(5);
+
+      if (id === "caves-secret") {
+        expect(count(rows, "%"), id).toBeGreaterThanOrEqual(3);
+      }
 
       if (id === "caves-secret") {
         expect(coins, id).toBeGreaterThanOrEqual(30);
@@ -218,6 +222,100 @@ describe("пак миров: Хрустальные пещеры", () => {
       expect(heights.length, id).toBeGreaterThanOrEqual(5);
       expect(Math.min(...heights), id).toBeLessThanOrEqual(8);
       expect(Math.max(...heights), id).toBeGreaterThanOrEqual(20);
+    }
+  });
+
+  it("в воде нет монет, реликвий и чужих клеток-дыр", () => {
+    for (const id of CAVES_IDS) {
+      const rows = pack.levels[id];
+
+      for (let y = 0; y < rows.length; y++) {
+        for (let x = 0; x < rows[y].length; x++) {
+          const char = rows[y][x];
+
+          if (char === "~" || char === "G" || char === ".") {
+            continue;
+          }
+
+          const near =
+            rows[y]?.[x - 1] === "~" ||
+            rows[y]?.[x + 1] === "~" ||
+            rows[y - 1]?.[x] === "~";
+
+          expect(near, `${id}: ${char} на (${x},${y}) внутри воды`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("вертикальные платформы V достижимы снизу", () => {
+    for (const id of CAVES_IDS) {
+      const rows = pack.levels[id];
+
+      for (const cell of positions(rows, "V")) {
+        let supportY = -1;
+
+        for (let y = cell.y + 1; y < rows.length; y++) {
+          if (["G", "O", "M"].includes(rows[y][cell.x])) {
+            supportY = y;
+            break;
+          }
+        }
+
+        expect(supportY, `${id}: под V нет опоры`).toBeGreaterThan(-1);
+
+        const lowestTop = cell.y * 48 + 96;
+        const gap = supportY * 48 - lowestTop;
+
+        expect(gap, `${id}: V на (${cell.x},${cell.y}) недосягаема`).toBeGreaterThanOrEqual(0);
+        expect(gap, `${id}: V на (${cell.x},${cell.y}) слишком высоко`).toBeLessThanOrEqual(140);
+      }
+    }
+  });
+
+  it("решётки не обходятся платформами сверху", () => {
+    for (const id of CAVES_IDS) {
+      const rows = pack.levels[id];
+      const gateColumns = new Set();
+
+      for (const char of ["J", "I"]) {
+        for (const cell of positions(rows, char)) {
+          gateColumns.add(cell.x);
+        }
+      }
+
+      for (const x of gateColumns) {
+        let topY = rows.length;
+
+        for (let y = 0; y < rows.length; y++) {
+          if (rows[y][x] === "J" || rows[y][x] === "I") {
+            topY = Math.min(topY, y);
+          }
+        }
+
+        for (let y = 0; y < topY; y++) {
+          for (let cx = Math.max(0, x - 5); cx <= Math.min(rows[y].length - 1, x + 5); cx++) {
+            expect(
+              ["G", "O", "M", "V"].includes(rows[y][cx]),
+              `${id}: платформа (${cx},${y}) над решёткой x=${x}`
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  });
+
+  it("над боссом caves-4 есть запас высоты", () => {
+    const rows = pack.levels["caves-4"];
+    const boss = positions(rows, "Z")[0];
+
+    for (let y = boss.y - 4; y < boss.y; y++) {
+      for (let x = boss.x - 6; x <= boss.x + 2; x++) {
+        expect(
+          ["G", "O", "M", "V"].includes(rows[y][x]),
+          `клетка (${x},${y}) над боссом`
+        ).toBe(false);
+      }
     }
   });
 });

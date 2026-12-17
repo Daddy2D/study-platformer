@@ -44,6 +44,20 @@ describe("профиль босса", () => {
     expect(profile.name.startsWith("Ледяной страж")).toBe(true);
   });
 
+  it("сохраняет пещерный тип босса", () => {
+    useStorage();
+
+    saveBossProfile("custom:cave_1", {
+      type: "caves",
+      name: "Хранитель глубин"
+    });
+
+    expect(getBossProfile("custom:cave_1")).toEqual({
+      type: "caves",
+      name: "Хранитель глубин"
+    });
+  });
+
   it("заменяет неизвестный тип на обычный", () => {
     useStorage();
     saveBossProfile("custom:lvl_1", { type: "дракон", name: "Дракон" });

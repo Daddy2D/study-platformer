@@ -333,7 +333,9 @@ function shootBossBullets() {
       ? "#7cc7ff"
       : state.boss.type === "castle"
         ? "#ffb35c"
-        : "#b54bff";
+        : state.boss.type === "caves"
+          ? "#5fe6ff"
+          : "#b54bff";
 
   spawnMuzzleFlash(startX, startY, muzzleColor);
 }

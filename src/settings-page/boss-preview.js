@@ -5,19 +5,22 @@
 const SPRITES = {
   default: "sprites/boss.svg",
   snow: "sprites/snowboss.svg",
-  castle: "sprites/castleboss.svg"
+  castle: "sprites/castleboss.svg",
+  caves: "sprites/caveboss.svg"
 };
 
 const COLORS = {
   default: "#7b2ff7",
   snow: "#7fd8ff",
-  castle: "#b08a5a"
+  castle: "#b08a5a",
+  caves: "#3fb8c9"
 };
 
 const NAMES = {
   default: "БОСС",
   snow: "ЛЕДЯНОЙ СТРАЖ",
-  castle: "КАМЕННЫЙ СТРАЖ"
+  castle: "КАМЕННЫЙ СТРАЖ",
+  caves: "ХРАНИТЕЛЬ ГЛУБИН"
 };
 
 export function createBossPreview(canvas, getConfig) {

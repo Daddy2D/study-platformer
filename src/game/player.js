@@ -434,7 +434,8 @@ export function updatePlayer() {
       // Толчок от воды: помогает вынырнуть и выпрыгнуть на берег.
       player.vy = SETTINGS.swimJumpForce;
       player.onGround = false;
-      player.jumpsLeft = SETTINGS.maxJumps;
+      // Толчок из воды не даёт бесплатного воздушного прыжка после выхода.
+      player.jumpsLeft = 0;
       playSound("splash");
     } else if (player.jumpsLeft > 0) {
       player.vy = SETTINGS.jumpForce;
@@ -456,7 +457,7 @@ export function updatePlayer() {
     } else {
       player.vy = stepSwimVelocity(player.vy, climbInput, SETTINGS);
     }
-    player.jumpsLeft = SETTINGS.maxJumps;
+    player.jumpsLeft = 0;
   } else if (player.climbing && ladder) {
     player.vy = climbInput * SETTINGS.ladderSpeed;
     player.onGround = false;

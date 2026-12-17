@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { validateLevelRows } from "../src/core/level-format.js";
 import { isFinishReachable } from "../src/core/level-reach.js";
+import { SETTINGS, TILE } from "../src/core/settings.js";
 import { WORLDS } from "../src/data/worlds.js";
 
 const OUT_FILE = path.join("src", "data", "worlds-pack.json");
@@ -383,9 +384,9 @@ function caveLadder(grid, x, y0, y1) {
 
 function caveCoins(grid, x0, x1, y, step = 1) {
   for (let x = x0; x <= x1; x += step) {
-    const cell = grid[y]?.[x];
-
-    if (cell === "." || cell === "~") {
+    // Монеты кладём только в воздух: клетки воды "~" не трогаем,
+    // иначе в воде появляются «сухие» дыры.
+    if (grid[y]?.[x] === ".") {
       grid[y][x] = "C";
     }
   }
@@ -408,7 +409,7 @@ function buildCaves1() {
   rect(g, 44, 8, 47, 8, "G");
   rect(g, 49, 8, 58, 8, "G");
   caveLadder(g, 48, 7, 11);
-  rect(g, 57, 4, 70, 4, "G");
+  rect(g, 57, 4, 62, 4, "G");
   caveLadder(g, 56, 3, 7);
 
   // Правый уступ и верхняя галерея.
@@ -448,7 +449,7 @@ function buildCaves1() {
   put(g, 69, CAVE_WALK, "%");
   put(g, 92, 15, "%");
   put(g, 52, 7, "%");
-  put(g, 64, 3, "E");
+  put(g, 60, 3, "E");
   put(g, 36, 6, "^");
 
   // Монеты: земля, вода и все ярусы.
@@ -461,7 +462,7 @@ function buildCaves1() {
   caveCoins(g, 24, 34, 15, 2);
   caveCoins(g, 30, 50, 11, 2);
   caveCoins(g, 46, 58, 7, 2);
-  caveCoins(g, 58, 70, 3, 2);
+  caveCoins(g, 58, 62, 3, 2);
   caveCoins(g, 86, 100, 15, 2);
   caveCoins(g, 90, 102, 9, 2);
 
@@ -496,7 +497,7 @@ function buildCaves2() {
   put(g, 112, 11, "X");
   put(g, 108, 11, "F");
 
-  put(g, 58, 15, "V");
+  put(g, 58, 16, "V");
 
   // Враги.
   put(g, 8, CAVE_WALK, "E");
@@ -517,12 +518,11 @@ function buildCaves2() {
   caveCoins(g, 24, 27, CAVE_WALK, 2);
   caveCoins(g, 53, 58, CAVE_WALK, 2);
   caveCoins(g, 94, 104, CAVE_WALK, 2);
-  caveCoins(g, 29, 33, 20, 1);
-  caveCoins(g, 48, 52, 20, 1);
-  caveCoins(g, 61, 67, 20, 2);
-  caveCoins(g, 85, 91, 20, 2);
-  caveCoins(g, 36, 45, 21, 2);
-  caveCoins(g, 70, 82, 21, 2);
+  caveCoins(g, 28, 33, 18, 1);
+  caveCoins(g, 48, 52, 18, 1);
+  caveCoins(g, 61, 67, 18, 2);
+  caveCoins(g, 85, 91, 18, 2);
+  caveCoins(g, 68, 84, 15, 3);
   caveCoins(g, 96, 110, 15, 2);
   caveCoins(g, 104, 114, 11, 2);
   caveCoins(g, 94, 106, 7, 2);
@@ -535,11 +535,13 @@ function buildCaves3() {
   const g = caveMap();
   caveGround(g, 0, 119);
   caveWater(g, 8, 44);
+  // Островок-сокровищница посреди озера.
+  rect(g, 20, 20, 22, 23, "G");
 
-  // Старт на левом берегу, реликвия — на дне озера.
+  // Старт на левом берегу, реликвия — на островке в озере.
   put(g, 2, CAVE_WALK, "P");
   put(g, 4, CAVE_WALK, "F");
-  put(g, 20, 22, "*");
+  put(g, 21, CAVE_WALK, "*");
 
   // Золотая пара перед башней.
   put(g, 48, CAVE_WALK, "U");
@@ -559,7 +561,7 @@ function buildCaves3() {
   put(g, 84, 3, "F");
   put(g, 114, 3, "X");
 
-  put(g, 102, 15, "V");
+  put(g, 102, 16, "V");
 
   // Враги.
   put(g, 46, CAVE_WALK, "E");
@@ -573,9 +575,8 @@ function buildCaves3() {
   put(g, 24, 10, "^");
   put(g, 36, 14, "^");
 
-  // Монеты: подводная тропа, берега и ярусы башни.
-  caveCoins(g, 10, 24, 21, 2);
-  caveCoins(g, 26, 42, 21, 3);
+  // Монеты: берега, островок и ярусы башни.
+  caveCoins(g, 9, 42, 18, 4);
   caveCoins(g, 56, 66, CAVE_WALK, 2);
   caveCoins(g, 80, 96, CAVE_WALK, 2);
   caveCoins(g, 64, 74, 15, 2);
@@ -603,21 +604,20 @@ function buildCaves4() {
   caveLadder(g, 51, 11, 15);
   put(g, 50, 15, "F");
 
-  // Верхний уступ над левой частью арены.
-  rect(g, 80, 16, 92, 16, "G");
+  // Верхний уступ слева от арены (не нависает над патрулём босса).
+  rect(g, 80, 16, 88, 16, "G");
   caveLadder(g, 79, 15, 19);
 
   // Верхняя галерея под сводом пещеры.
-  rect(g, 88, 8, 90, 8, "G");
-  rect(g, 92, 8, 102, 8, "G");
-  caveLadder(g, 91, 7, 15);
+  rect(g, 88, 8, 102, 8, "G");
+  caveLadder(g, 87, 7, 15);
 
   // Финиш и босс на полу арены.
   put(g, 76, CAVE_WALK, "F");
   put(g, 96, CAVE_WALK, "Z");
   put(g, 110, CAVE_WALK, "X");
 
-  put(g, 76, 15, "V");
+  put(g, 70, 16, "V");
 
   // Враги.
   put(g, 8, CAVE_WALK, "E");
@@ -636,12 +636,12 @@ function buildCaves4() {
   caveCoins(g, 36, 49, CAVE_WALK, 2);
   caveCoins(g, 60, 78, CAVE_WALK, 2);
   caveCoins(g, 100, 108, CAVE_WALK, 2);
-  caveCoins(g, 16, 20, 20, 2);
-  caveCoins(g, 31, 34, 20, 1);
-  caveCoins(g, 22, 29, 21, 2);
+  caveCoins(g, 15, 34, 18, 2);
+  caveCoins(g, 22, 29, 16, 2);
   caveCoins(g, 44, 56, 15, 2);
   caveCoins(g, 53, 68, 11, 2);
-  caveCoins(g, 81, 92, 15, 2);
+  caveCoins(g, 81, 88, 15, 2);
+  caveCoins(g, 89, 101, 7, 2);
 
   return toRows(g);
 }
@@ -658,11 +658,11 @@ function buildCavesSecret() {
   put(g, 36, CAVE_WALK, "F");
   put(g, 62, CAVE_WALK, "F");
 
-  // Золотая пара на суше и синяя — перед подводным ходом.
+  // Золотая пара на суше, синяя — сразу после подводного хода.
   put(g, 26, CAVE_WALK, "U");
   rect(g, 32, 14, 32, 19, "J");
   put(g, 38, CAVE_WALK, "Q");
-  rect(g, 50, 20, 50, 22, "I");
+  rect(g, 39, 14, 39, 19, "I");
 
   // Правая башня.
   rect(g, 64, 16, 76, 16, "G");
@@ -676,7 +676,7 @@ function buildCavesSecret() {
   put(g, 72, 11, "F");
   put(g, 112, 3, "X");
 
-  put(g, 104, 14, "V");
+  put(g, 104, 16, "V");
 
   // Враги.
   put(g, 24, CAVE_WALK, "E");
@@ -694,8 +694,8 @@ function buildCavesSecret() {
   caveCoins(g, 5, 18, CAVE_WALK, 2);
   caveCoins(g, 20, 31, CAVE_WALK, 2);
   caveCoins(g, 34, 39, CAVE_WALK, 2);
-  caveCoins(g, 42, 57, 21, 2);
   caveCoins(g, 41, 57, 18, 4);
+  caveCoins(g, 42, 56, 16, 3);
   caveCoins(g, 60, 76, CAVE_WALK, 2);
   caveCoins(g, 80, 100, CAVE_WALK, 3);
   caveCoins(g, 65, 76, 15, 2);
@@ -827,8 +827,8 @@ function validateLevel(levelMeta, rows) {
       problems.push(`монет ${coins}, нужно 42–65`);
     }
 
-    if (enemies < 7 || enemies > 14) {
-      problems.push(`врагов ${enemies}, нужно 7–14`);
+    if (enemies < 8 || enemies > 14) {
+      problems.push(`врагов ${enemies}, нужно 8–14`);
     }
   } else {
     if (checkpoints < 3 || checkpoints > 5) {
@@ -915,6 +915,10 @@ function validateLevel(levelMeta, rows) {
       problems.push("нужен хотя бы один прыгун %");
     }
 
+    if (levelMeta.id === "caves-secret" && countChar(rows, "%") < 3) {
+      problems.push("в caves-secret нужно минимум 3 прыгуна %");
+    }
+
     const minWater = {
       "caves-1": 12,
       "caves-2": 24,
@@ -958,7 +962,7 @@ function validateLevel(levelMeta, rows) {
       problems.push(`в ${levelMeta.id} не должно быть босса Z`);
     }
 
-    for (const char of ["P", "F", "X", "Z", "2"]) {
+    for (const char of ["P", "F", "X", "Z", "2", "*"]) {
       for (const cell of findX(rows, char)) {
         if (rows[cell.y + 1]?.[cell.x] !== "G") {
           problems.push(`${char} на (${cell.x},${cell.y}) не на земле G`);
@@ -992,6 +996,79 @@ function validateLevel(levelMeta, rows) {
 
     if (countChar(rows, "H") < 1) {
       problems.push("нужна хотя бы одна лестница H");
+    }
+
+    for (const cell of findX(rows, "V")) {
+      let supportY = -1;
+
+      for (let y = cell.y + 1; y < height; y++) {
+        if (["G", "O", "M"].includes(rows[y][cell.x])) {
+          supportY = y;
+          break;
+        }
+      }
+
+      if (supportY < 0) {
+        problems.push(`под V на (${cell.x},${cell.y}) нет опоры`);
+        continue;
+      }
+
+      const gap =
+        supportY * TILE -
+        (cell.y * TILE + SETTINGS.movingPlatformVerticalRange);
+
+      if (gap < 0 || gap > 140) {
+        problems.push(
+          `V на (${cell.x},${cell.y}) недосягаема снизу (зазор ${gap}px)`
+        );
+      }
+    }
+
+    const gateColumns = new Set(
+      [...findX(rows, "J"), ...findX(rows, "I")].map(cell => cell.x)
+    );
+
+    for (const gx of gateColumns) {
+      const ys = [];
+
+      for (let y = 0; y < height; y++) {
+        if (rows[y][gx] === "J" || rows[y][gx] === "I") {
+          ys.push(y);
+        }
+      }
+
+      const topY = Math.min(...ys);
+      let leak = null;
+
+      for (let y = 0; y < topY && !leak; y++) {
+        for (let x = Math.max(0, gx - 5); x <= Math.min(width - 1, gx + 5); x++) {
+          if (["G", "O", "M", "V"].includes(rows[y][x])) {
+            leak = `(${x},${y})`;
+            break;
+          }
+        }
+      }
+
+      if (leak) {
+        problems.push(`решётка x=${gx} обходится платформой ${leak}`);
+      }
+    }
+
+    for (const boss of findX(rows, "Z")) {
+      let ceiling = null;
+
+      for (let y = boss.y - 4; y < boss.y && !ceiling; y++) {
+        for (let x = boss.x - 6; x <= boss.x + 2; x++) {
+          if (y >= 0 && ["G", "O", "M", "V"].includes(rows[y]?.[x])) {
+            ceiling = `(${x},${y})`;
+            break;
+          }
+        }
+      }
+
+      if (ceiling) {
+        problems.push(`над боссом Z мало места: платформа ${ceiling}`);
+      }
     }
   }
 

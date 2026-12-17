@@ -19,6 +19,85 @@ export function getWaterWave(x, timeMs, reducedMotion = false) {
   return Math.sin((timeMs || 0) / 520 + x / 46) * 2.2;
 }
 
+// Склеивает воду в вертикальные колонки и горизонтальные полосы
+// с одинаковыми верхом и низом: градиент и волна рисуются один раз
+// на всю толщу, без внутренних кромок и «полосок» по клеткам.
+export function mergeWaterRects(waters) {
+  if (!Array.isArray(waters) || waters.length === 0) {
+    return [];
+  }
+
+  const cells = [];
+
+  for (const rect of waters) {
+    const size = rect.h > 0 ? rect.h : 48;
+
+    for (let x = rect.x; x < rect.x + rect.w - 0.5; x += size) {
+      cells.push({
+        x,
+        y: rect.y,
+        w: Math.min(size, rect.x + rect.w - x),
+        h: rect.h
+      });
+    }
+  }
+
+  const byX = new Map();
+
+  for (const cell of cells) {
+    if (!byX.has(cell.x)) {
+      byX.set(cell.x, []);
+    }
+
+    byX.get(cell.x).push(cell);
+  }
+
+  const columns = [];
+
+  for (const list of byX.values()) {
+    list.sort((a, b) => a.y - b.y);
+
+    const merged = [];
+
+    for (const cell of list) {
+      const last = merged[merged.length - 1];
+
+      if (
+        last &&
+        Math.abs(last.y + last.h - cell.y) < 0.5 &&
+        last.w === cell.w
+      ) {
+        last.h += cell.h;
+      } else {
+        merged.push({ ...cell });
+      }
+    }
+
+    columns.push(...merged);
+  }
+
+  columns.sort((a, b) => a.y - b.y || a.x - b.x);
+  const result = [];
+
+  for (const column of columns) {
+    const last = result.find(
+      item =>
+        Math.abs(item.y - column.y) < 0.5 &&
+        Math.abs(item.h - column.h) < 0.5 &&
+        item.w === column.w &&
+        Math.abs(item.x + item.w - column.x) < 0.5
+    );
+
+    if (last) {
+      last.w += column.w;
+    } else {
+      result.push({ ...column });
+    }
+  }
+
+  return result;
+}
+
 export function drawWater(ctx, waters, kit, timeMs, reducedMotion = false) {
   if (!Array.isArray(waters) || waters.length === 0) {
     return;
@@ -26,30 +105,7 @@ export function drawWater(ctx, waters, kit, timeMs, reducedMotion = false) {
 
   const water = { ...DEFAULT_WATER, ...(kit?.water || {}) };
   const time = reducedMotion ? 0 : timeMs || 0;
-
-  // Склеиваем соседние по вертикали отрезки в общую толщу воды,
-  // чтобы градиент был плавным, а не полосатым по клеткам.
-  const sorted = [...waters].sort((a, b) => a.x - b.x || a.y - b.y);
-  const merged = [];
-
-  for (const rect of sorted) {
-    const neighbor = merged.find(
-      item =>
-        item.x === rect.x &&
-        item.w === rect.w &&
-        (Math.abs(item.y + item.h - rect.y) < 0.5 ||
-          Math.abs(rect.y + rect.h - item.y) < 0.5)
-    );
-
-    if (neighbor) {
-      const top = Math.min(neighbor.y, rect.y);
-      const bottom = Math.max(neighbor.y + neighbor.h, rect.y + rect.h);
-      neighbor.y = top;
-      neighbor.h = bottom - top;
-    } else {
-      merged.push({ ...rect });
-    }
-  }
+  const merged = mergeWaterRects(waters);
 
   for (const rect of merged) {
     ctx.save();
