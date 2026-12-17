@@ -1,0 +1,233 @@
+import { describe, expect, it } from "vitest";
+import { createEmptyProfile } from "../src/core/profile.js";
+import {
+  CLASSIC_WORLD,
+  KEEPER_LINES,
+  WORLDS,
+  findWorld,
+  getMainLevels,
+  getWorldLevel
+} from "../src/data/worlds.js";
+import {
+  MAX_LIVES,
+  SECRET_CLEAR_BONUS,
+  STAR_BONUS,
+  applyLevelResult,
+  countBeams,
+  grantAbility,
+  grantRelic,
+  isLevelUnlocked,
+  isWorldUnlocked,
+  talkToKeeper
+} from "../src/game/big-world.js";
+
+function withBeams(count) {
+  const profile = createEmptyProfile();
+
+  for (let index = 0; index < count; index++) {
+    profile.worlds[`w${index}`] = {
+      levels: {},
+      relic: false,
+      secretCleared: false,
+      beam: true
+    };
+  }
+
+  return profile;
+}
+
+function completeForestMain(profile) {
+  let current = profile;
+
+  for (const levelId of ["forest-1", "forest-2", "forest-3", "forest-4"]) {
+    current = applyLevelResult(current, "forest", levelId, { coins: 0, stars: 0 }).profile;
+  }
+
+  return current;
+}
+
+describe("данные миров", () => {
+  it("пять миров и классика", () => {
+    expect(WORLDS.map(world => world.id)).toEqual([
+      "forest",
+      "caves",
+      "snow",
+      "sky",
+      "castle"
+    ]);
+    expect(CLASSIC_WORLD).toEqual({ id: "classic", name: "Классика", biome: "grass" });
+    expect(WORLDS.filter(world => world.ready).map(world => world.id)).toEqual([
+      "forest"
+    ]);
+    expect(findWorld("forest").name).toBe("Шёпот леса");
+    expect(findWorld("nope")).toBeNull();
+  });
+
+  it("у леса 4 основных уровня и секретный", () => {
+    expect(getMainLevels("forest").map(level => level.id)).toEqual([
+      "forest-1",
+      "forest-2",
+      "forest-3",
+      "forest-4"
+    ]);
+    expect(getWorldLevel("forest", "forest-secret").kind).toBe("secret");
+    expect(getWorldLevel("forest", "forest-2").grantsAbility).toBe("push");
+    expect(getWorldLevel("forest", "forest-3").hasRelic).toBe(true);
+    expect(getWorldLevel("forest", "forest-4").bossName).toBe("Лесной страж");
+    expect(getWorldLevel("forest", "nope")).toBeNull();
+  });
+});
+
+describe("правила Большого мира", () => {
+  it("мир открывается по лучам и готовности", () => {
+    const world = { ready: true, unlockBeams: 2 };
+
+    expect(countBeams(createEmptyProfile())).toBe(0);
+    expect(isWorldUnlocked(withBeams(1), world)).toBe(false);
+    expect(isWorldUnlocked(withBeams(2), world)).toBe(true);
+    expect(isWorldUnlocked(withBeams(5), { ready: false, unlockBeams: 0 })).toBe(false);
+  });
+
+  it("уровни идут по порядку, секрет — по реликвии", () => {
+    const empty = createEmptyProfile();
+
+    expect(isLevelUnlocked(empty, "forest", "forest-1")).toBe(true);
+    expect(isLevelUnlocked(empty, "forest", "forest-2")).toBe(false);
+    expect(isLevelUnlocked(empty, "forest", "forest-secret")).toBe(false);
+    expect(isLevelUnlocked(empty, "caves", "caves-1")).toBe(false);
+    expect(isLevelUnlocked(empty, "forest", "nope")).toBe(false);
+
+    const afterFirst = applyLevelResult(empty, "forest", "forest-1", {
+      coins: 0,
+      stars: 1
+    }).profile;
+
+    expect(isLevelUnlocked(afterFirst, "forest", "forest-2")).toBe(true);
+    expect(isLevelUnlocked(afterFirst, "forest", "forest-3")).toBe(false);
+
+    const withRelic = grantRelic(afterFirst, "forest").profile;
+    expect(isLevelUnlocked(withRelic, "forest", "forest-secret")).toBe(true);
+  });
+
+  it("копилка получает только улучшения результата", () => {
+    const empty = createEmptyProfile();
+    const first = applyLevelResult(empty, "forest", "forest-1", { coins: 10, stars: 2 });
+
+    expect(STAR_BONUS).toBe(5);
+    expect(SECRET_CLEAR_BONUS).toBe(25);
+    expect(MAX_LIVES).toBe(5);
+    expect(first.gains).toEqual({
+      bankCoins: 10 + 2 * STAR_BONUS,
+      starsGained: 2,
+      firstClear: true,
+      abilityGained: null,
+      beamGained: false,
+      secretBonus: 0
+    });
+    expect(first.profile.bank).toBe(20);
+    expect(empty.bank).toBe(0);
+
+    const same = applyLevelResult(first.profile, "forest", "forest-1", { coins: 10, stars: 2 });
+    expect(same.gains.bankCoins).toBe(0);
+    expect(same.gains.firstClear).toBe(false);
+    expect(same.gains.starsGained).toBe(0);
+    expect(same.profile.bank).toBe(20);
+
+    const better = applyLevelResult(same.profile, "forest", "forest-1", { coins: 15, stars: 3 });
+    expect(better.gains.bankCoins).toBe(5 + STAR_BONUS);
+    expect(better.gains.starsGained).toBe(1);
+    expect(better.profile.bank).toBe(30);
+
+    const worse = applyLevelResult(better.profile, "forest", "forest-1", { coins: 5, stars: 1 });
+    expect(worse.gains.bankCoins).toBe(0);
+    expect(worse.gains.starsGained).toBe(0);
+    expect(worse.profile.bank).toBe(30);
+    expect(worse.profile.worlds.forest.levels["forest-1"]).toEqual({
+      cleared: true,
+      stars: 3,
+      bestCoins: 15
+    });
+  });
+
+  it("способность forest-2 выдаётся и без кристалла", () => {
+    const empty = createEmptyProfile();
+    const before = JSON.stringify(empty);
+    const result = applyLevelResult(empty, "forest", "forest-2", { coins: 0, stars: 0 });
+
+    expect(result.gains.abilityGained).toBe("push");
+    expect(result.profile.abilities.push).toBe(true);
+    expect(empty.abilities.push).toBe(false);
+    expect(JSON.stringify(empty)).toBe(before);
+
+    const again = applyLevelResult(result.profile, "forest", "forest-2", { coins: 3, stars: 1 });
+    expect(again.gains.abilityGained).toBeNull();
+  });
+
+  it("луч мира дают только четыре основных уровня", () => {
+    let profile = createEmptyProfile();
+
+    for (const levelId of ["forest-1", "forest-2", "forest-3"]) {
+      const result = applyLevelResult(profile, "forest", levelId, { coins: 0, stars: 0 });
+      profile = result.profile;
+      expect(result.gains.beamGained).toBe(false);
+    }
+
+    const secret = applyLevelResult(profile, "forest", "forest-secret", { coins: 20, stars: 3 });
+    expect(secret.gains.beamGained).toBe(false);
+    expect(secret.gains.secretBonus).toBe(SECRET_CLEAR_BONUS);
+    expect(secret.gains.bankCoins).toBe(20 + 3 * STAR_BONUS + SECRET_CLEAR_BONUS);
+    expect(countBeams(secret.profile)).toBe(0);
+    expect(secret.profile.worlds.forest.secretCleared).toBe(true);
+
+    const secretAgain = applyLevelResult(secret.profile, "forest", "forest-secret", { coins: 20, stars: 3 });
+    expect(secretAgain.gains.secretBonus).toBe(0);
+    expect(secretAgain.gains.bankCoins).toBe(0);
+
+    const fourth = applyLevelResult(secret.profile, "forest", "forest-4", { coins: 0, stars: 0 });
+    expect(fourth.gains.beamGained).toBe(true);
+    expect(fourth.profile.worlds.forest.beam).toBe(true);
+    expect(countBeams(fourth.profile)).toBe(1);
+
+    const fifth = applyLevelResult(fourth.profile, "forest", "forest-4", { coins: 5, stars: 1 });
+    expect(fifth.gains.beamGained).toBe(false);
+  });
+
+  it("grantAbility и grantRelic не мутируют вход", () => {
+    const empty = createEmptyProfile();
+
+    const unknown = grantAbility(empty, "teleport");
+    expect(unknown.gained).toBe(false);
+    expect(unknown.profile).toEqual(empty);
+
+    const push = grantAbility(empty, "push");
+    expect(push.gained).toBe(true);
+    expect(push.profile.abilities.push).toBe(true);
+    expect(grantAbility(push.profile, "push").gained).toBe(false);
+
+    const relic = grantRelic(empty, "forest");
+    expect(relic.gained).toBe(true);
+    expect(relic.profile.worlds.forest.relic).toBe(true);
+    expect(grantRelic(relic.profile, "forest").gained).toBe(false);
+    expect(grantRelic(empty, "nope").gained).toBe(false);
+    expect(empty.worlds.forest).toBeUndefined();
+  });
+
+  it("Смотритель говорит по прогрессу и помнит разговоры", () => {
+    const start = talkToKeeper(createEmptyProfile());
+    expect(start.line).toEqual({ id: "intro", stage: 0, text: KEEPER_LINES.intro });
+    expect(start.profile.story.seen).toEqual(["intro"]);
+    expect(start.profile.story.keeperStage).toBe(0);
+
+    const again = talkToKeeper(start.profile);
+    expect(again.profile.story.seen).toEqual(["intro"]);
+
+    const withBeam = talkToKeeper(completeForestMain(createEmptyProfile()));
+    expect(withBeam.line).toEqual({
+      id: "forestDone",
+      stage: 1,
+      text: KEEPER_LINES.forestDone
+    });
+    expect(withBeam.profile.story.keeperStage).toBe(1);
+    expect(withBeam.profile.story.seen).toContain("forestDone");
+  });
+});

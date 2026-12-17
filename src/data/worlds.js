@@ -1,0 +1,160 @@
+// ============================================
+// МИРЫ БОЛЬШОГО МИРА
+// ============================================
+// Пять миров-порталов и классическое крыло. Готовые миры
+// открываются по лучам; ещё не собранные помечены ready: false
+// и ждут своей волны.
+
+export const CLASSIC_WORLD = {
+  id: "classic",
+  name: "Классика",
+  biome: "grass"
+};
+
+export const KEEPER_LINES = {
+  intro:
+    "Фонарь Перекрёстка погас, и миры задремали. Принеси по лучу из каждого мира — и он снова загорится.",
+  forestDone:
+    "Луч леса уже в Фонаре! Остальные миры ещё спят — их арки откроются позже.",
+  sleeping: "Этот мир ещё спит. Его дорога откроется позже."
+};
+
+export const WORLDS = [
+  {
+    id: "forest",
+    name: "Шёпот леса",
+    tagline: "Шёпот листвы и старые тропы",
+    biome: "forest",
+    unlockBeams: 0,
+    ready: true,
+    ability: "push",
+    levels: [
+      {
+        id: "forest-1",
+        name: "Тропа светлячков",
+        order: 0,
+        kind: "main",
+        note: "Знакомство с лесом и золотыми кнопками",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: [],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "forest-2",
+        name: "Старые корни",
+        order: 1,
+        kind: "main",
+        note: "Толкаемые блоки и первая способность",
+        grantsAbility: "push",
+        hasRelic: false,
+        requiredAbilities: [],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "forest-3",
+        name: "Развилка ручьёв",
+        order: 2,
+        kind: "main",
+        note: "Синие решётки и тайник с реликвией",
+        grantsAbility: null,
+        hasRelic: true,
+        requiredAbilities: ["push"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "forest-4",
+        name: "Сердце чащи",
+        order: 3,
+        kind: "main",
+        note: "Финал леса и Лесной страж",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push"],
+        bossType: "default",
+        bossName: "Лесной страж"
+      },
+      {
+        id: "forest-secret",
+        name: "Тайная поляна",
+        order: 4,
+        kind: "secret",
+        note: "Секретный уровень за реликвию",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push"],
+        bossType: null,
+        bossName: ""
+      }
+    ]
+  },
+  {
+    id: "caves",
+    name: "Хрустальные пещеры",
+    tagline: "Кристаллы, темнота и подземные озёра",
+    biome: "caves",
+    unlockBeams: 0,
+    ready: false,
+    ability: "swim",
+    levels: []
+  },
+  {
+    id: "snow",
+    name: "Снежные шпили",
+    tagline: "Вьюга, шпили и ледяные качели",
+    biome: "snow",
+    unlockBeams: 2,
+    ready: false,
+    ability: "hook",
+    levels: []
+  },
+  {
+    id: "sky",
+    name: "Небесные сады",
+    tagline: "Острова над облаками и тёплый рассвет",
+    biome: "sky",
+    unlockBeams: 3,
+    ready: false,
+    ability: "glide",
+    levels: []
+  },
+  {
+    id: "castle",
+    name: "Каменный замок",
+    tagline: "Последняя дверь и сердце Фонаря",
+    biome: "castle",
+    unlockBeams: 4,
+    ready: false,
+    ability: null,
+    levels: []
+  }
+];
+
+export function findWorld(worldId) {
+  return WORLDS.find(world => world.id === worldId) || null;
+}
+
+export function getWorldLevel(worldId, levelId) {
+  const world = findWorld(worldId);
+
+  if (!world) {
+    return null;
+  }
+
+  return world.levels.find(level => level.id === levelId) || null;
+}
+
+export function getMainLevels(worldId) {
+  const world = findWorld(worldId);
+
+  if (!world) {
+    return [];
+  }
+
+  return world.levels
+    .filter(level => level.kind === "main")
+    .sort((a, b) => a.order - b.order);
+}
