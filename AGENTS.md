@@ -17,7 +17,7 @@ src/game/             world, collision, player, enemies, boss, render, game, pro
 src/game/render/      biomes, background, tiles, water, lighting, hub, dialogue, shop
 src/editor/           логика редактора
 src/settings-page/    логика страницы настроек
-src/data/levels/      level1..8.js (1–8 не менять), index.js — реестр уровней,
+src/data/levels/      level1..8.js (генерируются scripts/build-classic.mjs, 120×24 лабиринты), index.js — реестр уровней,
                       авторы и строки «чем интересен»
 src/data/abilities.js, shop.js, worlds.js — способности, магазин, миры и их уровни
 src/data/worlds-pack.json — карты уровней Большого мира (лес, пещеры, снега, небеса, замок), собирается генератором
@@ -26,7 +26,7 @@ src/data/serious-pack.json — пак «Серьёзные» (пилот дли�
 src/game/serious-pack.js — установка пака «Серьёзные» в «Мои уровни»
 scripts/              сборка комплекта, паков «Испытания»/«Серьёзные» и миров (build-worlds)
 src/styles/           стили редактора и настроек
-public/sprites/       49 изображений
+public/sprites/       50 изображений
 Пак_уровней(20.11.26)/ 10 JSON из редактора — работы детей, источник для переноса
 _backup_original/     исходная версия проекта, не трогать
 _backup_levels_p1/    старые карты пяти уровней, не трогать
@@ -64,7 +64,7 @@ JSON уровня: `{ version, name, rows: string[], water?: string[], updatedAt
 ## Правила
 
 - Детские уровни в ветке `children-levels` неприкосновенны: доработка — исправление ошибок и совместимость, не переделка замысла.
-- Уровни 1–8 не менять и не перенумеровывать. Это вся основная линия.
+- Уровни 1–8 — большие лабиринты 120×24, генерируются `scripts/build-classic.mjs`; не редактировать вручную, не перенумеровывать. Это вся основная линия; после правки генератора — `npm run build:classic`.
 - Уровни кампании открываются по порядку: следующий — после прохождения предыдущего.
 - Настройки уровня складываются из `DEFAULT_SETTINGS`, `LEVEL_META[index].settings` и `platformer.levelSettings.v1`; не хардкодить прыжки и другие параметры в коде уровня.
 - Тип и имя босса хранятся отдельно в `platformer.bossProfiles.v1`; числовые параметры босса — в настройках уровня.
@@ -77,7 +77,7 @@ JSON уровня: `{ version, name, rows: string[], water?: string[], updatedAt
 - Пак «Серьёзные» собирается `scripts/build-serious-pack.mjs`; чекпоинт ставить на постамент (`F` над `G`), чтобы враги не били на респауне.
 - Большой мир (M1): профиль `platformer.profile.v1` меняется только в хабе и его уровнях; классика, паки, свои уровни и тест редактора не начисляют банк и не выдают способности/реликвии.
 - Способности: в Большом мире — из профиля, в классике выключены, в своих уровнях/паках/тесте — все доступны. Респаун возвращает блоки и решётки (`resetMechanicsOnRespawn`), подобранное в профиле остаётся.
-- Уровни Большого мира собираются `scripts/build-worlds.mjs` (`npm run build:worlds`), размеры 90–120 × 18–24, без поднятия лимита ширины 120. Лес — компактные 20-рядные карты, пещеры (M2), снега (M3), небеса (M4) и замок (M5) — 120×24 с верхними/нижними ярусами, лестницами/подъёмниками, водой/якорями/платформами; пещеры, снега и небеса не требуют «Толчка» (без `Y`), замок использует всё вместе (`Y`, `A`, воду, `V/H/M`).
+- Уровни Большого мира собираются `scripts/build-worlds.mjs` (`npm run build:worlds`), все 25 карт 120×24, без поднятия лимита ширины 120. Лес и пещеры переработаны в лабиринты 120×24; снега (M3), небеса (M4) и замок (M5) — с верхними/нижними ярусами, лестницами/подъёмниками, водой/якорями/платформами; пещеры, снега и небеса не требуют «Толчка» (без `Y`), замок использует всё вместе (`Y`, `A`, воду, `V/H/M`).
 - Крюк (M3): `A` — якорь (в `state.anchors`), `3` — кристалл «Крюк»; `SETTINGS.hookRange/hookPullSpeed/hookBoost`; `src/game/hook.js` (`findNearbyAnchor`, `stepHookPull`); `mechanics.handleInteract` по `E` при `state.abilities.hook` ставит `state.hookPull` к центру ближайшего якоря в 6 клетках, `player.updatePlayer` тянет игрока (~14 px/кадр, с проверкой `blockedAt`, при упоре сбрасывает), на прибытии даёт толчок вверх; якоря загружаются в `world.js`, сбрасываются в `loadHub`/`placePlayer`; `level-reach` считает `A` узлом крюка (до 6 клеток); в снегах `L` — основной мост через пропасти; снега открываются после 2 лучей (`unlockBeams: 2`, босс `snow-4` — тип `snow`, «Ледяной страж»). В `worlds-pack.json` 25 уровней (`{ rows, water }`).
 - Планер (M4): `4` — кристалл «Планер» (`glide`), `SETTINGS.glideMaxFall = 2.2`; `src/game/glide.js` (`shouldGlide`, `stepGlideVelocity`); в `player.updatePlayer` при `abilities.glide`, зажатом прыжке (`Space`/`ArrowUp`/`KeyW`), падении в воздухе не в воде и не на лестнице `vy` ограничивается `glideMaxFall`, `state.gliding` — для звука и позы, сбрасывается в `placePlayer`/`loadLevel`/`loadHub`; `level-reach` по умолчанию считает планер доступным (`options.glide !== false`), Big World передаёт контракт явно; небеса: 120×24, без `Y`/воды/`A`/`1–3`, 4–5 чекпоинтов, 8–14 врагов с `%`, `V` ≥3, `M` ≥1, `H` ≥1, `sky-1` без планера, `sky-2..secret` требуют планер, `sky-2` даёт `glide`, `sky-3` — реликвия, `sky-4` — босс `sky` «Небесный страж», `unlockBeams: 3`; биом-кит `sky` (рассвет, острова, арки, птицы, лепестки), музыка `sky` «Небо».
 - Замок и финал (M5): мир `castle` — `ready: true`, `unlockBeams: 4`, 5 уровней `castle-1..4`, `castle-secret`, `requiredAbilities: ["push","swim","hook","glide"]`; `castle-3` — реликвия, `castle-4` — `bossType: "king"`, «Каменный король»; `talkToKeeper` выбирает реплику по лучам (0 — intro, 1–3 — forestDone, 4 — castleOpen, 5 — finale, стадии 0–3); при 5 лучах вход в хаб один раз открывает финальный диалог Смотрителя и рисует сияние Фонаря. Босс `king`: HP 6, `maxPhase: 3`, `phase2At: 4`, `phase3At: 2`; `src/game/boss-phase.js` (`resolveBossPhase`, `getBossPhaseStats`) — чистые переходы и параметры фаз; параметры фазы 3 — `speedPhase3`, `jumpCooldown3`, `shootCooldown3`, `bulletCount3 = bossBulletCount2 + 1`, `bulletSpread3`, `bulletSpeed3`; старые типы боссов остаются двухфазными. Кит `castle`: `ambient 0.5`, слои `towers/banners/mist/clouds`, `particles: "sparks"`, декор `stone/torch/banner/window`, музыка `castle` «Замок»; спрайт `finalBoss` (`finalboss.svg`).

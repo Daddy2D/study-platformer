@@ -13,9 +13,9 @@ import { SETTINGS, TILE } from "../src/core/settings.js";
 import { WORLDS } from "../src/data/worlds.js";
 
 const OUT_FILE = path.join("src", "data", "worlds-pack.json");
-const GROUND = 17;
+const GROUND = 20;
 const WALK = GROUND - 1;
-const HEIGHT = 20;
+const HEIGHT = 24;
 
 // ---------- маленький DSL для карт ----------
 
@@ -47,14 +47,16 @@ function pit(grid, x0, x1) {
   rect(grid, x0, GROUND, x1, grid.length - 1, ".");
 }
 
-function coins(grid, x0, x1, y = WALK) {
-  for (let x = x0; x <= x1; x++) {
-    put(grid, x, y, "C");
+function coins(grid, x0, x1, y = WALK, step = 1) {
+  for (let x = x0; x <= x1; x += step) {
+    if (grid[y]?.[x] === ".") {
+      put(grid, x, y, "C");
+    }
   }
 }
 
-function platform(grid, x0, x1, y) {
-  rect(grid, x0, y, x1, y, "G");
+function ladder(grid, x, y0, y1) {
+  rect(grid, x, y0, x, y1, "H");
 }
 
 // Стена в колонке x с проходом-решёткой в клетке (x, WALK).
@@ -70,291 +72,299 @@ function toRows(grid) {
 // ---------- уровни ----------
 
 function buildForest1() {
-  const g = createMap(100);
+  const g = createMap(120);
 
-  ground(g, 0, 99);
+  ground(g, 0, 30);
+  pit(g, 31, 33);
+  ground(g, 34, 64);
+  pit(g, 65, 67);
+  ground(g, 68, 119);
+
   put(g, 2, WALK, "P");
-  put(g, 97, WALK, "X");
+  put(g, 116, WALK, "X");
+  put(g, 5, WALK, "F");
+  put(g, 24, WALK, "F");
+  put(g, 50, WALK, "F");
+  put(g, 80, WALK, "F");
 
-  // Вход: монеты, чекпоинт и первая золотая кнопка.
-  coins(g, 4, 6);
-  put(g, 10, WALK, "F");
-  coins(g, 13, 15);
-  put(g, 17, WALK, "U");
-  gateWall(g, 20, "J");
-  coins(g, 22, 23);
-  put(g, 24, WALK, "E");
+  // Верхняя тропа над стартом.
+  rect(g, 12, 13, 26, 13, "G");
+  ladder(g, 11, 12, 19);
+  ladder(g, 27, 12, 19);
 
-  // Ступеньки к синей кнопке.
-  platform(g, 27, 29, 15);
-  coins(g, 27, 29, 14);
-  platform(g, 31, 33, 13);
-  coins(g, 31, 33, 12);
-  put(g, 35, WALK, "Q");
-  coins(g, 36, 37);
-  gateWall(g, 39, "I");
-  put(g, 41, WALK, "F");
+  // Золотая решётка: нижний путь через кнопку, верхний — по мосту.
+  put(g, 37, WALK, "U");
+  gateWall(g, 44, "J", 14);
+  rect(g, 39, 12, 52, 12, "G");
+  ladder(g, 38, 11, 19);
+  ladder(g, 53, 11, 19);
 
-  // Яма с монетами и платформа со стрелком.
-  pit(g, 44, 46);
-  coins(g, 44, 46, 14);
-  platform(g, 49, 51, 15);
-  put(g, 50, 14, "T");
-  coins(g, 49, 49, 14);
-  coins(g, 51, 51, 14);
+  // Синяя решётка и свой верхний обход.
+  put(g, 57, WALK, "Q");
+  gateWall(g, 61, "I", 14);
+  rect(g, 55, 12, 63, 12, "G");
+  ladder(g, 54, 11, 19);
+  ladder(g, 64, 11, 19);
 
-  // Шипы и летун.
-  put(g, 55, WALK, "S");
-  coins(g, 54, 56, 14);
-  put(g, 60, 13, "^");
-  coins(g, 58, 62);
-  put(g, 65, WALK, "E");
-  put(g, 68, WALK, "E");
+  // Полка с монетами у финиша.
+  rect(g, 86, 13, 100, 13, "G");
+  ladder(g, 85, 12, 19);
+  ladder(g, 101, 12, 19);
 
-  // Двухклеточная стенка-ступенька.
-  rect(g, 70, 15, 71, 16, "G");
-  coins(g, 70, 71, 14);
-  put(g, 74, WALK, "F");
-  pit(g, 78, 80);
-  coins(g, 78, 80, 14);
-  put(g, 84, WALK, "E");
-  put(g, 86, WALK, "F");
-  coins(g, 88, 92);
+  put(g, 9, WALK, "E");
+  put(g, 15, 12, "E");
+  put(g, 28, WALK, "E");
+  put(g, 46, 11, "T");
+  put(g, 58, WALK, "E");
+  put(g, 74, WALK, "E");
+  put(g, 92, 12, "E");
+  put(g, 106, WALK, "E");
+
+  coins(g, 4, 28, WALK, 3);
+  coins(g, 36, 56, WALK, 2);
+  coins(g, 60, 64, WALK, 1);
+  coins(g, 70, 112, WALK, 4);
+  coins(g, 13, 25, 12, 2);
+  coins(g, 40, 51, 11, 2);
+  coins(g, 56, 62, 11, 2);
+  coins(g, 87, 99, 12, 2);
 
   return toRows(g);
 }
 
 function buildForest2() {
-  const g = createMap(100);
+  const g = createMap(120);
 
-  ground(g, 0, 99);
+  ground(g, 0, 24);
+  pit(g, 25, 27);
+  ground(g, 28, 58);
+  pit(g, 59, 61);
+  ground(g, 62, 88);
+  pit(g, 89, 91);
+  ground(g, 92, 119);
+
   put(g, 2, WALK, "P");
-  put(g, 97, WALK, "X");
+  put(g, 116, WALK, "X");
+  put(g, 5, WALK, "F");
+  put(g, 22, WALK, "F");
+  put(g, 40, WALK, "F");
+  put(g, 70, WALK, "F");
+  put(g, 100, WALK, "F");
 
-  coins(g, 4, 6);
-  put(g, 10, WALK, "F");
-  coins(g, 12, 14);
-  coins(g, 15, 17);
+  // Кристалл «Толчок» до всех блоков Y.
+  put(g, 12, WALK, "1");
 
-  // Кристалл способности «Толчок» на главном пути.
-  put(g, 18, WALK, "1");
-  put(g, 21, WALK, "F");
-  coins(g, 23, 25);
-  put(g, 27, WALK, "E");
+  rect(g, 14, 13, 23, 13, "G");
+  ladder(g, 13, 12, 19);
+  ladder(g, 23, 12, 19);
 
-  // Блок-ступенька к трёхклеточной стене.
-  put(g, 30, WALK, "Y");
-  rect(g, 32, 14, 32, 16, "G");
-  coins(g, 31, 33, 13);
-  put(g, 36, WALK, "F");
-  coins(g, 37, 39);
-
-  // Стрелок на земле.
-  put(g, 44, WALK, "T");
-  put(g, 46, WALK, "E");
-
-  // Блок и верхняя полка.
+  put(g, 34, WALK, "Y");
+  put(g, 35, WALK, "Y");
+  put(g, 36, WALK, "Y");
   put(g, 50, WALK, "Y");
-  platform(g, 53, 56, 14);
-  coins(g, 53, 56, 13);
-  put(g, 60, WALK, "F");
-  put(g, 58, 13, "^");
 
-  // Туннель с блоком и монетами на крыше.
-  rect(g, 64, 15, 68, 15, "G");
-  put(g, 63, WALK, "Y");
-  coins(g, 64, 68, 14);
+  put(g, 44, 17, "V");
+  rect(g, 38, 11, 50, 11, "G");
+  ladder(g, 37, 10, 19);
+  ladder(g, 51, 10, 19);
 
-  pit(g, 72, 74);
-  coins(g, 72, 74, 14);
-  put(g, 78, WALK, "E");
-  put(g, 80, WALK, "F");
-  put(g, 84, 13, "^");
-  pit(g, 86, 88);
-  coins(g, 86, 88, 14);
-  coins(g, 90, 94);
+  rect(g, 66, 13, 78, 13, "G");
+  ladder(g, 65, 12, 19);
+  ladder(g, 79, 12, 19);
+
+  put(g, 10, WALK, "E");
+  put(g, 18, 12, "E");
+  put(g, 30, WALK, "E");
+  put(g, 41, WALK, "E");
+  put(g, 46, 10, "T");
+  put(g, 64, WALK, "E");
+  put(g, 74, 12, "E");
+  put(g, 95, WALK, "E");
+  put(g, 108, WALK, "E");
+
+  coins(g, 4, 22, WALK, 2);
+  coins(g, 30, 56, WALK, 2);
+  coins(g, 64, 86, WALK, 2);
+  coins(g, 94, 112, WALK, 2);
+  coins(g, 15, 22, 12, 2);
+  coins(g, 39, 49, 10, 2);
+  coins(g, 67, 77, 12, 2);
 
   return toRows(g);
 }
 
 function buildForest3() {
-  const g = createMap(100);
+  const g = createMap(120);
 
-  ground(g, 0, 99);
+  ground(g, 0, 26);
+  pit(g, 27, 29);
+  ground(g, 30, 60);
+  pit(g, 61, 63);
+  ground(g, 64, 94);
+  pit(g, 95, 97);
+  ground(g, 98, 119);
+
   put(g, 2, WALK, "P");
-  put(g, 97, WALK, "X");
+  put(g, 116, WALK, "X");
+  put(g, 5, WALK, "F");
+  put(g, 22, WALK, "F");
+  put(g, 46, WALK, "F");
+  put(g, 80, WALK, "F");
+  put(g, 104, WALK, "F");
 
-  coins(g, 4, 6);
-  put(g, 8, WALK, "F");
-  coins(g, 10, 12);
+  // Золотая решётка с верхним мостом.
+  put(g, 36, WALK, "U");
+  gateWall(g, 40, "J", 14);
+  rect(g, 35, 12, 46, 12, "G");
+  ladder(g, 34, 11, 19);
+  ladder(g, 47, 11, 19);
 
-  // Верхний маршрут из платформ.
-  platform(g, 14, 16, 15);
-  coins(g, 14, 16, 14);
-  platform(g, 18, 21, 13);
-  coins(g, 18, 21, 12);
-  platform(g, 23, 25, 15);
-  coins(g, 23, 25, 14);
-  put(g, 20, WALK, "E");
+  // Синяя решётка со своим обходом.
+  put(g, 52, WALK, "Q");
+  gateWall(g, 56, "I", 14);
+  rect(g, 51, 11, 59, 11, "G");
+  ladder(g, 50, 10, 19);
+  ladder(g, 60, 10, 19);
 
-  // Синяя кнопка на земле, за решёткой — реликвия в тайнике под крышей.
-  put(g, 26, WALK, "Q");
-  rect(g, 30, 14, 36, 14, "G"); // крыша тайника
-  rect(g, 30, 15, 30, 15, "G");
-  put(g, 30, WALK, "I");
-  rect(g, 36, 15, 36, 16, "G");
-  put(g, 33, WALK, "*");
-  put(g, 32, WALK, "C");
-  put(g, 34, WALK, "C");
-  coins(g, 31, 35, 13); // монеты над крышей
+  // Реликвия на высокой боковой полке.
+  rect(g, 72, 10, 84, 10, "G");
+  ladder(g, 71, 9, 19);
+  ladder(g, 85, 9, 19);
+  put(g, 78, 9, "*");
 
-  // Ступенька на крышу и спуск.
-  platform(g, 27, 29, 15);
-  coins(g, 27, 29, 14);
-  put(g, 42, 13, "^");
-  put(g, 41, WALK, "E");
+  put(g, 12, WALK, "E");
+  put(g, 44, 11, "E");
+  put(g, 54, WALK, "E");
+  put(g, 68, WALK, "E");
+  put(g, 79, 12, "E");
+  put(g, 90, WALK, "E");
+  put(g, 106, WALK, "E");
 
-  // Золотая кнопка и решётка.
-  coins(g, 44, 45);
-  put(g, 46, WALK, "U");
-  gateWall(g, 49, "J");
-  put(g, 52, WALK, "F");
-
-  // Платформы со стрелком и яма.
-  platform(g, 55, 57, 15);
-  put(g, 56, 14, "T");
-  coins(g, 55, 55, 14);
-  coins(g, 57, 57, 14);
-  platform(g, 59, 61, 13);
-  coins(g, 59, 61, 12);
-  put(g, 66, 13, "^");
-  pit(g, 65, 67);
-  coins(g, 65, 67, 14);
-  put(g, 73, WALK, "S");
-  coins(g, 72, 74, 14);
-  put(g, 78, WALK, "E");
-  put(g, 81, WALK, "F");
-  coins(g, 82, 84);
-  pit(g, 88, 90);
-  coins(g, 88, 90, 14);
-  coins(g, 92, 95);
+  coins(g, 4, 24, WALK, 2);
+  coins(g, 32, 50, WALK, 2);
+  coins(g, 58, 60, WALK, 2);
+  coins(g, 66, 92, WALK, 3);
+  coins(g, 100, 114, WALK, 3);
+  coins(g, 36, 45, 11, 2);
+  coins(g, 52, 58, 10, 2);
+  coins(g, 73, 83, 9, 2);
+  coins(g, 73, 83, 12, 3);
 
   return toRows(g);
 }
 
 function buildForest4() {
-  const g = createMap(100);
+  const g = createMap(120);
 
-  ground(g, 0, 99);
+  ground(g, 0, 20);
+  pit(g, 21, 23);
+  ground(g, 24, 54);
+  pit(g, 55, 57);
+  ground(g, 58, 119);
+
   put(g, 2, WALK, "P");
-  put(g, 97, WALK, "X");
+  put(g, 116, WALK, "X");
+  put(g, 5, WALK, "F");
+  put(g, 26, WALK, "F");
+  put(g, 46, WALK, "F");
+  put(g, 62, WALK, "F");
+  put(g, 88, WALK, "F");
 
-  coins(g, 4, 6);
-  put(g, 8, WALK, "F");
+  rect(g, 10, 13, 18, 13, "G");
+  ladder(g, 9, 12, 19);
+  ladder(g, 19, 12, 19);
 
-  // Ступеньки.
-  coins(g, 11, 13);
-  platform(g, 14, 16, 15);
-  coins(g, 14, 16, 14);
-  platform(g, 18, 20, 13);
-  coins(g, 18, 20, 12);
-  put(g, 23, WALK, "E");
-  put(g, 25, WALK, "F");
+  put(g, 32, WALK, "U");
+  gateWall(g, 36, "J", 14);
+  rect(g, 29, 12, 43, 12, "G");
+  ladder(g, 28, 11, 19);
+  ladder(g, 44, 11, 19);
 
-  // Блок и стена.
-  put(g, 30, WALK, "Y");
-  rect(g, 32, 14, 32, 16, "G");
-  coins(g, 31, 33, 13);
-  put(g, 37, WALK, "E");
+  rect(g, 64, 13, 76, 13, "G");
+  ladder(g, 63, 12, 19);
+  ladder(g, 77, 12, 19);
 
-  // Золотая пара.
-  put(g, 40, WALK, "U");
-  coins(g, 41, 42);
-  gateWall(g, 43, "J");
-  put(g, 45, 13, "^");
+  put(g, 70, WALK, "Y");
+  put(g, 71, WALK, "Y");
+  put(g, 72, WALK, "Y");
+  put(g, 80, WALK, "Y");
 
-  // Синяя пара.
-  put(g, 47, WALK, "Q");
-  coins(g, 48, 49);
-  gateWall(g, 50, "I");
-  put(g, 53, WALK, "F");
+  put(g, 102, WALK, "Z");
 
-  // Платформы и яма перед ареной.
-  pit(g, 58, 60);
-  coins(g, 58, 60, 14);
-  put(g, 55, WALK, "E");
-  platform(g, 63, 65, 15);
-  coins(g, 63, 65, 14);
-  put(g, 68, WALK, "E");
-  put(g, 61, 13, "^");
+  put(g, 10, WALK, "E");
+  put(g, 15, 12, "E");
+  put(g, 30, WALK, "E");
+  put(g, 40, 11, "T");
+  put(g, 50, WALK, "E");
+  put(g, 66, WALK, "E");
+  put(g, 78, WALK, "E");
+  put(g, 92, WALK, "E");
 
-  // Арена Лесного стража.
-  put(g, 73, WALK, "F");
-  coins(g, 76, 78, 14);
-  put(g, 82, WALK, "Z");
-  coins(g, 88, 90);
+  coins(g, 4, 18, WALK, 2);
+  coins(g, 28, 52, WALK, 2);
+  coins(g, 60, 86, WALK, 2);
+  coins(g, 90, 114, WALK, 2);
+  coins(g, 11, 17, 12, 2);
+  coins(g, 30, 42, 11, 2);
+  coins(g, 65, 75, 12, 2);
 
   return toRows(g);
 }
 
 function buildForestSecret() {
-  const g = createMap(90);
+  const g = createMap(120);
 
-  ground(g, 0, 89);
+  ground(g, 0, 18);
+  pit(g, 19, 21);
+  ground(g, 22, 50);
+  pit(g, 51, 53);
+  ground(g, 54, 88);
+  pit(g, 89, 91);
+  ground(g, 92, 119);
+
   put(g, 2, WALK, "P");
-  put(g, 87, WALK, "X");
+  put(g, 116, WALK, "X");
+  put(g, 5, WALK, "F");
+  put(g, 24, WALK, "F");
+  put(g, 56, WALK, "F");
+  put(g, 94, WALK, "F");
 
-  coins(g, 4, 6);
-  put(g, 8, WALK, "F");
+  rect(g, 10, 13, 16, 13, "G");
+  ladder(g, 9, 12, 19);
+  ladder(g, 17, 12, 19);
 
-  // Ступеньки.
-  platform(g, 12, 14, 15);
-  coins(g, 12, 14, 14);
-  platform(g, 16, 18, 13);
-  coins(g, 16, 18, 12);
-  put(g, 21, WALK, "E");
-  put(g, 23, WALK, "F");
+  put(g, 30, WALK, "U");
+  gateWall(g, 34, "J", 14);
+  rect(g, 27, 12, 41, 12, "G");
+  ladder(g, 26, 11, 19);
+  ladder(g, 42, 11, 19);
 
-  // Туннель с блоком и крышей-полкой.
-  rect(g, 26, 15, 31, 15, "G");
-  put(g, 24, WALK, "Y");
-  coins(g, 26, 31, 14);
-  put(g, 34, 13, "^");
-  put(g, 36, WALK, "E");
+  put(g, 44, WALK, "Y");
+  put(g, 45, WALK, "Y");
+  put(g, 46, WALK, "Y");
 
-  // Синяя пара.
-  put(g, 38, WALK, "Q");
-  coins(g, 39, 40);
-  gateWall(g, 41, "I");
-  put(g, 44, WALK, "F");
+  put(g, 64, WALK, "Q");
+  gateWall(g, 68, "I", 14);
+  rect(g, 61, 11, 75, 11, "G");
+  ladder(g, 60, 10, 19);
+  ladder(g, 76, 10, 19);
 
-  // Яма.
-  pit(g, 46, 48);
-  coins(g, 46, 48, 14);
-  put(g, 53, 13, "^");
+  put(g, 10, WALK, "E");
+  put(g, 14, 12, "E");
+  put(g, 28, WALK, "E");
+  put(g, 36, 11, "T");
+  put(g, 40, WALK, "E");
+  put(g, 58, WALK, "E");
+  put(g, 72, 10, "E");
+  put(g, 100, WALK, "E");
 
-  // Золотая пара.
-  put(g, 51, WALK, "U");
-  coins(g, 52, 53);
-  gateWall(g, 55, "J");
-
-  // Платформа и вторая яма.
-  platform(g, 58, 60, 15);
-  coins(g, 58, 60, 14);
-  put(g, 62, 13, "^");
-  pit(g, 63, 65);
-  coins(g, 63, 65, 14);
-  put(g, 68, WALK, "F");
-
-  // Стена с блоком.
-  put(g, 72, WALK, "Y");
-  rect(g, 74, 14, 74, 16, "G");
-  coins(g, 73, 75, 13);
-  put(g, 79, WALK, "E");
-  put(g, 81, 13, "^");
-  coins(g, 80, 82);
-  put(g, 84, WALK, "F");
-  coins(g, 85, 86);
+  coins(g, 4, 16, WALK, 2);
+  coins(g, 24, 48, WALK, 2);
+  coins(g, 56, 86, WALK, 2);
+  coins(g, 94, 112, WALK, 2);
+  coins(g, 11, 15, 12, 2);
+  coins(g, 28, 40, 11, 2);
+  coins(g, 62, 74, 10, 2);
 
   return toRows(g);
 }
@@ -418,78 +428,63 @@ function caveCoins(grid, x0, x1, y, step = 1) {
 function buildCaves1() {
   const g = caveMap();
   const w = createWaterMap();
+  const walk = CAVE_WALK;
+
   caveGround(g, 0, 119);
-  caveWater(g, w, 14, 16);
-  caveWater(g, w, 44, 46);
-  caveWater(g, w, 74, 76);
-  caveWater(g, w, 104, 106);
+  caveWater(g, w, 19, 21, CAVE_GROUND, 22);
+  caveWater(g, w, 41, 43, CAVE_GROUND, 22);
+  caveWater(g, w, 71, 73, CAVE_GROUND, 22);
+  caveWater(g, w, 91, 93, CAVE_GROUND, 22);
 
-  // Центральный колодец на четыре яруса.
-  rect(g, 22, 16, 34, 16, "G");
-  caveLadder(g, 35, 15, 19);
-  rect(g, 28, 12, 31, 12, "G");
-  rect(g, 33, 12, 50, 12, "G");
-  caveLadder(g, 32, 11, 15);
-  rect(g, 44, 8, 47, 8, "G");
-  rect(g, 49, 8, 58, 8, "G");
-  caveLadder(g, 48, 7, 11);
-  rect(g, 57, 4, 62, 4, "G");
-  caveLadder(g, 56, 3, 7);
+  rect(g, 8, 13, 17, 13, "G");
+  caveLadder(g, 7, 12, 19);
+  caveLadder(g, 18, 12, 19);
 
-  // Правый уступ и верхняя галерея.
-  rect(g, 80, 18, 86, 18, "G");
-  rect(g, 84, 16, 100, 16, "G");
-  caveLadder(g, 87, 9, 15);
-  rect(g, 88, 10, 102, 10, "G");
+  rect(g, 26, 17, 30, 17, "G");
+  caveLadder(g, 25, 16, 19);
+  caveLadder(g, 31, 16, 19);
 
-  // Левый уступ.
-  rect(g, 4, 18, 10, 18, "G");
-  rect(g, 2, 14, 9, 14, "G");
-  caveLadder(g, 10, 13, 17);
+  rect(g, 48, 8, 60, 8, "G");
+  caveLadder(g, 47, 7, 19);
+  caveLadder(g, 61, 7, 19);
 
-  // Золотая пара на пути.
-  put(g, 66, CAVE_WALK, "U");
-  rect(g, 72, 14, 72, 19, "J");
+  rect(g, 66, 11, 70, 11, "G");
+  caveLadder(g, 65, 10, 19);
 
-  // Подъёмник.
-  put(g, 110, 16, "V");
+  put(g, 56, 17, "V");
 
-  // Старт, финиш, чекпоинты.
-  put(g, 3, CAVE_WALK, "P");
-  put(g, 117, CAVE_WALK, "X");
-  put(g, 30, CAVE_WALK, "F");
-  put(g, 58, CAVE_WALK, "F");
-  put(g, 88, CAVE_WALK, "F");
-  put(g, 113, CAVE_WALK, "F");
+  put(g, 2, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 5, walk, "F");
+  put(g, 30, walk, "F");
+  put(g, 50, walk, "F");
+  put(g, 82, walk, "F");
+  put(g, 102, walk, "F");
 
-  // Враги.
-  put(g, 8, CAVE_WALK, "E");
-  put(g, 26, CAVE_WALK, "E");
-  put(g, 40, CAVE_WALK, "E");
-  put(g, 54, CAVE_WALK, "E");
-  put(g, 84, CAVE_WALK, "E");
-  put(g, 96, CAVE_WALK, "E");
-  put(g, 50, 11, "T");
-  put(g, 69, CAVE_WALK, "%");
-  put(g, 92, 15, "%");
-  put(g, 52, 7, "%");
-  put(g, 60, 3, "E");
-  put(g, 36, 6, "^");
+  put(g, 10, walk, "E");
+  put(g, 15, 12, "E");
+  put(g, 28, 16, "E");
+  put(g, 37, walk, "E");
+  put(g, 50, 7, "T");
+  put(g, 55, walk, "%");
+  put(g, 62, walk, "E");
+  put(g, 80, walk, "E");
+  put(g, 100, walk, "E");
+  put(g, 110, walk, "E");
 
-  // Монеты: земля, вода и все ярусы.
-  caveCoins(g, 5, 12, CAVE_WALK, 2);
-  caveCoins(g, 18, 28, CAVE_WALK, 2);
-  caveCoins(g, 48, 55, CAVE_WALK, 2);
-  caveCoins(g, 78, 84, CAVE_WALK, 2);
-  caveCoins(g, 90, 102, CAVE_WALK, 2);
-  caveCoins(g, 14, 16, 18, 1);
-  caveCoins(g, 24, 34, 15, 2);
-  caveCoins(g, 30, 50, 11, 2);
-  caveCoins(g, 46, 58, 7, 2);
-  caveCoins(g, 58, 62, 3, 2);
-  caveCoins(g, 86, 100, 15, 2);
-  caveCoins(g, 90, 102, 9, 2);
-  caveCoins(g, 14, 16, 21, 1);
+  caveCoins(g, 4, 15, walk, 2);
+  caveCoins(g, 34, 40, walk, 2);
+  caveCoins(g, 46, 60, walk, 2);
+  caveCoins(g, 76, 88, walk, 2);
+  caveCoins(g, 98, 112, walk, 2);
+  caveCoins(g, 9, 16, 12, 2);
+  caveCoins(g, 26, 30, 16, 2);
+  caveCoins(g, 49, 59, 7, 2);
+  caveCoins(g, 66, 70, 10, 2);
+  caveCoins(g, 19, 21, 20, 2);
+  caveCoins(g, 41, 43, 20, 2);
+  caveCoins(g, 71, 73, 20, 2);
+  caveCoins(g, 91, 93, 20, 2);
 
   return { rows: toRows(g), water: toRows(w) };
 }
@@ -497,63 +492,67 @@ function buildCaves1() {
 function buildCaves2() {
   const g = caveMap();
   const w = createWaterMap();
+  const walk = CAVE_WALK;
+
   caveGround(g, 0, 119);
-  caveWater(g, w, 10, 12);
-  caveWater(g, w, 28, 52);
-  rect(g, 34, 17, 47, 19, "G");
-  caveWater(g, w, 60, 92);
-  rect(g, 68, 16, 84, 19, "G");
+  caveWater(g, w, 27, 31, CAVE_GROUND, 22);
+  caveWater(g, w, 63, 67, CAVE_GROUND, 22);
+  caveWater(g, w, 99, 103, CAVE_GROUND, 22);
 
-  // Старт и кристалл плавания на основном пути.
-  put(g, 3, CAVE_WALK, "P");
-  put(g, 18, CAVE_WALK, "2");
-  put(g, 22, CAVE_WALK, "F");
-  put(g, 56, CAVE_WALK, "F");
-  put(g, 94, CAVE_WALK, "F");
+  put(g, 8, walk, "2");
 
-  // Правая башня с верхним финишем.
-  rect(g, 96, 16, 110, 16, "G");
-  caveLadder(g, 95, 15, 19);
-  rect(g, 104, 12, 114, 12, "G");
-  caveLadder(g, 103, 11, 15);
-  rect(g, 94, 8, 106, 8, "G");
-  caveLadder(g, 107, 7, 11);
-  rect(g, 106, 4, 118, 4, "G");
-  caveLadder(g, 105, 3, 7);
-  put(g, 112, 11, "X");
-  put(g, 108, 11, "F");
+  rect(g, 12, 13, 24, 13, "G");
+  caveLadder(g, 11, 12, 19);
+  caveLadder(g, 25, 12, 19);
 
-  put(g, 58, 16, "V");
+  rect(g, 34, 17, 38, 17, "G");
+  caveLadder(g, 33, 16, 19);
+  caveLadder(g, 39, 16, 19);
 
-  // Враги.
-  put(g, 8, CAVE_WALK, "E");
-  put(g, 24, CAVE_WALK, "E");
-  put(g, 54, CAVE_WALK, "E");
-  put(g, 96, CAVE_WALK, "E");
-  put(g, 116, CAVE_WALK, "E");
-  put(g, 100, 15, "T");
-  put(g, 20, CAVE_WALK, "%");
-  put(g, 57, CAVE_WALK, "%");
-  put(g, 106, 15, "%");
-  put(g, 110, 11, "%");
-  put(g, 40, 16, "^");
-  put(g, 76, 15, "^");
+  rect(g, 44, 8, 58, 8, "G");
+  caveLadder(g, 43, 7, 19);
+  caveLadder(g, 59, 7, 19);
+  put(g, 50, 17, "V");
 
-  // Монеты: земля, затопленные ходы и башня.
-  caveCoins(g, 14, 21, CAVE_WALK, 2);
-  caveCoins(g, 24, 27, CAVE_WALK, 2);
-  caveCoins(g, 53, 58, CAVE_WALK, 2);
-  caveCoins(g, 94, 104, CAVE_WALK, 2);
-  caveCoins(g, 28, 33, 18, 1);
-  caveCoins(g, 48, 52, 18, 1);
-  caveCoins(g, 61, 67, 18, 2);
-  caveCoins(g, 85, 91, 18, 2);
-  caveCoins(g, 68, 84, 15, 3);
-  caveCoins(g, 96, 110, 15, 2);
-  caveCoins(g, 104, 114, 11, 2);
-  caveCoins(g, 94, 106, 7, 2);
-  caveCoins(g, 106, 118, 3, 2);
-  caveCoins(g, 36, 45, 21, 2);
+  rect(g, 74, 13, 86, 13, "G");
+  caveLadder(g, 73, 12, 19);
+  caveLadder(g, 87, 12, 19);
+
+  rect(g, 90, 11, 94, 11, "G");
+  caveLadder(g, 89, 10, 19);
+  caveLadder(g, 95, 10, 19);
+
+  put(g, 2, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 5, walk, "F");
+  put(g, 36, walk, "F");
+  put(g, 54, walk, "F");
+  put(g, 78, walk, "F");
+  put(g, 108, walk, "F");
+
+  put(g, 10, walk, "E");
+  put(g, 18, 12, "E");
+  put(g, 36, 16, "E");
+  put(g, 40, walk, "%");
+  put(g, 48, 7, "T");
+  put(g, 58, walk, "E");
+  put(g, 80, 12, "E");
+  put(g, 92, 10, "E");
+  put(g, 110, walk, "E");
+  put(g, 114, walk, "E");
+
+  caveCoins(g, 4, 20, walk, 2);
+  caveCoins(g, 34, 56, walk, 2);
+  caveCoins(g, 70, 94, walk, 2);
+  caveCoins(g, 106, 114, walk, 2);
+  caveCoins(g, 13, 23, 12, 2);
+  caveCoins(g, 34, 38, 16, 2);
+  caveCoins(g, 45, 57, 7, 2);
+  caveCoins(g, 75, 85, 12, 2);
+  caveCoins(g, 90, 94, 10, 2);
+  caveCoins(g, 27, 31, 20, 2);
+  caveCoins(g, 63, 67, 21, 2);
+  caveCoins(g, 99, 103, 20, 2);
 
   return { rows: toRows(g), water: toRows(w) };
 }
@@ -561,55 +560,74 @@ function buildCaves2() {
 function buildCaves3() {
   const g = caveMap();
   const w = createWaterMap();
+  const walk = CAVE_WALK;
+
   caveGround(g, 0, 119);
-  caveWater(g, w, 8, 44);
+  caveWater(g, w, 19, 23, CAVE_GROUND, 22);
+  caveWater(g, w, 49, 53, CAVE_GROUND, 22);
+  caveWater(g, w, 79, 83, CAVE_GROUND, 22);
 
-  // Старт на левом берегу, реликвия — на дне озера под водой.
-  put(g, 2, CAVE_WALK, "P");
-  put(g, 4, CAVE_WALK, "F");
-  put(g, 21, 22, "*");
+  // Реликвия на подводном постаменте.
+  put(g, 51, 22, "G");
+  put(g, 51, 21, "*");
 
-  // Золотая пара перед башней.
-  put(g, 48, CAVE_WALK, "U");
-  rect(g, 54, 14, 54, 19, "J");
-  put(g, 58, CAVE_WALK, "F");
+  rect(g, 8, 17, 14, 17, "G");
+  caveLadder(g, 7, 16, 19);
+  caveLadder(g, 15, 16, 19);
 
-  // Центральный колодец на четыре яруса.
-  rect(g, 62, 16, 74, 16, "G");
-  caveLadder(g, 75, 15, 19);
-  rect(g, 66, 12, 80, 12, "G");
-  caveLadder(g, 65, 11, 15);
-  rect(g, 71, 8, 86, 8, "G");
-  caveLadder(g, 70, 7, 11);
-  rect(g, 78, 4, 116, 4, "G");
-  caveLadder(g, 77, 3, 7);
-  put(g, 70, 15, "F");
-  put(g, 84, 3, "F");
-  put(g, 114, 3, "X");
+  rect(g, 28, 13, 42, 13, "G");
+  caveLadder(g, 27, 12, 19);
+  caveLadder(g, 43, 12, 19);
+  rect(g, 30, 8, 42, 8, "G");
+  caveLadder(g, 29, 7, 12);
 
-  put(g, 102, 16, "V");
+  rect(g, 56, 17, 60, 17, "G");
+  caveLadder(g, 55, 16, 19);
+  caveLadder(g, 61, 16, 19);
 
-  // Враги.
-  put(g, 46, CAVE_WALK, "E");
-  put(g, 88, CAVE_WALK, "E");
-  put(g, 100, CAVE_WALK, "E");
-  put(g, 110, CAVE_WALK, "E");
-  put(g, 78, 11, "T");
-  put(g, 68, 15, "%");
-  put(g, 74, 11, "%");
-  put(g, 90, 3, "%");
-  put(g, 24, 10, "^");
-  put(g, 36, 14, "^");
+  rect(g, 64, 11, 76, 11, "G");
+  caveLadder(g, 63, 10, 19);
+  caveLadder(g, 77, 10, 19);
+  put(g, 70, 17, "V");
 
-  // Монеты: подводная тропа, берега и ярусы башни.
-  caveCoins(g, 10, 24, 21, 2);
-  caveCoins(g, 26, 42, 21, 3);
-  caveCoins(g, 56, 66, CAVE_WALK, 2);
-  caveCoins(g, 80, 96, CAVE_WALK, 2);
-  caveCoins(g, 64, 74, 15, 2);
-  caveCoins(g, 67, 80, 11, 2);
-  caveCoins(g, 72, 86, 7, 2);
-  caveCoins(g, 80, 116, 3, 3);
+  rect(g, 88, 8, 104, 8, "G");
+  caveLadder(g, 87, 7, 19);
+  caveLadder(g, 105, 7, 19);
+  put(g, 96, 17, "V");
+
+  put(g, 2, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 5, walk, "F");
+  put(g, 32, walk, "F");
+  put(g, 58, walk, "F");
+  put(g, 86, walk, "F");
+  put(g, 106, walk, "F");
+
+  put(g, 10, walk, "E");
+  put(g, 11, 16, "E");
+  put(g, 34, 12, "E");
+  put(g, 38, 7, "T");
+  put(g, 44, walk, "%");
+  put(g, 58, 16, "E");
+  put(g, 70, 10, "E");
+  put(g, 86, walk, "T");
+  put(g, 92, 7, "%");
+  put(g, 98, 7, "E");
+  put(g, 110, walk, "E");
+
+  caveCoins(g, 4, 16, walk, 3);
+  caveCoins(g, 26, 46, walk, 3);
+  caveCoins(g, 56, 76, walk, 3);
+  caveCoins(g, 86, 112, walk, 3);
+  caveCoins(g, 9, 13, 16, 3);
+  caveCoins(g, 29, 41, 12, 3);
+  caveCoins(g, 31, 41, 7, 3);
+  caveCoins(g, 57, 59, 16, 2);
+  caveCoins(g, 65, 75, 10, 3);
+  caveCoins(g, 89, 103, 7, 3);
+  caveCoins(g, 19, 23, 20, 2);
+  caveCoins(g, 49, 53, 20, 2);
+  caveCoins(g, 79, 83, 20, 2);
 
   return { rows: toRows(g), water: toRows(w) };
 }
@@ -617,60 +635,66 @@ function buildCaves3() {
 function buildCaves4() {
   const g = caveMap();
   const w = createWaterMap();
+  const walk = CAVE_WALK;
+
   caveGround(g, 0, 119);
-  caveWater(g, w, 15, 34);
-  rect(g, 21, 17, 30, 19, "G");
+  caveWater(g, w, 23, 27, CAVE_GROUND, 22);
+  caveWater(g, w, 53, 57, CAVE_GROUND, 22);
 
-  put(g, 3, CAVE_WALK, "P");
-  put(g, 6, CAVE_WALK, "F");
-  put(g, 38, CAVE_WALK, "F");
+  rect(g, 10, 14, 20, 14, "G");
+  caveLadder(g, 9, 13, 19);
+  caveLadder(g, 21, 13, 19);
 
-  // Средний ярус.
-  rect(g, 42, 16, 56, 16, "G");
-  caveLadder(g, 57, 15, 19);
-  rect(g, 52, 12, 68, 12, "G");
-  caveLadder(g, 51, 11, 15);
-  put(g, 50, 15, "F");
+  rect(g, 32, 17, 36, 17, "G");
+  caveLadder(g, 31, 16, 19);
+  caveLadder(g, 37, 16, 19);
 
-  // Верхний уступ слева от арены (не нависает над патрулём босса).
-  rect(g, 80, 16, 88, 16, "G");
-  caveLadder(g, 79, 15, 19);
+  rect(g, 40, 8, 50, 8, "G");
+  caveLadder(g, 39, 7, 19);
+  caveLadder(g, 51, 7, 19);
+  put(g, 44, 17, "V");
 
-  // Верхняя галерея под сводом пещеры.
-  rect(g, 88, 8, 102, 8, "G");
-  caveLadder(g, 87, 7, 15);
+  rect(g, 64, 14, 76, 14, "G");
+  caveLadder(g, 63, 13, 19);
+  caveLadder(g, 77, 13, 19);
 
-  // Финиш и босс на полу арены.
-  put(g, 76, CAVE_WALK, "F");
-  put(g, 96, CAVE_WALK, "Z");
-  put(g, 110, CAVE_WALK, "X");
+  rect(g, 78, 11, 82, 11, "G");
+  caveLadder(g, 77, 10, 19);
+  caveLadder(g, 83, 10, 19);
+  put(g, 72, 17, "V");
 
-  put(g, 70, 16, "V");
+  put(g, 2, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 5, walk, "F");
+  put(g, 36, walk, "F");
+  put(g, 50, walk, "F");
+  put(g, 66, walk, "F");
+  put(g, 88, walk, "F");
 
-  // Враги.
-  put(g, 8, CAVE_WALK, "E");
-  put(g, 40, CAVE_WALK, "E");
-  put(g, 74, CAVE_WALK, "E");
-  put(g, 104, CAVE_WALK, "E");
-  put(g, 60, 11, "T");
-  put(g, 12, CAVE_WALK, "%");
-  put(g, 46, 15, "%");
-  put(g, 86, 15, "%");
-  put(g, 28, 15, "^");
-  put(g, 70, 8, "^");
+  put(g, 10, walk, "E");
+  put(g, 15, 13, "E");
+  put(g, 34, 16, "E");
+  put(g, 42, 7, "T");
+  put(g, 46, walk, "%");
+  put(g, 60, walk, "E");
+  put(g, 72, 13, "E");
+  put(g, 80, 10, "E");
+  put(g, 90, walk, "T");
+  put(g, 108, walk, "E");
 
-  // Монеты: вводная тропа, затопленная галерея, ярусы и арена.
-  caveCoins(g, 5, 13, CAVE_WALK, 2);
-  caveCoins(g, 36, 49, CAVE_WALK, 2);
-  caveCoins(g, 60, 78, CAVE_WALK, 2);
-  caveCoins(g, 100, 108, CAVE_WALK, 2);
-  caveCoins(g, 15, 34, 18, 2);
-  caveCoins(g, 22, 29, 16, 2);
-  caveCoins(g, 44, 56, 15, 2);
-  caveCoins(g, 53, 68, 11, 2);
-  caveCoins(g, 81, 88, 15, 2);
-  caveCoins(g, 89, 101, 7, 2);
-  caveCoins(g, 22, 29, 21, 2);
+  put(g, 102, walk, "Z");
+
+  caveCoins(g, 4, 18, walk, 2);
+  caveCoins(g, 30, 48, walk, 2);
+  caveCoins(g, 60, 82, walk, 2);
+  caveCoins(g, 86, 112, walk, 2);
+  caveCoins(g, 11, 19, 13, 2);
+  caveCoins(g, 32, 36, 16, 2);
+  caveCoins(g, 41, 49, 7, 2);
+  caveCoins(g, 65, 75, 13, 2);
+  caveCoins(g, 78, 82, 10, 2);
+  caveCoins(g, 23, 27, 20, 2);
+  caveCoins(g, 53, 57, 20, 2);
 
   return { rows: toRows(g), water: toRows(w) };
 }
@@ -678,61 +702,70 @@ function buildCaves4() {
 function buildCavesSecret() {
   const g = caveMap();
   const w = createWaterMap();
+  const walk = CAVE_WALK;
+
   caveGround(g, 0, 119);
-  caveWater(g, w, 6, 18);
-  caveWater(g, w, 40, 58);
-  rect(g, 44, 17, 54, 19, "G");
+  caveWater(g, w, 17, 21, CAVE_GROUND, 22);
+  caveWater(g, w, 41, 45, CAVE_GROUND, 22);
+  caveWater(g, w, 65, 69, CAVE_GROUND, 22);
 
-  put(g, 3, CAVE_WALK, "P");
-  put(g, 22, CAVE_WALK, "F");
-  put(g, 36, CAVE_WALK, "F");
-  put(g, 62, CAVE_WALK, "F");
+  rect(g, 8, 13, 14, 13, "G");
+  caveLadder(g, 7, 12, 19);
+  caveLadder(g, 15, 12, 19);
 
-  // Золотая пара на суше, синяя — сразу после подводного хода.
-  put(g, 26, CAVE_WALK, "U");
-  rect(g, 32, 14, 32, 19, "J");
-  put(g, 38, CAVE_WALK, "Q");
-  rect(g, 39, 14, 39, 19, "I");
+  rect(g, 26, 17, 30, 17, "G");
+  caveLadder(g, 25, 16, 19);
+  caveLadder(g, 31, 16, 19);
 
-  // Правая башня.
-  rect(g, 64, 16, 76, 16, "G");
-  caveLadder(g, 63, 15, 19);
-  rect(g, 68, 12, 82, 12, "G");
-  caveLadder(g, 67, 11, 15);
-  rect(g, 76, 8, 90, 8, "G");
-  caveLadder(g, 75, 7, 11);
-  rect(g, 86, 4, 114, 4, "G");
-  caveLadder(g, 85, 3, 7);
-  put(g, 72, 11, "F");
-  put(g, 112, 3, "X");
+  rect(g, 28, 8, 38, 8, "G");
+  caveLadder(g, 27, 7, 19);
+  caveLadder(g, 39, 7, 19);
+  put(g, 31, 17, "V");
 
-  put(g, 104, 16, "V");
+  rect(g, 48, 13, 62, 13, "G");
+  caveLadder(g, 47, 12, 19);
+  caveLadder(g, 63, 12, 19);
+  put(g, 52, 17, "V");
 
-  // Враги.
-  put(g, 24, CAVE_WALK, "E");
-  put(g, 70, 11, "E");
-  put(g, 100, 3, "E");
-  put(g, 78, 11, "T");
-  put(g, 28, CAVE_WALK, "%");
-  put(g, 60, CAVE_WALK, "%");
-  put(g, 66, 15, "%");
-  put(g, 94, 3, "%");
-  put(g, 30, 10, "^");
-  put(g, 56, 15, "^");
+  rect(g, 72, 11, 76, 11, "G");
+  caveLadder(g, 71, 10, 19);
+  caveLadder(g, 77, 10, 19);
 
-  // Монеты.
-  caveCoins(g, 5, 18, CAVE_WALK, 2);
-  caveCoins(g, 20, 31, CAVE_WALK, 2);
-  caveCoins(g, 34, 39, CAVE_WALK, 2);
-  caveCoins(g, 41, 57, 18, 4);
-  caveCoins(g, 42, 56, 16, 3);
-  caveCoins(g, 60, 76, CAVE_WALK, 2);
-  caveCoins(g, 80, 100, CAVE_WALK, 3);
-  caveCoins(g, 65, 76, 15, 2);
-  caveCoins(g, 69, 82, 11, 2);
-  caveCoins(g, 77, 90, 7, 2);
-  caveCoins(g, 88, 114, 3, 3);
-  caveCoins(g, 42, 57, 21, 2);
+  put(g, 2, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 5, walk, "F");
+  put(g, 24, walk, "F");
+  put(g, 48, walk, "F");
+  put(g, 72, walk, "F");
+  put(g, 90, walk, "F");
+
+  put(g, 10, walk, "E");
+  put(g, 11, 12, "E");
+  put(g, 28, 16, "E");
+  put(g, 34, 7, "T");
+  put(g, 30, walk, "%");
+  put(g, 55, walk, "%");
+  put(g, 58, walk, "E");
+  put(g, 60, 12, "T");
+  put(g, 46, 10, "^");
+  put(g, 74, 10, "E");
+  put(g, 88, walk, "%");
+  put(g, 96, 12, "^");
+  put(g, 104, walk, "%");
+  put(g, 110, walk, "E");
+
+  caveCoins(g, 4, 14, walk, 2);
+  caveCoins(g, 24, 38, walk, 2);
+  caveCoins(g, 48, 62, walk, 2);
+  caveCoins(g, 72, 112, walk, 2);
+  caveCoins(g, 9, 13, 12, 2);
+  caveCoins(g, 27, 29, 16, 2);
+  caveCoins(g, 29, 37, 7, 2);
+  caveCoins(g, 49, 61, 12, 2);
+  caveCoins(g, 73, 75, 10, 2);
+  caveCoins(g, 17, 21, 20, 2);
+  caveCoins(g, 41, 45, 20, 2);
+  caveCoins(g, 65, 69, 20, 2);
 
   return { rows: toRows(g), water: toRows(w) };
 }
@@ -1771,6 +1804,7 @@ function validateLevel(levelMeta, rows, water) {
   const problems = [];
   const width = rows[0]?.length ?? 0;
   const height = rows.length;
+  const isForest = levelMeta.id.startsWith("forest-");
   const isCaves = levelMeta.id.startsWith("caves-");
   const isSnow = levelMeta.id.startsWith("snow-");
   const isSky = levelMeta.id.startsWith("sky-");
@@ -1792,7 +1826,7 @@ function validateLevel(levelMeta, rows, water) {
     problems.push("в rows осталась легаси-вода ~ (нужен слой water)");
   }
 
-  if (isCaves || isSnow || isSky || isCastle) {
+  if (isForest || isCaves || isSnow || isSky || isCastle) {
     if (width !== 120 || height !== 24) {
       problems.push(`размер ${width}×${height}, для пещер, снегов, небес и замка нужно 120×24`);
     }
@@ -1822,7 +1856,7 @@ function validateLevel(levelMeta, rows, water) {
   // Снега проверяем по реальному одиночному прыжку (~3 клетки), а не по
   // старой щедрой эвристике: высокие террасы должны браться крюком.
   if (
-    isSnow &&
+    (isSnow || isForest) &&
     !isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable
   ) {
     problems.push("финиш недостижим при реальном прыжке (подъём выше 2 клеток)");

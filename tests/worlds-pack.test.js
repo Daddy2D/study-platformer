@@ -106,17 +106,15 @@ describe("пак миров: лес и пещеры", () => {
     }
   });
 
-  it("карты и слои воды прямоугольные, в границах 90–120 × 18–24", () => {
+  it("карты и слои воды прямоугольные, все карты 120×24", () => {
     for (const id of LEVEL_IDS) {
       const rows = levelRows(id);
       const water = levelWater(id);
       const width = rows[0].length;
 
       expect(rows.every(row => row.length === width), id).toBe(true);
-      expect(width, id).toBeGreaterThanOrEqual(90);
-      expect(width, id).toBeLessThanOrEqual(120);
-      expect(rows.length, id).toBeGreaterThanOrEqual(18);
-      expect(rows.length, id).toBeLessThanOrEqual(24);
+      expect(width, id).toBe(120);
+      expect(rows.length, id).toBe(24);
 
       expect(water, id).toHaveLength(rows.length);
       expect(water.every(row => row.length === width), id).toBe(true);
@@ -137,6 +135,22 @@ describe("пак миров: лес и пещеры", () => {
       expect(validateLevelRows(rows, water).errors, id).toEqual([]);
       expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
       expect(isFinishReachable(rows).reachable, id).toBe(true);
+    }
+  });
+
+  it("лес и пещеры — многоярусные лабиринты 120×24", () => {
+    for (const id of [...FOREST_IDS, ...CAVES_IDS]) {
+      const rows = levelRows(id);
+      const tops = supportTops(rows);
+
+      expect(rows, id).toHaveLength(24);
+      expect(rows[0].length, id).toBe(120);
+      expect(tops.size, id).toBeGreaterThanOrEqual(3);
+      expect(Math.max(...tops), id).toBeGreaterThanOrEqual(20);
+      expect(
+        count(rows, "H") + count(rows, "V") + count(rows, "M"),
+        id
+      ).toBeGreaterThanOrEqual(4);
     }
   });
 
@@ -169,7 +183,7 @@ describe("пак миров: лес и пещеры", () => {
 
   it("getLevelRows и getLevelData отдают карту, воду и null для неизвестного", () => {
     expect(Array.isArray(getLevelRows("forest-1"))).toBe(true);
-    expect(getLevelRows("forest-1")).toHaveLength(20);
+    expect(getLevelRows("forest-1")).toHaveLength(24);
     expect(getLevelRows("caves-1")).toHaveLength(24);
     expect(getLevelRows("snow-1")).toHaveLength(24);
     expect(getLevelRows("sky-1")).toHaveLength(24);
