@@ -6,6 +6,7 @@
 // Входной профиль не мутируется — возвращается копия.
 
 import { ABILITY_IDS } from "../data/abilities.js";
+import { UPGRADE_BY_ID } from "../data/shop.js";
 import { cloneProfile, createEmptyProfile } from "../core/profile.js";
 import {
   KEEPER_LINES,
@@ -210,4 +211,51 @@ export function talkToKeeper(profile) {
   next.story.keeperStage = Math.max(next.story.keeperStage || 0, line.stage);
 
   return { profile: next, line };
+}
+
+export function buyUpgrade(profile, upgradeId) {
+  const upgrade = UPGRADE_BY_ID[upgradeId];
+  const next = cloneProfile(profile);
+
+  if (!upgrade) {
+    return { profile: next, ok: false, reason: "unknown" };
+  }
+
+  const level = Math.max(0, Math.trunc(Number(next.upgrades?.[upgradeId]) || 0));
+
+  if (level >= upgrade.maxLevel) {
+    return { profile: next, ok: false, reason: "max" };
+  }
+
+  const cost = upgrade.costs[level];
+  const bank = Math.max(0, Math.trunc(Number(next.bank) || 0));
+
+  if (bank < cost) {
+    return { profile: next, ok: false, reason: "money" };
+  }
+
+  if (!next.upgrades) {
+    next.upgrades = {};
+  }
+
+  next.upgrades[upgradeId] = level + 1;
+  next.bank = bank - cost;
+
+  return { profile: next, ok: true, reason: null };
+}
+
+export function getBigWorldTuning(profile) {
+  const upgrades = profile?.upgrades || {};
+  const levelOf = id => Math.max(0, Math.trunc(Number(upgrades[id]) || 0));
+
+  return {
+    extraLives: levelOf("hearts") * (UPGRADE_BY_ID.hearts?.perLevel ?? 1),
+    speedMultiplier:
+      1 + (UPGRADE_BY_ID.boots?.perLevel ?? 0.04) * levelOf("boots"),
+    jumpMultiplier:
+      1 + (UPGRADE_BY_ID.spring?.perLevel ?? 0.03) * levelOf("spring"),
+    magnetRadius: (UPGRADE_BY_ID.magnet?.perLevel ?? 24) * levelOf("magnet"),
+    lightMultiplier:
+      1 + (UPGRADE_BY_ID.lantern?.perLevel ?? 0.3) * levelOf("lantern")
+  };
 }

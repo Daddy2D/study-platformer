@@ -13,7 +13,9 @@ import {
   SECRET_CLEAR_BONUS,
   STAR_BONUS,
   applyLevelResult,
+  buyUpgrade,
   countBeams,
+  getBigWorldTuning,
   grantAbility,
   grantRelic,
   isLevelUnlocked,
@@ -229,5 +231,66 @@ describe("правила Большого мира", () => {
     });
     expect(withBeam.profile.story.keeperStage).toBe(1);
     expect(withBeam.profile.story.seen).toContain("forestDone");
+  });
+});
+
+describe("магазин и тюнинг", () => {
+  it("покупка списывает монеты и повышает уровень", () => {
+    const profile = createEmptyProfile();
+    profile.bank = 50;
+    const before = JSON.stringify(profile);
+
+    const first = buyUpgrade(profile, "magnet");
+    expect(first.ok).toBe(true);
+    expect(first.reason).toBeNull();
+    expect(first.profile.bank).toBe(30);
+    expect(first.profile.upgrades.magnet).toBe(1);
+    expect(JSON.stringify(profile)).toBe(before);
+
+    const poor = buyUpgrade(first.profile, "magnet");
+    expect(poor.ok).toBe(false);
+    expect(poor.reason).toBe("money");
+    expect(poor.profile).toEqual(first.profile);
+
+    const rich = createEmptyProfile();
+    rich.bank = 100;
+    const one = buyUpgrade(rich, "magnet");
+    const two = buyUpgrade(one.profile, "magnet");
+    expect(two.ok).toBe(true);
+    expect(two.profile.bank).toBe(100 - 20 - 45);
+    expect(two.profile.upgrades.magnet).toBe(2);
+
+    const maxed = buyUpgrade(two.profile, "magnet");
+    expect(maxed.ok).toBe(false);
+    expect(maxed.reason).toBe("max");
+    expect(maxed.profile).toEqual(two.profile);
+
+    const unknown = buyUpgrade(rich, "nope");
+    expect(unknown.ok).toBe(false);
+    expect(unknown.reason).toBe("unknown");
+    expect(unknown.profile).toEqual(rich);
+  });
+
+  it("тюнинг считается по уровням апгрейдов", () => {
+    expect(getBigWorldTuning(createEmptyProfile())).toEqual({
+      extraLives: 0,
+      speedMultiplier: 1,
+      jumpMultiplier: 1,
+      magnetRadius: 0,
+      lightMultiplier: 1
+    });
+
+    const full = createEmptyProfile();
+
+    for (const id of Object.keys(full.upgrades)) {
+      full.upgrades[id] = 2;
+    }
+
+    const tuning = getBigWorldTuning(full);
+    expect(tuning.extraLives).toBe(2);
+    expect(tuning.speedMultiplier).toBeCloseTo(1.08, 10);
+    expect(tuning.jumpMultiplier).toBeCloseTo(1.06, 10);
+    expect(tuning.magnetRadius).toBe(48);
+    expect(tuning.lightMultiplier).toBeCloseTo(1.6, 10);
   });
 });
