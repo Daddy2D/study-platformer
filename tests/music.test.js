@@ -52,6 +52,13 @@ describe("генератор музыки", () => {
     const cavesSecond = generateMusic({ seed: 42, mood: "caves", tempo: 84 });
     expect(cavesFirst.steps).toHaveLength(32);
     expect(cavesSecond).toEqual(cavesFirst);
+
+    expect(ids).toContain("snow");
+    expect(MUSIC_MOODS.find(mood => mood.id === "snow").label).toBe("Снега");
+    const snowFirst = generateMusic({ seed: 42, mood: "snow", tempo: 92 });
+    const snowSecond = generateMusic({ seed: 42, mood: "snow", tempo: 92 });
+    expect(snowFirst.steps).toHaveLength(32);
+    expect(snowSecond).toEqual(snowFirst);
   });
 
   it("ноты остаются в слышимом диапазоне", () => {

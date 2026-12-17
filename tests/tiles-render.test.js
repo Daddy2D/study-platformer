@@ -132,4 +132,46 @@ describe("автокрая тайлов", () => {
     }).not.toThrow();
     expect(calls).toBeGreaterThan(0);
   });
+
+  it("снежный декор рисуется без ошибок", () => {
+    let calls = 0;
+    const ctx = new Proxy(
+      {},
+      {
+        get(target, prop) {
+          if (prop === "createLinearGradient" || prop === "createRadialGradient") {
+            return () => ({ addColorStop() {} });
+          }
+          if (prop === "measureText") {
+            return () => ({ width: 10 });
+          }
+          return () => {
+            calls += 1;
+          };
+        },
+        set() {
+          return true;
+        }
+      }
+    );
+    const mask = {
+      top: true,
+      right: true,
+      bottom: true,
+      left: true,
+      topLeft: true,
+      topRight: true,
+      bottomLeft: true,
+      bottomRight: true
+    };
+
+    expect(() => {
+      drawSolidTile(ctx, BIOME_KITS.snow, { x: 48, y: 96 }, mask, 0, 0);
+
+      for (const variant of [0, 2, 4]) {
+        drawSolidDecor(ctx, BIOME_KITS.snow, { x: 48, y: 96 }, variant);
+      }
+    }).not.toThrow();
+    expect(calls).toBeGreaterThan(0);
+  });
 });

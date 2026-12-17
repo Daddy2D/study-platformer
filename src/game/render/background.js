@@ -365,6 +365,81 @@ function drawMist(ctx, layer, camX, camY, width, height) {
   ctx.fillRect(0, height * 0.62 - camY * layer.factor * 0.1, width, height * 0.38);
 }
 
+function drawAurora(
+  ctx,
+  layer,
+  camX,
+  camY,
+  width,
+  height,
+  timeMs,
+  reducedMotion
+) {
+  const shift = camX * layer.factor;
+  const time = reducedMotion ? 0 : timeMs;
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+
+  for (let band = 0; band < 3; band++) {
+    const baseY = height * (0.14 + band * 0.08) - camY * layer.factor * 0.12;
+    const amplitude = 18 + band * 6;
+    const phase = reducedMotion ? band * 1.3 : time / 1800 + band * 1.3;
+
+    ctx.strokeStyle = band % 2 === 0 ? layer.color : layer.accent;
+    ctx.lineWidth = 26 - band * 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+
+    for (let x = -40; x <= width + 40; x += 32) {
+      const wx = x + shift * 0.2;
+      const y =
+        baseY +
+        Math.sin(wx * 0.006 + phase) * amplitude +
+        Math.sin(wx * 0.013 - phase * 0.7) * 8;
+
+      if (x === -40) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawIceSpires(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const baseY = height * 0.82 - camY * layer.factor * 0.25;
+  const wrap = width + 280;
+
+  for (let index = 0; index < 9; index++) {
+    const worldX = index * 150 + pseudo(index, 90) * 70;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 140;
+    const spireH = 90 + pseudo(index, 91) * 150;
+    const spireW = 46 + pseudo(index, 92) * 42;
+
+    ctx.fillStyle = layer.color;
+    ctx.beginPath();
+    ctx.moveTo(x - spireW / 2, baseY);
+    ctx.lineTo(x, baseY - spireH);
+    ctx.lineTo(x + spireW / 2, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = layer.accent;
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - spireH);
+    ctx.lineTo(x + spireW * 0.5, baseY);
+    ctx.lineTo(x + spireW * 0.12, baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
 function drawCaveWalls(ctx, layer, camX, camY, width, height) {
   const shift = camX * layer.factor;
   const yShift = camY * layer.factor * 0.2;
@@ -533,6 +608,21 @@ function drawLayer(ctx, layer, camX, camY, width, height, timeMs, reducedMotion)
     case "snowhills":
       drawSnowHills(ctx, layer, camX, camY, width, height);
       break;
+    case "aurora":
+      drawAurora(
+        ctx,
+        layer,
+        camX,
+        camY,
+        width,
+        height,
+        timeMs,
+        reducedMotion
+      );
+      break;
+    case "iceSpires":
+      drawIceSpires(ctx, layer, camX, camY, width, height);
+      break;
     case "towers":
       drawTowers(ctx, layer, camX, camY, width, height);
       break;
@@ -699,15 +789,23 @@ function drawLeaves(ctx, width, height, camX, timeMs) {
 }
 
 function drawSnow(ctx, width, height, camX, camY, timeMs) {
-  for (let index = 0; index < 70; index++) {
+  for (let index = 0; index < 90; index++) {
     const factor = 0.1 + pseudo(index, 40) * 0.25;
-    const x = ((pseudo(index, 41) * width + timeMs * (0.02 + pseudo(index, 42) * 0.04) - camX * factor) % width + width) % width;
-    const y = ((pseudo(index, 43) * height + timeMs * (0.02 + pseudo(index, 44) * 0.04) - camY * factor) % height + height) % height;
+    const wind = timeMs * (0.05 + pseudo(index, 54) * 0.06);
+    const gust = Math.sin(timeMs / 900 + index * 1.7) * 22;
+    const x =
+      ((pseudo(index, 41) * width + wind + gust - camX * factor) % width + width) %
+      width;
+    const y =
+      (pseudo(index, 43) * height +
+        timeMs * (0.02 + pseudo(index, 44) * 0.04) -
+        camY * factor) %
+      height;
     const size = 1 + pseudo(index, 45) * 2.4;
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.6 + pseudo(index, 55) * 0.3})`;
     ctx.beginPath();
-    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.arc(x, (y + height) % height, size, 0, Math.PI * 2);
     ctx.fill();
   }
 }

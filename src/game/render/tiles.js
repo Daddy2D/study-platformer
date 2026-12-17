@@ -313,10 +313,70 @@ function drawMoss(ctx, kit, x, y) {
   }
 }
 
+function drawSnowPile(ctx, kit, x, y) {
+  ctx.fillStyle = kit.tiles.surface;
+  ctx.beginPath();
+  ctx.ellipse(x, y - 3, 11, 5, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = kit.tiles.surfaceEdge;
+  ctx.beginPath();
+  ctx.ellipse(x - 2, y - 5, 6, 2.4, 0, Math.PI, 0);
+  ctx.fill();
+}
+
+function drawIce(ctx, kit, x, y) {
+  ctx.fillStyle = kit.tiles.accent;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 14);
+  ctx.lineTo(x + 6, y - 2);
+  ctx.lineTo(x + 3, y);
+  ctx.lineTo(x - 4, y);
+  ctx.lineTo(x - 7, y - 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+  ctx.beginPath();
+  ctx.moveTo(x - 1, y - 12);
+  ctx.lineTo(x + 2, y - 5);
+  ctx.lineTo(x - 2, y - 4);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawPine(ctx, kit, x, y) {
+  ctx.fillStyle = "#4e7d6b";
+  for (let tier = 0; tier < 3; tier++) {
+    const spread = 9 - tier * 2;
+
+    ctx.beginPath();
+    ctx.moveTo(x - spread, y - 4 - tier * 6);
+    ctx.lineTo(x, y - 18 - tier * 4);
+    ctx.lineTo(x + spread, y - 4 - tier * 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#6b4a32";
+  ctx.fillRect(x - 1.5, y - 4, 3, 4);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.ellipse(x, y - 19, 3, 1.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawDecorItem(ctx, kit, kind, x, y) {
   switch (kind) {
     case "flower":
       drawFlower(ctx, kit, x, y, kit.tiles.accent);
+      break;
+    case "snowpile":
+      drawSnowPile(ctx, kit, x, y);
+      break;
+    case "ice":
+      drawIce(ctx, kit, x, y);
+      break;
+    case "pine":
+      drawPine(ctx, kit, x, y);
       break;
     case "crystal":
       drawCrystal(ctx, kit, x, y);

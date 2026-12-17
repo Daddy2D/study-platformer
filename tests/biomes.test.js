@@ -69,6 +69,19 @@ describe("биом-киты", () => {
     expect(BIOME_KITS.hub.ambient).toBe(0.18);
   });
 
+  it("у снегов обновлённый кит: аврора, шпили и снег", () => {
+    const snow = BIOME_KITS.snow;
+    const kinds = snow.layers.map(layer => layer.kind);
+
+    expect(snow.layers.length).toBeGreaterThanOrEqual(5);
+    expect(kinds).toContain("aurora");
+    expect(kinds).toContain("iceSpires");
+    expect(kinds).toContain("peaks");
+    expect(kinds).toContain("snowhills");
+    expect(snow.particles).toBe("snow");
+    expect(snow.ambient).toBe(0);
+  });
+
   it("у пещер есть слои и палитра воды", () => {
     const kinds = BIOME_KITS.caves.layers.map(layer => layer.kind);
 

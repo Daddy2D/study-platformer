@@ -33,6 +33,7 @@ import { drawDialogue } from "./render/dialogue.js";
 import { drawShop } from "./render/shop.js";
 import { isDialogueOpen } from "./dialogue.js";
 import { findNearbySwitch } from "./mechanics.js";
+import { findNearbyAnchor } from "./hook.js";
 import { getShopView } from "./big-world.js";
 import { ABILITIES, ABILITY_IDS } from "../data/abilities.js";
 
@@ -1726,6 +1727,11 @@ function drawWorld() {
     drawLadder(ladder);
   }
 
+  for (const anchor of state.anchors) {
+    if (!inView(anchor)) continue;
+    drawSprite("anchor", "#8be9ff", anchor.x, anchor.y, anchor.w, anchor.h);
+  }
+
   for (const door of state.doors) {
     if (!inView(door)) continue;
     drawDoor(door);
@@ -1850,6 +1856,19 @@ function drawWorld() {
     ctx.restore();
   }
 
+  // Нить крюка от игрока к точке якоря, пока идёт подтягивание.
+  if (state.hookPull) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(191, 239, 255, 0.9)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(player.x + player.w / 2, player.y + player.h / 2);
+    ctx.lineTo(state.hookPull.x, state.hookPull.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   drawEffectOverlay(ctx);
 
   ctx.restore();
@@ -1875,27 +1894,34 @@ function drawWorld() {
   drawSwitchPrompt(camX, camY, shakeX, shakeY);
 }
 
-// Подсказка про E рядом с кнопкой-переключателем в Большом мире.
+// Подсказка про E рядом с якорем крюка или кнопкой-переключателем.
 function drawSwitchPrompt(camX, camY, shakeX, shakeY) {
   if (!state.bigWorld || state.levelComplete || state.paused) {
     return;
   }
 
-  const sw = findNearbySwitch(player);
+  const anchor =
+    state.abilities?.hook === true
+      ? findNearbyAnchor(player, state.anchors, SETTINGS.hookRange)
+      : null;
+  const sw = anchor ? null : findNearbySwitch(player);
+  const target = anchor || sw;
 
-  if (!sw) {
+  if (!target) {
     return;
   }
 
   const C = getUiPalette();
-  const text = "E — нажать";
-  const boxW = 112;
+  const text = anchor ? "E — притянуться" : "E — нажать";
   const boxH = 28;
-  const centerX = sw.x + sw.w / 2 - camX - shakeX;
-  const boxX = clamp(centerX - boxW / 2, 10, canvas.width - boxW - 10);
-  const boxY = clamp(sw.y - 38 - camY - shakeY, 44, canvas.height - boxH - 10);
 
   ctx.save();
+  ctx.font = uiFont(13, "800");
+  const boxW = Math.ceil(ctx.measureText(text).width) + 28;
+  const centerX = target.x + target.w / 2 - camX - shakeX;
+  const boxX = clamp(centerX - boxW / 2, 10, canvas.width - boxW - 10);
+  const boxY = clamp(target.y - 38 - camY - shakeY, 44, canvas.height - boxH - 10);
+
   ctx.fillStyle = "rgba(22, 22, 44, 0.84)";
   ctx.fillRect(boxX, boxY, boxW, boxH);
   ctx.strokeStyle = withAlpha(C.surface, 0.5);

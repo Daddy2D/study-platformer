@@ -107,24 +107,31 @@ export const BIOME_KITS = {
     name: "Снежные пики",
     ambient: 0,
     sky: {
-      top: "#b8e2f6",
-      middle: "#e6f8ff",
-      bottom: "#ffffff",
-      sunColor: "#ffffff",
-      sunGlow: "rgba(255, 255, 255, 0.55)",
-      sunX: 0.76,
+      top: "#9cc9e8",
+      middle: "#d8ecf8",
+      bottom: "#f8fdff",
+      sunColor: "#fff7e0",
+      sunGlow: "rgba(255, 250, 225, 0.45)",
+      sunX: 0.74,
       sunY: 0.18,
-      sunRadius: 48,
+      sunRadius: 50,
       stars: false
     },
     layers: [
+      {
+        kind: "aurora",
+        factor: 0.05,
+        color: "rgba(126, 232, 200, 0.30)",
+        accent: "rgba(168, 200, 255, 0.35)"
+      },
       {
         kind: "peaks",
         factor: 0.08,
         color: "rgba(159, 202, 224, 0.55)",
         accent: "rgba(255, 255, 255, 0.72)"
       },
-      { kind: "snowhills", factor: 0.16, color: "#dceff8", accent: "#c3e2f0" },
+      { kind: "iceSpires", factor: 0.14, color: "#b9dcec", accent: "#eaf7ff" },
+      { kind: "snowhills", factor: 0.18, color: "#dceff8", accent: "#c3e2f0" },
       { kind: "clouds", factor: 0.28, color: "rgba(255, 255, 255, 0.85)" }
     ],
     particles: "snow",
