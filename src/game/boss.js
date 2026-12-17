@@ -23,11 +23,12 @@ export function createBoss(px, py, type, name) {
   const width = SETTINGS.bossWidth;
   const height = SETTINGS.bossHeight;
   const isSnow = type === "snow";
+  const isSky = type === "sky";
   const isCastle = type === "castle";
   const isCaves = type === "caves";
   const hp = Math.max(
     1,
-    SETTINGS.bossHealth + (isSnow ? 1 : 0) + (isCastle ? 2 : 0)
+    SETTINGS.bossHealth + (isSnow || isSky ? 1 : 0) + (isCastle ? 2 : 0)
   );
   const phase2At = Math.min(
     hp,
@@ -53,55 +54,57 @@ export function createBoss(px, py, type, name) {
     phase2At: phase2At,
     active: false,
     dead: false,
-    type: isSnow ? "snow" : isCastle ? "castle" : isCaves ? "caves" : "default",
+    type: isSnow ? "snow" : isSky ? "sky" : isCastle ? "castle" : isCaves ? "caves" : "default",
     title: name || (isSnow
       ? "ЛЕДЯНОЙ СТРАЖ"
-      : isCastle
-        ? "КАМЕННЫЙ СТРАЖ"
-        : isCaves
-          ? "ХРАНИТЕЛЬ ГЛУБИН"
-          : "БОСС"),
-    spriteName: isSnow ? "snowBoss" : isCastle ? "castleBoss" : isCaves ? "caveBoss" : "boss",
-    color: isSnow ? "#7fd8ff" : isCastle ? "#b08a5a" : isCaves ? "#3fb8c9" : "#7b2ff7",
+      : isSky
+        ? "НЕБЕСНЫЙ СТРАЖ"
+        : isCastle
+          ? "КАМЕННЫЙ СТРАЖ"
+          : isCaves
+            ? "ХРАНИТЕЛЬ ГЛУБИН"
+            : "БОСС"),
+    spriteName: isSnow ? "snowBoss" : isSky ? "skyBoss" : isCastle ? "castleBoss" : isCaves ? "caveBoss" : "boss",
+    color: isSnow ? "#7fd8ff" : isSky ? "#ffd27f" : isCastle ? "#b08a5a" : isCaves ? "#3fb8c9" : "#7b2ff7",
     speedPhase1:
-      SETTINGS.bossSpeedPhase1 * (isSnow ? 1.15 : isCastle ? 0.95 : 1),
+      SETTINGS.bossSpeedPhase1 * (isSnow ? 1.15 : isSky ? 1.05 : isCastle ? 0.95 : 1),
     speedPhase2:
-      SETTINGS.bossSpeedPhase2 * (isSnow ? 1.15 : isCastle ? 0.95 : 1),
+      SETTINGS.bossSpeedPhase2 * (isSnow ? 1.15 : isSky ? 1.05 : isCastle ? 0.95 : 1),
     shootCooldown1: Math.max(
       40,
-      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isCastle ? 5 : 0)
+      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isSky ? 5 : isCastle ? 5 : 0)
     ),
     shootCooldown2: Math.max(
       30,
-      SETTINGS.bossShootCooldown2 - (isSnow ? 10 : isCastle ? 5 : 0)
+      SETTINGS.bossShootCooldown2 - (isSnow ? 10 : isSky ? 5 : isCastle ? 5 : 0)
     ),
     bulletSpeed1:
-      SETTINGS.bossBulletSpeed1 + (isSnow ? 0.4 : isCastle ? 0.2 : 0),
+      SETTINGS.bossBulletSpeed1 + (isSnow ? 0.4 : isSky ? 0.2 : isCastle ? 0.2 : 0),
     bulletSpeed2:
-      SETTINGS.bossBulletSpeed2 + (isSnow ? 0.4 : isCastle ? 0.2 : 0),
+      SETTINGS.bossBulletSpeed2 + (isSnow ? 0.4 : isSky ? 0.2 : isCastle ? 0.2 : 0),
     bulletCount1: SETTINGS.bossBulletCount1,
     bulletCount2: SETTINGS.bossBulletCount2,
     bulletSpread1: (SETTINGS.bossBulletSpread1 * Math.PI) / 180,
     bulletSpread2: (SETTINGS.bossBulletSpread2 * Math.PI) / 180,
     bulletSize:
-      SETTINGS.bossBulletWidth + (isSnow ? 2 : isCastle ? 4 : 0),
+      SETTINGS.bossBulletWidth + (isSnow ? 2 : isSky ? 1 : isCastle ? 4 : 0),
     jumpForce:
-      SETTINGS.bossJumpForce * (isSnow ? 1.15 : isCastle ? 1.2 : 1),
+      SETTINGS.bossJumpForce * (isSnow ? 1.15 : isSky ? 1.1 : isCastle ? 1.2 : 1),
     jumpCooldown1: Math.max(
       60,
-      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isCastle ? 10 : 0)
+      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isSky ? 10 : isCastle ? 10 : 0)
     ),
     jumpCooldown2: Math.max(
       40,
-      SETTINGS.bossJumpCooldown2 - (isSnow ? 10 : isCastle ? 5 : 0)
+      SETTINGS.bossJumpCooldown2 - (isSnow ? 10 : isSky ? 10 : isCastle ? 5 : 0)
     ),
     jumpTimer: Math.max(
       60,
-      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isCastle ? 10 : 0)
+      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isSky ? 10 : isCastle ? 10 : 0)
     ),
     shootTimer: Math.max(
       40,
-      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isCastle ? 5 : 0)
+      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isSky ? 5 : isCastle ? 5 : 0)
     ),
     hurtTimer: 0,
     contactGrace: 0
@@ -331,7 +334,9 @@ function shootBossBullets() {
   const muzzleColor =
     state.boss.type === "snow"
       ? "#7cc7ff"
-      : state.boss.type === "castle"
+      : state.boss.type === "sky"
+        ? "#ffd27f"
+        : state.boss.type === "castle"
         ? "#ffb35c"
         : state.boss.type === "caves"
           ? "#5fe6ff"

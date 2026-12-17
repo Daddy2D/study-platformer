@@ -14,6 +14,10 @@ function bulletColor(bullet) {
       return "#7cc7ff";
     }
 
+    if (bullet.bossType === "sky") {
+      return "#ffd27f";
+    }
+
     if (bullet.bossType === "castle") {
       return "#ffb35c";
     }

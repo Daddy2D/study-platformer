@@ -144,6 +144,42 @@ export const BIOME_KITS = {
       decor: ["snowpile", "ice", "pine"]
     }
   },
+  sky: {
+    id: "sky",
+    name: "Небесные сады",
+    ambient: 0,
+    sky: {
+      top: "#ff9d6e",
+      middle: "#ffd49a",
+      bottom: "#fff3d8",
+      sunColor: "#fff4c2",
+      sunGlow: "rgba(255, 224, 150, 0.55)",
+      sunX: 0.78,
+      sunY: 0.24,
+      sunRadius: 58,
+      stars: false
+    },
+    layers: [
+      {
+        kind: "islands",
+        factor: 0.06,
+        color: "rgba(196, 155, 120, 0.45)",
+        accent: "rgba(255, 228, 180, 0.55)"
+      },
+      { kind: "arches", factor: 0.12, color: "#d9a36a", accent: "#f3d19c" },
+      { kind: "clouds", factor: 0.2, color: "rgba(255, 255, 255, 0.82)" },
+      { kind: "birds", factor: 0.28, color: "rgba(120, 78, 62, 0.55)" }
+    ],
+    particles: "petals",
+    tiles: {
+      surface: "#8fce6b",
+      surfaceEdge: "#b6e88a",
+      dirt: "#c9a06b",
+      dirtDark: "#9c754b",
+      accent: "#ffe28a",
+      decor: ["cloud", "stone", "waterfall"]
+    }
+  },
   castle: {
     id: "castle",
     name: "Каменный замок",

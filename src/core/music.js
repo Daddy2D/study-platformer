@@ -103,6 +103,19 @@ const MOODS = {
       [0, 3, 8]
     ]
   },
+  sky: {
+    label: "Небо",
+    root: 220,
+    tempo: 100,
+    scale: "major",
+    rest: 0.24,
+    chords: [
+      [0, 4, 7],
+      [5, 9, 12],
+      [7, 11, 14],
+      [4, 7, 11]
+    ]
+  },
   snow: {
     label: "Снега",
     root: 196,

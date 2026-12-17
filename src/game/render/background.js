@@ -319,6 +319,88 @@ function drawSnowHills(ctx, layer, camX, camY, width, height) {
   }
 }
 
+
+function drawIslands(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const yShift = camY * layer.factor * 0.2;
+  const wrap = width + 360;
+
+  for (let index = 0; index < 8; index++) {
+    const worldX = index * 180 + pseudo(index, 110) * 80;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 180;
+    const y = height * (0.18 + pseudo(index, 111) * 0.42) - yShift;
+    const w = 70 + pseudo(index, 112) * 80;
+    const h = 18 + pseudo(index, 113) * 22;
+
+    ctx.fillStyle = layer.color;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y);
+    ctx.quadraticCurveTo(x, y + h * 1.8, x + w / 2, y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = layer.accent;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 2, w * 0.44, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawArches(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const baseY = height * 0.86 - camY * layer.factor * 0.25;
+  const wrap = width + 240;
+
+  for (let index = 0; index < 5; index++) {
+    const worldX = index * 260 + pseudo(index, 120) * 60;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 120;
+    const archW = 62 + pseudo(index, 121) * 34;
+    const archH = 70 + pseudo(index, 122) * 60;
+
+    ctx.strokeStyle = layer.color;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(x - archW / 2, baseY);
+    ctx.lineTo(x - archW / 2, baseY - archH * 0.6);
+    ctx.arc(x, baseY - archH * 0.6, archW / 2, Math.PI, 0);
+    ctx.lineTo(x + archW / 2, baseY);
+    ctx.stroke();
+
+    ctx.strokeStyle = layer.accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, baseY - archH * 0.6, archW / 2 - 4, Math.PI, 0);
+    ctx.stroke();
+
+    for (let vine = 0; vine < 3; vine++) {
+      const vx = x - archW * 0.25 + vine * archW * 0.25;
+      ctx.fillStyle = layer.accent;
+      ctx.fillRect(vx - 2, baseY - archH * 0.6, 4, 18 + pseudo(index * 3 + vine, 123) * 24);
+    }
+  }
+}
+
+function drawBirds(ctx, layer, camX, camY, width, height, timeMs, reducedMotion) {
+  const shift = camX * layer.factor;
+  const wrap = width + 80;
+
+  for (let index = 0; index < 7; index++) {
+    const speed = reducedMotion ? 0 : timeMs * (0.012 + pseudo(index, 130) * 0.01);
+    const x = ((pseudo(index, 131) * width + speed - shift) % wrap + wrap) % wrap - 40;
+    const y = height * (0.14 + pseudo(index, 132) * 0.32) - camY * layer.factor * 0.2;
+    const flap = reducedMotion ? 0.2 : Math.sin(timeMs / 220 + index * 1.7) * 0.5;
+    const size = 5 + pseudo(index, 133) * 4;
+
+    ctx.strokeStyle = layer.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - size, y + flap * size * 0.4);
+    ctx.quadraticCurveTo(x - size * 0.3, y - size * 0.45, x, y);
+    ctx.quadraticCurveTo(x + size * 0.3, y - size * 0.45, x + size, y + flap * size * 0.4);
+    ctx.stroke();
+  }
+}
+
 function drawTowers(ctx, layer, camX, camY, width, height) {
   const shift = (camX * layer.factor) % 420;
   const baseY = height - 105 - camY * layer.factor * 0.25;
@@ -623,6 +705,15 @@ function drawLayer(ctx, layer, camX, camY, width, height, timeMs, reducedMotion)
     case "iceSpires":
       drawIceSpires(ctx, layer, camX, camY, width, height);
       break;
+    case "islands":
+      drawIslands(ctx, layer, camX, camY, width, height);
+      break;
+    case "arches":
+      drawArches(ctx, layer, camX, camY, width, height);
+      break;
+    case "birds":
+      drawBirds(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
+      break;
     case "towers":
       drawTowers(ctx, layer, camX, camY, width, height);
       break;
@@ -856,6 +947,30 @@ function drawSpores(ctx, width, height, camX, timeMs) {
   }
 }
 
+
+function drawPetals(ctx, width, height, camX, timeMs) {
+  for (let index = 0; index < 26; index++) {
+    const speed = 0.025 + pseudo(index, 140) * 0.035;
+    const x = ((pseudo(index, 141) * width + timeMs * speed - camX * 0.3) % (width + 60) + width + 60) % (width + 60) - 30;
+    const y = (pseudo(index, 142) * height + timeMs * (0.018 + pseudo(index, 143) * 0.02)) % height;
+    const sway = Math.sin(timeMs / 900 + index * 1.4) * 14;
+    const angle = timeMs / 1400 + index;
+
+    ctx.save();
+    ctx.translate(x + sway, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = index % 3 === 0
+      ? "rgba(255, 240, 200, 0.75)"
+      : index % 3 === 1
+        ? "rgba(255, 190, 170, 0.68)"
+        : "rgba(255, 220, 140, 0.65)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.6, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false) {
   if (reducedMotion || kit.particles === "none") {
     return;
@@ -876,6 +991,9 @@ export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false)
       break;
     case "snow":
       drawSnow(ctx, width, height, camX, camY, timeMs);
+      break;
+    case "petals":
+      drawPetals(ctx, width, height, camX, timeMs);
       break;
     case "embers":
       drawEmbers(ctx, width, height, camX, timeMs);

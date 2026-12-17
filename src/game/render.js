@@ -230,7 +230,9 @@ function drawBoss() {
     ctx.strokeStyle =
       state.boss.type === "snow"
         ? "rgba(127, 216, 255, 0.95)"
-        : state.boss.type === "castle"
+        : state.boss.type === "sky"
+          ? "rgba(255, 226, 138, 0.95)"
+          : state.boss.type === "castle"
           ? "rgba(255, 166, 77, 0.95)"
           : state.boss.type === "caves"
             ? "rgba(95, 230, 255, 0.95)"
@@ -300,7 +302,9 @@ function drawBullet(bullet) {
     ctx.fillStyle = bullet.boss
       ? bullet.bossType === "snow"
         ? "#7fd8ff"
-        : bullet.bossType === "castle"
+        : bullet.bossType === "sky"
+          ? "#ffd27f"
+          : bullet.bossType === "castle"
           ? "#ffa64d"
           : bullet.bossType === "caves"
             ? "#5fe6ff"
@@ -1623,6 +1627,7 @@ function drawWorld() {
   const paintedBiomes = state.currentBiome === "grass" ||
     state.currentBiome === "forest" ||
     state.currentBiome === "caves" ||
+    state.currentBiome === "sky" ||
     state.currentBiome === "hub";
   const solidCells = paintedBiomes ? collectSolidCells(state.solids) : null;
   const isSolidCell = (cx, cy) => solidCells.has(`${cx},${cy}`);
@@ -1819,6 +1824,11 @@ function drawWorld() {
     if (state.levelComplete) {
       // Победный подскок на финише.
       offsetY = -Math.abs(Math.sin(now / 150)) * 5;
+    } else if (state.gliding) {
+      const sway = Math.sin(now / 180) * 0.04;
+      scaleX = 1.06;
+      scaleY = 0.94;
+      rotation = clamp(player.vx * 0.03, -0.24, 0.24) + sway;
     } else if (!player.onGround) {
       const stretch = Math.min(0.14, Math.abs(player.vy) * 0.008);
       scaleY = 1 + stretch;
@@ -1845,6 +1855,23 @@ function drawWorld() {
     ctx.translate(player.x + player.w / 2, player.y + player.h / 2 + offsetY);
     ctx.rotate(rotation);
     ctx.scale(scaleX, scaleY);
+
+    if (state.gliding) {
+      // Раскрытые крылья планера за спиной.
+      ctx.fillStyle = "rgba(255, 240, 200, 0.82)";
+      ctx.strokeStyle = "rgba(122, 86, 52, 0.85)";
+      ctx.lineWidth = 2;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 8, -4);
+        ctx.quadraticCurveTo(side * (player.w * 0.72), -16, side * (player.w * 0.6), 6);
+        ctx.quadraticCurveTo(side * (player.w * 0.36), 2, side * 8, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
     drawSprite(
       "player",
       "#3aa6ff",

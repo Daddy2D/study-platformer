@@ -5,11 +5,11 @@ import {
   parallaxShift
 } from "../src/game/render/biomes.js";
 
-const IDS = ["grass", "forest", "caves", "snow", "castle", "hub"];
-const PARTICLES = ["pollen", "leaves", "spores", "snow", "embers", "fireflies", "none"];
+const IDS = ["grass", "forest", "caves", "snow", "sky", "castle", "hub"];
+const PARTICLES = ["pollen", "leaves", "spores", "snow", "petals", "embers", "fireflies", "none"];
 
 describe("биом-киты", () => {
-  it("есть шесть китов с обязательными полями", () => {
+  it("есть семь китов с обязательными полями", () => {
     for (const id of IDS) {
       const kit = BIOME_KITS[id];
 
@@ -100,5 +100,22 @@ describe("биом-киты", () => {
   it("параллакс масштабирует сдвиг камеры", () => {
     expect(parallaxShift(1000, 0.25)).toBe(250);
     expect(parallaxShift(500, 0)).toBe(0);
+  });
+});
+
+describe("небесный кит", () => {
+  it("у небес рассвет, острова, арки, птицы и лепестки", () => {
+    const sky = BIOME_KITS.sky;
+
+    expect(sky.ambient).toBe(0);
+    const kinds = sky.layers.map(layer => layer.kind);
+    expect(kinds).toContain("islands");
+    expect(kinds).toContain("arches");
+    expect(kinds).toContain("clouds");
+    expect(kinds).toContain("birds");
+    expect(sky.particles).toBe("petals");
+    expect(sky.tiles.decor).toEqual(
+      expect.arrayContaining(["cloud", "stone", "waterfall"])
+    );
   });
 });

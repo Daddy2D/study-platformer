@@ -366,6 +366,22 @@ function drawPine(ctx, kit, x, y) {
 
 function drawDecorItem(ctx, kit, kind, x, y) {
   switch (kind) {
+    case "cloud": {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.beginPath();
+      ctx.arc(x - 8, y - 7, 7, 0, Math.PI * 2);
+      ctx.arc(x, y - 10, 9, 0, Math.PI * 2);
+      ctx.arc(x + 9, y - 6, 6, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case "waterfall": {
+      ctx.fillStyle = "rgba(184, 235, 255, 0.78)";
+      ctx.fillRect(x - 5, y, 10, 22);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+      ctx.fillRect(x - 2, y + 3, 3, 17);
+      break;
+    }
     case "flower":
       drawFlower(ctx, kit, x, y, kit.tiles.accent);
       break;

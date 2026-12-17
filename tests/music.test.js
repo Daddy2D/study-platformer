@@ -73,4 +73,13 @@ describe("генератор музыки", () => {
       }
     }
   });
+
+  it("есть небесное настроение", () => {
+    expect(MUSIC_MOODS.find(mood => mood.id === "sky").label).toBe("Небо");
+    const first = generateMusic({ seed: 42, mood: "sky", tempo: 100 });
+    const second = generateMusic({ seed: 42, mood: "sky", tempo: 100 });
+
+    expect(first.steps).toHaveLength(32);
+    expect(second).toEqual(first);
+  });
 });
