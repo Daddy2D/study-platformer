@@ -1,11 +1,15 @@
 import { LEVELS, LEVEL_NAMES, LEVEL_BIOMES } from "../data/levels/index.js";
 import { PALETTE_ICONS } from "./palette-icons.js";
-import { countTiles as countLevelTiles, validateLevelRows } from "../core/level-format.js";
+import {
+  countTiles as countLevelTiles,
+  normalizeLevelData,
+  normalizeLevelRows,
+  validateLevelRows
+} from "../core/level-format.js";
 import { buildPack, parsePack, sortLevelsByPack } from "../core/level-pack.js";
 import { installChallengePack } from "../game/challenge-pack.js";
 import { sanitizeSettingsOverrides } from "../core/settings.js";
 import {
-  normalizeLevelRows,
   sanitizeLevel,
   getCustomLevels,
   getCustomLevel,
@@ -252,11 +256,11 @@ const TILES = {
     hint: "Прыгает в сторону игрока; топтать можно."
   },
   "~": {
-    name: "Вода",
+    name: "Вода (слой)",
     color: "#2fb7d9",
     letter: "~",
     textColor: "#06364a",
-    hint: "Без плавания опасна; с кристаллом 2 — можно плыть."
+    hint: "Отдельный слой воды: клик — налить под клетки и объекты, правый клик или ластик — убрать; земля G перекрывает воду."
   }
 };
 
@@ -343,6 +347,7 @@ const shortcutsClose = document.getElementById("shortcutsClose");
 // ---------- Состояние редактора ----------
 
 let grid = [];
+let waterGrid = [];
 let levelId = null;
 let levelBiome = "grass";
 let levelAuthor = "";
@@ -356,6 +361,8 @@ let redoStack = [];
 let strokeStart = null;
 let painting = false;
 let lastCell = null;
+let strokeChar = null;
+let strokeLayer = "map";
 let hoverCell = null;
 let dirty = false;
 let importedSettings = null;
@@ -397,16 +404,15 @@ function rowsToStrings(source) {
   return source.map(row => row.join(""));
 }
 
-function rowsKey(rows) {
-  return rows.join("\n");
-}
-
-function gridKey(source) {
-  return rowsKey(rowsToStrings(source));
+function snapshotKey(snapshot) {
+  return `${snapshot.rows.join("\n")}\n---\n${snapshot.water.join("\n")}`;
 }
 
 function snapshotGrid() {
-  return rowsToStrings(grid);
+  return {
+    rows: rowsToStrings(grid),
+    water: rowsToStrings(waterGrid)
+  };
 }
 
 function resizeCanvasToGrid() {
@@ -440,6 +446,7 @@ function scheduleDraftSave() {
     saveEditorDraft({
       name: levelNameInput.value,
       rows: rowsToStrings(grid),
+      water: rowsToStrings(waterGrid),
       biome: levelBiome,
       author: levelAuthor,
       note: levelNote,
@@ -751,6 +758,22 @@ function drawMiniMap() {
     }
   }
 
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < columns; x++) {
+      if (waterGrid[y]?.[x] !== "~" || grid[y][x] === "G") {
+        continue;
+      }
+
+      miniCtx.fillStyle = "rgba(47, 183, 217, 0.55)";
+      miniCtx.fillRect(
+        Math.floor(x * scaleX),
+        Math.floor(y * scaleY),
+        Math.ceil(scaleX),
+        Math.ceil(scaleY)
+      );
+    }
+  }
+
   const viewX = (mapScroll.scrollLeft / CELL_SIZE) * scaleX;
   const viewY = (mapScroll.scrollTop / CELL_SIZE) * scaleY;
   const viewW = (mapScroll.clientWidth / CELL_SIZE) * scaleX;
@@ -794,6 +817,32 @@ function drawMap() {
         ctx.fillRect(px, py, CELL_SIZE, 5);
       }
 
+      // Слой воды: полупрозрачная вода под клеткой и объектом;
+      // земля G перекрывает воду.
+      const hasWater = waterGrid[y]?.[x] === "~" && char !== "G";
+
+      if (hasWater) {
+        ctx.fillStyle = "rgba(47, 183, 217, 0.45)";
+        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+        ctx.strokeStyle = "rgba(234, 252, 255, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px + 2, py + 5);
+        ctx.quadraticCurveTo(
+          px + CELL_SIZE * 0.25,
+          py + 2,
+          px + CELL_SIZE * 0.5,
+          py + 5
+        );
+        ctx.quadraticCurveTo(
+          px + CELL_SIZE * 0.75,
+          py + 8,
+          px + CELL_SIZE - 2,
+          py + 5
+        );
+        ctx.stroke();
+      }
+
       ctx.strokeStyle = "rgba(31, 41, 55, 0.15)";
       ctx.lineWidth = 1;
       ctx.strokeRect(px + 0.5, py + 0.5, CELL_SIZE - 1, CELL_SIZE - 1);
@@ -802,6 +851,10 @@ function drawMap() {
         ctx.fillStyle = info.textColor;
         ctx.font = "bold 14px Arial";
         ctx.fillText(info.letter, px + CELL_SIZE / 2, py + CELL_SIZE / 2 + 1);
+      } else if (hasWater) {
+        ctx.fillStyle = "#eafcff";
+        ctx.font = "bold 14px Arial";
+        ctx.fillText("~", px + CELL_SIZE / 2, py + CELL_SIZE / 2 + 1);
       }
     }
   }
@@ -914,8 +967,24 @@ function clearTile(char) {
   }
 }
 
-// Старт и финиш должны быть в единственном экземпляре
-function paintCell(x, y, char) {
+// Старт и финиш должны быть в единственном экземпляре.
+// layer === "water" правит водный слой, не трогая клетки и объекты.
+function paintCell(x, y, char, layer = "map") {
+  if (layer === "water") {
+    if (!waterGrid[y]) {
+      return false;
+    }
+
+    const value = char === "~" ? "~" : ".";
+
+    if (waterGrid[y][x] === value) {
+      return false;
+    }
+
+    waterGrid[y][x] = value;
+    return true;
+  }
+
   if (grid[y][x] === char) {
     return false;
   }
@@ -980,16 +1049,16 @@ function plotLine(x0, y0, x1, y1, callback) {
   }
 }
 
-function paintAt(cell, char) {
+function paintAt(cell, char, layer = "map") {
   let changed = false;
 
   if (lastCell) {
     plotLine(lastCell.x, lastCell.y, cell.x, cell.y, (x, y) => {
-      if (paintCell(x, y, char)) {
+      if (paintCell(x, y, char, layer)) {
         changed = true;
       }
     });
-  } else if (paintCell(cell.x, cell.y, char)) {
+  } else if (paintCell(cell.x, cell.y, char, layer)) {
     changed = true;
   }
 
@@ -1015,8 +1084,13 @@ function endStroke() {
 
   painting = false;
   lastCell = null;
+  strokeChar = null;
+  strokeLayer = "map";
 
-  if (strokeStart && rowsKey(strokeStart) !== gridKey(grid)) {
+  if (
+    strokeStart &&
+    snapshotKey(strokeStart) !== snapshotKey(snapshotGrid())
+  ) {
     undoStack.push(strokeStart);
 
     if (undoStack.length > MAX_UNDO) {
@@ -1160,12 +1234,13 @@ function applyRectFill() {
   }
 
   const rect = normalizeRect(rectStart, rectEnd);
+  const layer = selectedTile === "~" ? "water" : "map";
   const char = rectErase ? "." : selectedTile;
   let changed = false;
 
   for (let y = rect.y1; y <= rect.y2; y++) {
     for (let x = rect.x1; x <= rect.x2; x++) {
-      if (paintCell(x, y, char)) {
+      if (paintCell(x, y, char, layer)) {
         changed = true;
       }
     }
@@ -1241,10 +1316,11 @@ mapCanvas.addEventListener("pointerdown", event => {
 
   beginStroke();
 
-  const char =
+  strokeLayer = selectedTile === "~" ? "water" : "map";
+  strokeChar =
     event.button === 2 || currentTool === "erase" ? "." : selectedTile;
 
-  paintAt(cell, char);
+  paintAt(cell, strokeChar, strokeLayer);
 });
 
 mapCanvas.addEventListener("pointermove", event => {
@@ -1266,7 +1342,12 @@ mapCanvas.addEventListener("pointermove", event => {
     if (!cell) {
       lastCell = null;
     } else {
-      paintAt(cell, currentTool === "erase" ? "." : selectedTile);
+      paintAt(
+        cell,
+        strokeChar ??
+          (currentTool === "erase" ? "." : selectedTile),
+        strokeLayer
+      );
     }
   }
 
@@ -1431,9 +1512,15 @@ function updatePosition(cell) {
 
   const char = grid[cell.y] ? grid[cell.y][cell.x] : ".";
   const info = TILES[char] || TILES["."];
+  const wet =
+    waterGrid[cell.y]?.[cell.x] === "~" && char !== "G";
+  const label =
+    wet && char === "."
+      ? "Вода (слой)"
+      : info.name + (wet ? " (под водой)" : "");
 
   positionElement.textContent =
-    `Клетка: ${cell.x + 1}, ${cell.y + 1} — ${info.name}`;
+    `Клетка: ${cell.x + 1}, ${cell.y + 1} — ${label}`;
 }
 
 paintTool.addEventListener("click", () => setTool("paint"));
@@ -1510,7 +1597,7 @@ function gridRows() {
 }
 
 function validateLevel() {
-  return validateLevelRows(gridRows());
+  return validateLevelRows(gridRows(), rowsToStrings(waterGrid));
 }
 
 function updateStats() {
@@ -1556,15 +1643,16 @@ function updateValidation() {
 // ЗАГРУЗКА, СОХРАНЕНИЕ, ТЕСТ
 // ============================================
 
-function applyGrid(rows, name, id, markDirty, biome, author, note, pack) {
-  const cleanRows = normalizeLevelRows(rows);
+function applyGrid(rows, name, id, markDirty, biome, author, note, pack, water = null) {
+  const data = normalizeLevelData(rows, water);
 
-  if (!cleanRows) {
+  if (!data.rows || !data.water) {
     showToast("Карта не подходит: нужны строки одной длины (от 8 до 120 клеток).", "error");
     return false;
   }
 
-  grid = cleanRows.map(row => row.split(""));
+  grid = data.rows.map(row => row.split(""));
+  waterGrid = data.water.map(row => row.split(""));
 
   levelId = id || null;
   levelBiome = LEVEL_BIOMES.includes(biome) ? biome : "grass";
@@ -1741,7 +1829,8 @@ function loadSelectedLevel() {
       level.biome || "grass",
       level.author,
       level.note,
-      level.pack
+      level.pack,
+      level.water
     );
     showToast(`Загружен уровень «${level.name}».`);
   }
@@ -1763,6 +1852,7 @@ function saveCurrentLevel() {
     id: levelId,
     name: name,
     rows: rows,
+    water: rowsToStrings(waterGrid),
     biome: levelBiome,
     author: levelAuthor,
     note: levelNote,
@@ -1826,7 +1916,7 @@ function testCurrentLevel() {
   const name = levelNameInput.value.trim() || "Проверка уровня";
   const rows = rowsToStrings(grid);
 
-  if (!saveTestLevel({ name: name, rows: rows, biome: levelBiome, author: levelAuthor, note: levelNote, pack: levelPack })) {
+  if (!saveTestLevel({ name: name, rows: rows, water: rowsToStrings(waterGrid), biome: levelBiome, author: levelAuthor, note: levelNote, pack: levelPack })) {
     showToast("Не удалось подготовить уровень к проверке.", "error");
     return;
   }
@@ -1863,14 +1953,15 @@ function undo() {
   const previous = undoStack.pop();
 
   applyGrid(
-    previous,
+    previous.rows,
     levelNameInput.value,
     levelId,
     true,
     levelBiome,
     levelAuthor,
     levelNote,
-    levelPack
+    levelPack,
+    previous.water
   );
   showToast("Действие отменено");
 }
@@ -1885,14 +1976,15 @@ function redo() {
   const next = redoStack.pop();
 
   applyGrid(
-    next,
+    next.rows,
     levelNameInput.value,
     levelId,
     true,
     levelBiome,
     levelAuthor,
     levelNote,
-    levelPack
+    levelPack,
+    next.water
   );
   showToast("Действие возвращено");
 }
@@ -1923,20 +2015,28 @@ function applyResize() {
 
   const before = snapshotGrid();
   const nextGrid = [];
+  const nextWaterGrid = [];
 
   for (let y = 0; y < height; y++) {
     const row = new Array(width).fill(".");
+    const waterRow = new Array(width).fill(".");
 
     for (let x = 0; x < width; x++) {
       if (y < oldHeight && x < oldWidth) {
         row[x] = grid[y][x];
+
+        if (waterGrid[y]?.[x] === "~") {
+          waterRow[x] = "~";
+        }
       }
     }
 
     nextGrid.push(row);
+    nextWaterGrid.push(waterRow);
   }
 
   grid = nextGrid;
+  waterGrid = nextWaterGrid;
 
   undoStack.push(before);
   redoStack = [];
@@ -2473,7 +2573,8 @@ if (restoredDraft) {
     restoredDraft.biome || "grass",
     restoredDraft.author,
     restoredDraft.note,
-    restoredDraft.pack
+    restoredDraft.pack,
+    restoredDraft.water
   );
   loadSelect.value = "";
   showToast(
