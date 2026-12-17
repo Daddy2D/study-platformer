@@ -837,8 +837,9 @@ function buildSnow2() {
   put(g, 63, 19, "L");
 
   // Ледяная терраса (крюк поднимает на неё с земли) и верхние галереи.
-  rect(g, 94, 15, 112, 15, "G");
-  put(g, 100, 14, "A");
+  // Якорь висит левее террасы, чтобы нить шла мимо её края, а не сквозь G.
+  rect(g, 96, 15, 112, 15, "G");
+  put(g, 94, 14, "A");
   rect(g, 100, 10, 116, 10, "G");
   caveLadder(g, 99, 9, 14);
   rect(g, 108, 6, 118, 6, "G");
@@ -966,6 +967,8 @@ function buildSnow4() {
   snowPit(g, 62, 69);
 
   put(g, 19, 17, "A");
+  put(g, 35, 17, "A");
+  put(g, 65, 17, "A");
   put(g, 34, 19, "L");
   put(g, 37, 19, "L");
   put(g, 65, 19, "L");
@@ -1034,8 +1037,8 @@ function buildSnowSecret() {
   put(g, 16, 17, "A");
   put(g, 52, 17, "A");
   put(g, 88, 17, "A");
-  rect(g, 22, 15, 28, 15, "G");
-  put(g, 25, 14, "A");
+  rect(g, 24, 15, 28, 15, "G");
+  put(g, 22, 14, "A");
   put(g, 33, 19, "L");
   put(g, 36, 19, "L");
   put(g, 71, 19, "L");
@@ -1084,7 +1087,7 @@ function buildSnowSecret() {
   caveCoins(g, 48, 55, 18, 2);
   caveCoins(g, 68, 74, 17, 2);
   caveCoins(g, 84, 91, 18, 2);
-  caveCoins(g, 23, 27, 14, 2);
+  caveCoins(g, 24, 28, 14, 2);
   caveCoins(g, 99, 112, 15, 2);
   caveCoins(g, 103, 116, 11, 2);
   caveCoins(g, 107, 118, 7, 2);
@@ -1195,6 +1198,12 @@ function validateLevel(levelMeta, rows, water) {
 
   if (!isFinishReachable(rows).reachable) {
     problems.push("финиш недостижим");
+  }
+
+  // Снега проверяем по реальному одиночному прыжку (~3 клетки), а не по
+  // старой щедрой эвристике: высокие террасы должны браться крюком.
+  if (isSnow && !isFinishReachable(rows, { jumpRise: 2 }).reachable) {
+    problems.push("финиш недостижим при реальном прыжке (подъём выше 2 клеток)");
   }
 
   if (countChar(rows, "P") !== 1) {
@@ -1375,106 +1384,7 @@ function validateLevel(levelMeta, rows, water) {
       }
     }
 
-    const tops = topSurfaceRows(rows);
-    const connectors =
-      countChar(rows, "H") + countChar(rows, "V") + countChar(rows, "M");
 
-    if (tops.length < 5) {
-      problems.push(`ярусов ${tops.length}, нужно минимум 5`);
-    }
-
-    if (Math.min(...tops) > 8) {
-      problems.push("нет верхних опор на высоте y <= 8");
-    }
-
-    if (Math.max(...tops) < 20) {
-      problems.push("нет нижних опор на высоте y >= 20");
-    }
-
-    if (connectors < 5) {
-      problems.push(`вертикальных связок ${connectors}, нужно минимум 5`);
-    }
-
-    if (countChar(rows, "V") < 1) {
-      problems.push("нужна хотя бы одна вертикальная платформа V");
-    }
-
-    if (countChar(rows, "H") < 1) {
-      problems.push("нужна хотя бы одна лестница H");
-    }
-
-    for (const cell of findX(rows, "V")) {
-      let supportY = -1;
-
-      for (let y = cell.y + 1; y < height; y++) {
-        if (["G", "O", "M"].includes(rows[y][cell.x])) {
-          supportY = y;
-          break;
-        }
-      }
-
-      if (supportY < 0) {
-        problems.push(`под V на (${cell.x},${cell.y}) нет опоры`);
-        continue;
-      }
-
-      const gap =
-        supportY * TILE -
-        (cell.y * TILE + SETTINGS.movingPlatformVerticalRange);
-
-      if (gap < 0 || gap > 140) {
-        problems.push(
-          `V на (${cell.x},${cell.y}) недосягаема снизу (зазор ${gap}px)`
-        );
-      }
-    }
-
-    const gateColumns = new Set(
-      [...findX(rows, "J"), ...findX(rows, "I")].map(cell => cell.x)
-    );
-
-    for (const gx of gateColumns) {
-      const ys = [];
-
-      for (let y = 0; y < height; y++) {
-        if (rows[y][gx] === "J" || rows[y][gx] === "I") {
-          ys.push(y);
-        }
-      }
-
-      const topY = Math.min(...ys);
-      let leak = null;
-
-      for (let y = 0; y < topY && !leak; y++) {
-        for (let x = Math.max(0, gx - 5); x <= Math.min(width - 1, gx + 5); x++) {
-          if (["G", "O", "M", "V"].includes(rows[y][x])) {
-            leak = `(${x},${y})`;
-            break;
-          }
-        }
-      }
-
-      if (leak) {
-        problems.push(`решётка x=${gx} обходится платформой ${leak}`);
-      }
-    }
-
-    for (const boss of findX(rows, "Z")) {
-      let ceiling = null;
-
-      for (let y = boss.y - 4; y < boss.y && !ceiling; y++) {
-        for (let x = boss.x - 6; x <= boss.x + 2; x++) {
-          if (y >= 0 && ["G", "O", "M", "V"].includes(rows[y]?.[x])) {
-            ceiling = `(${x},${y})`;
-            break;
-          }
-        }
-      }
-
-      if (ceiling) {
-        problems.push(`над боссом Z мало места: платформа ${ceiling}`);
-      }
-    }
   }
 
   if (isSnow) {
@@ -1555,6 +1465,12 @@ function validateLevel(levelMeta, rows, water) {
       }
     }
 
+
+  }
+
+
+  // Общая структура пещер и снегов: ярусы, подъёмники, решётки, запас над боссом.
+  if (isCaves || isSnow) {
     const tops = topSurfaceRows(rows);
     const connectors =
       countChar(rows, "H") + countChar(rows, "V") + countChar(rows, "M");

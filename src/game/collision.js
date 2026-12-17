@@ -114,6 +114,12 @@ export function blockedAt(rect) {
     }
   }
 
+  for (const block of state.breakableBlocks || []) {
+    if (!block.broken && intersects(rect, block)) {
+      return true;
+    }
+  }
+
   return false;
 }
 

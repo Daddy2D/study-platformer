@@ -247,4 +247,60 @@ describe("isFinishReachable", () => {
     expect(isFinishReachable(rowsWithAnchor).reachable).toBe(true);
     expect(isFinishReachable(withoutAnchor).reachable).toBe(false);
   });
+
+  it("крюк не тянет сквозь твёрдую плиту", () => {
+    const free = [
+      "........................",
+      "........................",
+      "............A...........",
+      ".P....................X.",
+      "GGGGGGGG........GGGGGGGG",
+      "GGGGGGGG........GGGGGGGG"
+    ];
+    const walled = [
+      "...........G............",
+      "...........G............",
+      "...........GA...........",
+      free[3],
+      free[4],
+      free[5]
+    ];
+
+    expect(isFinishReachable(free).reachable).toBe(true);
+    expect(isFinishReachable(walled).reachable).toBe(false);
+  });
+
+  it("крюк достаёт только в пределах 6 клеток по прямой", () => {
+    const diagonal = [
+      "...............A..........",
+      "..........................",
+      "..........................",
+      "..........................",
+      "..........................",
+      "..........................",
+      "..........................",
+      ".P......................X.",
+      "GGGGGGGGGG........GGGGGGGG",
+      "GGGGGGGGGG........GGGGGGGG"
+    ];
+
+    // От края левого берега (9,7) до якоря (15,4) — 6.7 клетки: по квадрату
+    // старая проверка пропустила бы, по реальному радиусу крюка — нет.
+    expect(isFinishReachable(diagonal).reachable).toBe(false);
+  });
+
+  it("строгий предел прыжка не пускает на уступ в три клетки", () => {
+    const rows = [
+      "............",
+      "............",
+      ".....X......",
+      "..GGGGGGG...",
+      "............",
+      ".P..........",
+      "GGGGGGGGGGGG"
+    ];
+
+    expect(isFinishReachable(rows).reachable).toBe(true);
+    expect(isFinishReachable(rows, { jumpRise: 2 }).reachable).toBe(false);
+  });
 });

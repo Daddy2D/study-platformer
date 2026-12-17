@@ -387,7 +387,10 @@ describe("пак миров: Снежные шпили", () => {
       expect(rows[0].length, id).toBeLessThanOrEqual(120);
       expect(validateLevelRows(rows, water).errors, id).toEqual([]);
       expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
-      expect(isFinishReachable(rows).reachable, id).toBe(true);
+      expect(
+        isFinishReachable(rows, { jumpRise: 2 }).reachable,
+        id
+      ).toBe(true);
       expect(count(rows, "~"), id).toBe(0);
       expect(count(water, "~"), id).toBe(0);
     }

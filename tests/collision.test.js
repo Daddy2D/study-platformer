@@ -9,6 +9,7 @@ beforeEach(() => {
   state.doors = [];
   state.gates = [];
   state.pushBlocks = [];
+  state.breakableBlocks = [];
 });
 
 function solidRects() {
@@ -57,5 +58,15 @@ describe("столкновения с новыми объектами", () => {
     expect(solidAt(10, 10)).toBe(true);
     expect(solidAt(10, 100)).toBe(false);
     expect(solidRects()).toHaveLength(1);
+  });
+
+  it("целый разрушаемый блок держит игрока, сломанный — нет", () => {
+    const block = { ...CELL, broken: false };
+    state.breakableBlocks = [block];
+
+    expect(blockedAt({ x: 90, y: 90, w: 20, h: 20 })).toBe(true);
+
+    block.broken = true;
+    expect(blockedAt({ x: 90, y: 90, w: 20, h: 20 })).toBe(false);
   });
 });

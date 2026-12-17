@@ -9,9 +9,12 @@
 import { hasSupportBelow, tileAt } from "./level-tiles.js";
 
 // Насколько высоко и далеко можно прыгнуть (в клетках).
-// Двойной прыжок поднимает примерно на пять клеток.
+// Общая эвристика для старых карт: прыжок с двойным подъёмом.
+// Строгие проверки (снега) передают реальный предел options.jumpRise = 2:
+// одиночный прыжок (jumpForce −13, gravity 0.6) поднимает ~140 px.
 const JUMP_RISE = 5;
 const JUMP_DISTANCE = 4;
+const HOOK_RANGE = 6;
 const SPRING_RISE = 8;
 const SPRING_DISTANCE = 6;
 const MAX_DISTANCE = 6;
@@ -20,7 +23,11 @@ const LADDER_RADIUS = 2;
 // Платформы, которые могут висеть над ямой
 const FLOATING_PLATFORMS = new Set(["M", "V", "L", "O"]);
 
-export function isFinishReachable(rawRows) {
+export function isFinishReachable(rawRows, options = {}) {
+  const jumpRise = Number.isFinite(options.jumpRise)
+    ? options.jumpRise
+    : JUMP_RISE;
+
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
     return { reachable: false, reason: "нет карты" };
   }
@@ -143,11 +150,17 @@ export function isFinishReachable(rawRows) {
 
         const next = nodes.get(cellKey(node.x + dx, node.y + dy));
 
-        if (!next || !canMove(node, next, dx, dy)) {
+        if (!next || !canMove(node, next, dx, dy, jumpRise)) {
           continue;
         }
 
-        if (!pathClear(rows, node, next, blocks)) {
+        const viaHook = node.anchor || next.anchor;
+
+        if (
+          viaHook
+            ? !lineClear(rows, node, next, blocks)
+            : !pathClear(rows, node, next, blocks)
+        ) {
           continue;
         }
 
@@ -167,12 +180,12 @@ export function isFinishReachable(rawRows) {
   };
 }
 
-function canMove(from, to, dx, dy) {
+function canMove(from, to, dx, dy, jumpRise) {
   const distance = Math.abs(dx);
 
-  // Крюк тянет до 6 клеток и подбрасывает вверх
+  // Крюк тянет до 6 клеток по прямой (евклидово), а не по квадрату
   if (from.anchor || to.anchor) {
-    return distance <= 6 && Math.abs(dy) <= 6;
+    return Math.hypot(dx, dy) <= HOOK_RANGE;
   }
 
   // Лестница соединяет соседние клетки, включая ступеньку на платформу
@@ -193,11 +206,31 @@ function canMove(from, to, dx, dy) {
       return rise <= SPRING_RISE && distance <= SPRING_DISTANCE;
     }
 
-    return rise <= JUMP_RISE && distance <= JUMP_DISTANCE;
+    return rise <= jumpRise && distance <= JUMP_DISTANCE;
   }
 
   // Вниз или по ровному: прыжок с падением или шаг
   return distance <= MAX_DISTANCE;
+}
+
+// Прямая видимость из клетки в клетку — так крюк тянет игрока
+// к якорю: любой твёрдый тайл на отрезке обрывает подтягивание.
+function lineClear(rows, from, to, blocks) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) * 4));
+
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const x = Math.round(from.x + dx * t);
+    const y = Math.round(from.y + dy * t);
+
+    if ((x !== from.x || y !== from.y) && blocks(x, y)) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 // Проверяем, что путь не проходит сквозь землю и блоки.

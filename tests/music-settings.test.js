@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
+import { MUSIC_MOODS } from "../src/core/music.js";
 import {
   getMusicSettings,
   saveMusicSettings
@@ -64,5 +66,13 @@ describe("настройки музыки", () => {
       tempo: 96,
       seed: 1
     });
+  });
+
+  it("в панели звука можно выбрать каждое настроение музыки", () => {
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+    for (const mood of MUSIC_MOODS) {
+      expect(html).toContain(`<option value="${mood.id}">`);
+    }
   });
 });
