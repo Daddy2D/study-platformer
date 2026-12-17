@@ -44,6 +44,7 @@ export const player = {
   standingPlatform: null,
   climbing: false,
   inWater: false,
+  facing: 1,
   prevY: 100
 };
 
@@ -426,6 +427,10 @@ export function updatePlayer() {
 
   if (keys.ArrowRight || keys.KeyD) {
     input += 1;
+  }
+
+  if (input !== 0) {
+    player.facing = input > 0 ? 1 : -1;
   }
 
   const speedFactor = swimming ? SETTINGS.swimSpeedFactor : 1;

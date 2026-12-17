@@ -32,9 +32,19 @@ describe("реестр спрайтов", () => {
       "abilityHook",
       "abilityGlide",
       "skyBoss",
-      "finalBoss"
+      "finalBoss",
+      "shooter"
     ]) {
       expect(SPRITES[key], key).toBeTruthy();
+    }
+  });
+
+  it("старые враги перешли на новые векторные спрайты", () => {
+    expect(SPRITES.enemy).toBe("sprites/enemy.svg");
+    expect(SPRITES.shooter).toBe("sprites/shooter.svg");
+    expect(fs.statSync("public/sprites/player.svg").size).toBeGreaterThan(300);
+    for (const key of ["boss", "snowBoss", "castleBoss"]) {
+      expect(fs.statSync(`public/${SPRITES[key]}`).size, key).toBeGreaterThan(500);
     }
   });
 });

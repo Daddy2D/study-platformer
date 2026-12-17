@@ -356,7 +356,7 @@ function drawEnemy(enemy) {
   const forest = state.currentBiome === "forest";
 
   drawSprite(
-    forest ? "enemyForest" : "enemy",
+    enemy.shooter ? "shooter" : forest ? "enemyForest" : "enemy",
     enemy.shooter ? "#e67e22" : forest ? "#5a9d4f" : "#d94f4f",
     enemy.x,
     enemy.y,
@@ -1918,7 +1918,7 @@ function drawWorld() {
     ctx.save();
     ctx.translate(player.x + player.w / 2, player.y + player.h / 2 + offsetY);
     ctx.rotate(rotation);
-    ctx.scale(scaleX, scaleY);
+    ctx.scale(scaleX * (player.facing || 1), scaleY);
 
     if (state.gliding) {
       // Раскрытые крылья планера за спиной.
