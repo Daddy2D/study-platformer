@@ -8,6 +8,7 @@ import {
 import { TILE_CHARS, validateLevelRows } from "../core/level-format.js";
 import { playSound } from "../core/sound.js";
 import { resetEffects, spawnMuzzleFlash } from "../core/effects.js";
+import { resetMechanics } from "./mechanics.js";
 import { intersects, clamp } from "./collision.js";
 import { player, placePlayer } from "./player.js";
 import { createBoss } from "./boss.js";
@@ -351,6 +352,7 @@ export function loadLevel(index) {
   state.ladders.length = 0;
   state.saws.length = 0;
   state.cannons.length = 0;
+  resetMechanics();
 
   state.boss = null;
   state.bossDefeated = false;
@@ -567,6 +569,28 @@ export function loadLevel(index) {
           y: py,
           w: SETTINGS.exitWidth,
           h: SETTINGS.exitHeight
+        });
+      }
+
+      if (char === "U" || char === "Q") {
+        state.switches.push({
+          x: px,
+          y: py,
+          w: TILE,
+          h: TILE,
+          group: char === "U" ? "gold" : "blue",
+          on: false
+        });
+      }
+
+      if (char === "J" || char === "I") {
+        state.gates.push({
+          x: px,
+          y: py,
+          w: TILE,
+          h: TILE,
+          group: char === "J" ? "gold" : "blue",
+          open: false
         });
       }
     }

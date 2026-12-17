@@ -95,6 +95,10 @@ window.addEventListener("keydown", event => {
     state.menuPressed = true;
   }
 
+  if (event.code === "KeyE") {
+    state.interactPressed = true;
+  }
+
   if (event.code === "KeyM") {
     toggleSound();
   }
@@ -163,6 +167,7 @@ window.addEventListener("blur", () => {
 
   state.jumpPressed = false;
   state.clickPressed = false;
+  state.interactPressed = false;
   state.mouseOnCanvas = false;
   state.mouseX = -1000;
   state.mouseY = -1000;

@@ -44,7 +44,7 @@ export function isSoundEnabled() {
 }
 
 function ensureAudio() {
-  if (!soundEnabled) {
+  if (!soundEnabled || typeof window === "undefined") {
     return false;
   }
 
@@ -329,18 +329,20 @@ export function toggleSound() {
 }
 
 // Музыка замолкает, когда вкладка скрыта, и возвращается вместе со звуком.
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    stopMusic();
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopMusic();
 
-    if (audioContext) {
-      audioContext.suspend();
+      if (audioContext) {
+        audioContext.suspend();
+      }
+
+      return;
     }
 
-    return;
-  }
-
-  if (soundEnabled && ensureAudio()) {
-    startMusic();
-  }
-});
+    if (soundEnabled && ensureAudio()) {
+      startMusic();
+    }
+  });
+}

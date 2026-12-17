@@ -44,6 +44,7 @@ import {
   checkSaws
 } from "./player.js";
 import { updateEnemy, updateBullets } from "./enemies.js";
+import { handleInteract } from "./mechanics.js";
 import { intersects, clamp } from "./collision.js";
 import { updateBoss } from "./boss.js";
 import {
@@ -709,6 +710,7 @@ function clearOneShotInput() {
   state.downPressed = false;
   state.leftPressed = false;
   state.rightPressed = false;
+  state.interactPressed = false;
   state.mouseMoved = false;
 }
 
@@ -933,6 +935,7 @@ function updateGame() {
 
   updateMovingPlatforms();
   updateSaws();
+  handleInteract(player);
   updatePlayer();
   updateFallingPlatforms();
   updateEffects();

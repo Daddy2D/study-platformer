@@ -33,6 +33,10 @@ export const MAX_LEVEL_HEIGHT = LEVEL_LIMITS.maxHeight;
 export const CUSTOM_LEVEL_BIOMES = LEVEL_BIOMES;
 
 export function readStorage(key, fallback) {
+  if (typeof localStorage === "undefined") {
+    return fallback;
+  }
+
   try {
     const raw = localStorage.getItem(key);
 
@@ -48,6 +52,10 @@ export function readStorage(key, fallback) {
 }
 
 export function writeStorage(key, value) {
+  if (typeof localStorage === "undefined") {
+    return false;
+  }
+
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
