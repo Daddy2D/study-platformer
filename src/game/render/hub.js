@@ -203,6 +203,39 @@ function drawPortal(ctx, object, profile, nowMs, reducedMotion) {
   }
 }
 
+
+function drawFinaleGlow(ctx, nowMs, reducedMotion) {
+  const x = HUB_LANTERN.x * TILE;
+  const y = HUB_LANTERN.y * TILE;
+  const w = HUB_LANTERN.w * TILE;
+  const h = HUB_LANTERN.h * TILE;
+  const cx = x + w / 2;
+  const cy = y + h * 0.42;
+  const pulse = reducedMotion ? 1 : 1 + 0.04 * Math.sin(nowMs / 700);
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const glow = ctx.createRadialGradient(cx, cy, 10, cx, cy, 260 * pulse);
+  glow.addColorStop(0, "rgba(255, 224, 150, 0.42)");
+  glow.addColorStop(0.5, "rgba(255, 170, 90, 0.16)");
+  glow.addColorStop(1, "rgba(255, 170, 90, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 260 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255, 226, 150, 0.30)";
+  ctx.lineWidth = 6;
+  for (let index = 0; index < 12; index++) {
+    const angle = (index / 12) * Math.PI * 2 + (reducedMotion ? 0 : nowMs / 5000);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * 54, cy + Math.sin(angle) * 54);
+    ctx.lineTo(cx + Math.cos(angle) * 150 * pulse, cy + Math.sin(angle) * 150 * pulse);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawLantern(ctx, beams, nowMs, reducedMotion) {
   const x = HUB_LANTERN.x * TILE;
   const y = HUB_LANTERN.y * TILE;
@@ -359,6 +392,10 @@ export function drawHub(ctx, width, height, profile, nearby, nowMs, reducedMotio
   }
 
   drawLantern(ctx, beams, nowMs, reducedMotion);
+
+  if (beams >= 5) {
+    drawFinaleGlow(ctx, nowMs, reducedMotion);
+  }
 
   for (const object of HUB_OBJECTS) {
     if (object.type === "portal") {

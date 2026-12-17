@@ -69,6 +69,7 @@ import { loadProfile, saveProfile } from "../core/profile.js";
 import {
   applyLevelResult,
   buyUpgrade,
+  countBeams,
   getShopView,
   getWorldMapView,
   isLevelUnlocked,
@@ -1061,6 +1062,19 @@ function updateHubFlow() {
   }
 
   const { activated } = updateHub();
+
+  // Финальная сцена: с пятью лучами Смотритель благодарит игрока один раз.
+  if (
+    countBeams(state.profile) >= 5 &&
+    !(state.profile.story?.seen || []).includes("finale")
+  ) {
+    const { profile, line } = talkToKeeper(state.profile);
+    state.profile = profile;
+    saveProfile(profile);
+    openDialogue("Смотритель", [line.text]);
+    clearOneShotInput();
+    return;
+  }
 
   if (activated) {
     const action = activateHubObject(activated, state.profile);

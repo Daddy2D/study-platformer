@@ -68,12 +68,14 @@ describe("данные миров", () => {
       "forest",
       "caves",
       "snow",
-      "sky"
+      "sky",
+      "castle"
     ]);
     expect(findWorld("forest").name).toBe("Шёпот леса");
     expect(findWorld("caves").name).toBe("Хрустальные пещеры");
     expect(findWorld("snow").name).toBe("Снежные шпили");
     expect(findWorld("sky").name).toBe("Небесные сады");
+    expect(findWorld("castle").name).toBe("Каменный замок");
     expect(findWorld("nope")).toBeNull();
   });
 
@@ -135,6 +137,27 @@ describe("данные миров", () => {
     expect(getWorldLevel("sky", "sky-4").bossName).toBe("Небесный страж");
     expect(getWorldLevel("sky", "nope")).toBeNull();
   });
+
+  it("у замка 4 основных уровня и секретный, все способности", () => {
+    expect(getMainLevels("castle").map(level => level.id)).toEqual([
+      "castle-1",
+      "castle-2",
+      "castle-3",
+      "castle-4"
+    ]);
+    expect(getWorldLevel("castle", "castle-secret").kind).toBe("secret");
+    expect(getWorldLevel("castle", "castle-3").hasRelic).toBe(true);
+    expect(getWorldLevel("castle", "castle-4").bossType).toBe("king");
+    expect(getWorldLevel("castle", "castle-4").bossName).toBe("Каменный король");
+    expect(getWorldLevel("castle", "nope")).toBeNull();
+
+    for (const id of ["castle-1", "castle-2", "castle-3", "castle-4", "castle-secret"]) {
+      const level = getWorldLevel("castle", id);
+      expect(level.requiredAbilities, id).toEqual(
+        expect.arrayContaining(["push", "swim", "hook", "glide"])
+      );
+    }
+  });
 });
 
 describe("правила Большого мира", () => {
@@ -170,6 +193,9 @@ describe("правила Большого мира", () => {
     expect(isLevelUnlocked(withBeams(2), "sky", "sky-1")).toBe(false);
     expect(isLevelUnlocked(withBeams(3), "sky", "sky-1")).toBe(true);
     expect(isLevelUnlocked(withBeams(3), "sky", "sky-2")).toBe(false);
+    expect(isLevelUnlocked(withBeams(3), "castle", "castle-1")).toBe(false);
+    expect(isLevelUnlocked(withBeams(4), "castle", "castle-1")).toBe(true);
+    expect(isLevelUnlocked(withBeams(4), "castle", "castle-2")).toBe(false);
     expect(isLevelUnlocked(empty, "forest", "nope")).toBe(false);
 
     const afterFirst = applyLevelResult(empty, "forest", "forest-1", {
@@ -433,6 +459,73 @@ describe("правила Большого мира", () => {
       getWorldMapView(grantRelic(afterFirst, "sky").profile, "sky").levels[4]
         .unlocked
     ).toBe(true);
+  });
+
+  it("четыре основных уровня замка дают пятый луч, секрет — за реликвией", () => {
+    let profile = withBeams(4);
+
+    for (const levelId of ["castle-1", "castle-2", "castle-3"]) {
+      const result = applyLevelResult(profile, "castle", levelId, {
+        coins: 0,
+        stars: 0
+      });
+      profile = result.profile;
+      expect(result.gains.beamGained).toBe(false);
+    }
+
+    const fourth = applyLevelResult(profile, "castle", "castle-4", {
+      coins: 0,
+      stars: 0
+    });
+    expect(fourth.gains.beamGained).toBe(true);
+    expect(fourth.profile.worlds.castle.beam).toBe(true);
+    expect(countBeams(fourth.profile)).toBe(5);
+
+    const view = getWorldMapView(withBeams(4), "castle");
+    expect(view.world.biome).toBe("castle");
+    expect(view.levels.map(level => level.id)).toEqual([
+      "castle-1",
+      "castle-2",
+      "castle-3",
+      "castle-4",
+      "castle-secret"
+    ]);
+    expect(view.levels[0].unlocked).toBe(true);
+    expect(view.levels[1].unlocked).toBe(false);
+    expect(view.levels[4].unlocked).toBe(false);
+    const afterFirst = applyLevelResult(withBeams(4), "castle", "castle-1", {
+      coins: 0,
+      stars: 1
+    }).profile;
+    expect(getWorldMapView(afterFirst, "castle").levels[1].unlocked).toBe(true);
+    expect(
+      getWorldMapView(grantRelic(afterFirst, "castle").profile, "castle").levels[4]
+        .unlocked
+    ).toBe(true);
+  });
+
+  it("Смотритель говорит о замке с 4 лучами и о финале с 5", () => {
+    const fourth = talkToKeeper(withBeams(4));
+    expect(fourth.line).toEqual({
+      id: "castleOpen",
+      stage: 2,
+      text: KEEPER_LINES.castleOpen
+    });
+    expect(fourth.profile.story.keeperStage).toBe(2);
+    expect(fourth.profile.story.seen).toContain("castleOpen");
+
+    const fifth = talkToKeeper(withBeams(5));
+    expect(fifth.line).toEqual({
+      id: "finale",
+      stage: 3,
+      text: KEEPER_LINES.finale
+    });
+    expect(fifth.profile.story.keeperStage).toBe(3);
+    expect(fifth.profile.story.seen.filter(id => id === "finale")).toHaveLength(1);
+
+    const again = talkToKeeper(fifth.profile);
+    expect(again.line.id).toBe("finale");
+    expect(again.profile.story.seen.filter(id => id === "finale")).toHaveLength(1);
   });
 
   it("grantAbility и grantRelic не мутируют вход", () => {

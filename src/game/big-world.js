@@ -194,10 +194,17 @@ export function applyLevelResult(profile, worldId, levelId, run) {
 export function talkToKeeper(profile) {
   const next = cloneProfile(profile);
   const beams = countBeams(profile);
-  const line =
-    beams === 0
-      ? { id: "intro", stage: 0, text: KEEPER_LINES.intro }
-      : { id: "forestDone", stage: 1, text: KEEPER_LINES.forestDone };
+  let line;
+
+  if (beams === 0) {
+    line = { id: "intro", stage: 0, text: KEEPER_LINES.intro };
+  } else if (beams < 4) {
+    line = { id: "forestDone", stage: 1, text: KEEPER_LINES.forestDone };
+  } else if (beams === 4) {
+    line = { id: "castleOpen", stage: 2, text: KEEPER_LINES.castleOpen };
+  } else {
+    line = { id: "finale", stage: 3, text: KEEPER_LINES.finale };
+  }
 
   if (!next.story) {
     next.story = createEmptyProfile().story;

@@ -16,7 +16,11 @@ export const KEEPER_LINES = {
     "Фонарь Перекрёстка погас, и миры задремали. Принеси по лучу из каждого мира — и он снова загорится.",
   forestDone:
     "Луч в Фонаре! Другие проснувшиеся миры тоже ждут своих лучей.",
-  sleeping: "Этот мир ещё спит. Его дорога откроется позже."
+  sleeping: "Этот мир ещё спит. Его дорога откроется позже.",
+  castleOpen:
+    "Четвёртый луч разбудил Замок! Его ворота открыты — там ждёт последний страж.",
+  finale:
+    "Фонарь горит! Спасибо, странник: все миры проснулись, и дороги снова открыты. Пусть путь домой будет тёплым."
 };
 
 export const WORLDS = [
@@ -310,9 +314,70 @@ export const WORLDS = [
     tagline: "Последняя дверь и сердце Фонаря",
     biome: "castle",
     unlockBeams: 4,
-    ready: false,
+    ready: true,
     ability: null,
-    levels: []
+    levels: [
+      {
+        id: "castle-1",
+        name: "Ворота замка",
+        order: 0,
+        kind: "main",
+        note: "Знакомство с Каменным замком: кнопки, блоки и ров",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "castle-2",
+        name: "Огненные галереи",
+        order: 1,
+        kind: "main",
+        note: "Галереи, подъёмники и все способности разом",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "castle-3",
+        name: "Часовня теней",
+        order: 2,
+        kind: "main",
+        note: "Тайная часовня с реликвией замка",
+        grantsAbility: null,
+        hasRelic: true,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "castle-4",
+        name: "Тронный зал",
+        order: 3,
+        kind: "main",
+        note: "Финал Большого мира и Каменный король",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: "king",
+        bossName: "Каменный король"
+      },
+      {
+        id: "castle-secret",
+        name: "Подземелье Фонаря",
+        order: 4,
+        kind: "secret",
+        note: "Секретный уровень за реликвию",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: null,
+        bossName: ""
+      }
+    ]
   }
 ];
 

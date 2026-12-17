@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyProfile } from "../src/core/profile.js";
-import { KEEPER_LINES, WORLDS } from "../src/data/worlds.js";
+import { WORLDS } from "../src/data/worlds.js";
 import {
   HUB_COLS,
   HUB_LANTERN,
@@ -140,8 +140,11 @@ describe("данные хаба", () => {
     expect(getHubPrompt(object("sky"), profileWithBeams(3))).toBe(
       "Войти: «Небесные сады»"
     );
-    expect(getHubPrompt(object("castle"), empty)).toBe(
-      "«Каменный замок»: мир ещё спит"
+    expect(getHubPrompt(object("castle"), profileWithBeams(3))).toBe(
+      "«Каменный замок»: нужно лучей 4"
+    );
+    expect(getHubPrompt(object("castle"), profileWithBeams(4))).toBe(
+      "Войти: «Каменный замок»"
     );
     expect(getHubPrompt(object("classic"), empty)).toBe("Классика: 8 уровней");
     expect(getHubPrompt(objectOfType("keeper"), empty)).toBe(
@@ -179,10 +182,14 @@ describe("данные хаба", () => {
       kind: "world",
       worldId: "sky"
     });
-    expect(activateHubObject(object("castle"), empty)).toEqual({
+    expect(activateHubObject(object("castle"), profileWithBeams(3))).toEqual({
       kind: "message",
       speaker: "Смотритель",
-      lines: [KEEPER_LINES.sleeping]
+      lines: ["Нужно лучей: 4, а у тебя 3."]
+    });
+    expect(activateHubObject(object("castle"), profileWithBeams(4))).toEqual({
+      kind: "world",
+      worldId: "castle"
     });
     expect(activateHubObject(object("snow"), profileWithBeams(1))).toEqual({
       kind: "message",
