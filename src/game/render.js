@@ -26,6 +26,7 @@ import {
   getTileEdgeMask,
   getTileVariant
 } from "./render/tiles.js";
+import { collectLights, drawLighting } from "./render/lighting.js";
 
 // ============================================
 // ОТРИСОВКА
@@ -1537,6 +1538,22 @@ function drawWorld() {
   drawEffectOverlay(ctx);
 
   ctx.restore();
+
+  const lights = collectLights(state, biomeKit, state.tuning);
+  const screenLights = lights.map(light => ({
+    ...light,
+    x: light.x - camX - shakeX,
+    y: light.y - camY - shakeY
+  }));
+
+  drawLighting(
+    ctx,
+    canvas.width,
+    canvas.height,
+    biomeKit,
+    screenLights,
+    reducedMotion
+  );
 
   drawScreenFlash(ctx);
   drawWeather(ctx, biomeKit, camX, camY, Date.now(), reducedMotion);

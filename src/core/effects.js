@@ -469,6 +469,105 @@ export function spawnBreakBurst(x, y, color = "#c08a4a") {
   spawnDust(x, y, 6);
 }
 
+// ============================================
+// ЭФФЕКТЫ БОЛЬШОГО МИРА
+// ============================================
+
+function scaledCount(count) {
+  return prefersReducedMotion() ? Math.max(2, Math.round(count * 0.4)) : count;
+}
+
+export function spawnSwitchBurst(x, y, color = "#f1c40f") {
+  spawnRing(x, y, color, { radius: 4, speed: 2.4, width: 2, life: 14 });
+  spawnBurst(x, y, {
+    colors: [color, "#fff6c8"],
+    count: scaledCount(8),
+    speed: 1.6,
+    gravity: 0.08,
+    life: [10, 20],
+    size: [1.5, 3],
+    shape: "spark",
+    lift: 0.6
+  });
+}
+
+export function spawnGateBurst(x, y, color = "#f1c40f") {
+  spawnBurst(x, y, {
+    colors: [color, "#fff6c8"],
+    count: scaledCount(10),
+    speed: 1.4,
+    gravity: 0.05,
+    life: [14, 26],
+    size: [2, 4],
+    shape: "dot",
+    layer: "back",
+    lift: 0.3
+  });
+}
+
+export function spawnPushDust(x, y) {
+  spawnBurst(x, y, {
+    colors: [
+      "rgba(220, 210, 190, 0.8)",
+      "rgba(160, 150, 130, 0.55)",
+      "rgba(255, 255, 255, 0.35)"
+    ],
+    count: scaledCount(6),
+    speed: 1.1,
+    gravity: 0.02,
+    life: [14, 24],
+    size: [2, 5],
+    shape: "dot",
+    layer: "back",
+    lift: 0.2
+  });
+}
+
+export function spawnAbilityBurst(x, y) {
+  spawnRing(x, y, "#9fe8ff", { radius: 6, speed: 4, width: 3, life: 22 });
+  spawnFlash(x, y, "#d8f7ff", { radius: 34, life: 16 });
+  spawnBurst(x, y, {
+    colors: ["#9fe8ff", "#eafcff", "#5fc7e8"],
+    count: scaledCount(18),
+    speed: 3,
+    gravity: 0.04,
+    life: [18, 34],
+    size: [2, 4],
+    shape: "spark",
+    lift: 1
+  });
+}
+
+export function spawnRelicBurst(x, y) {
+  spawnRing(x, y, "#ffd75e", { radius: 8, speed: 3.6, width: 3, life: 24 });
+  spawnFlash(x, y, "#fff6c8", { radius: 40, life: 18 });
+  spawnBurst(x, y, {
+    colors: ["#ffd75e", "#fff6c2", "#ffb347"],
+    count: scaledCount(20),
+    speed: 2.8,
+    gravity: 0.03,
+    life: [20, 40],
+    size: [2, 5],
+    shape: "star",
+    lift: 0.9
+  });
+}
+
+export function spawnPortalBurst(x, y, color = "#8bd3ff") {
+  spawnRing(x, y, color, { radius: 10, speed: 3.2, width: 3, life: 24 });
+  spawnRing(x, y, "#ffffff", { radius: 4, speed: 2.2, width: 2, life: 18 });
+  spawnBurst(x, y, {
+    colors: [color, "#ffffff", "#c9f0ff"],
+    count: scaledCount(16),
+    speed: 2.4,
+    gravity: 0.01,
+    life: [18, 34],
+    size: [2, 4],
+    shape: "spark",
+    lift: 0.6
+  });
+}
+
 export function spawnLevelCompleteBurst(x, y, width = 0, height = 0) {
   if (width > 0 && height > 0) {
     spawnUiConfetti(width, height, 120);

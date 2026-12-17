@@ -4,14 +4,20 @@ import {
   addScreenShake,
   getEffectStats,
   resetEffects,
+  spawnAbilityBurst,
   spawnBurst,
   spawnBulletImpact,
   spawnConfetti,
   spawnFloatingText,
+  spawnGateBurst,
   spawnLevelCompleteBurst,
   spawnMuzzleFlash,
   spawnParticles,
+  spawnPortalBurst,
+  spawnPushDust,
+  spawnRelicBurst,
   spawnScreenFlash,
+  spawnSwitchBurst,
   updateEffects
 } from "../src/core/effects.js";
 import { state } from "../src/core/state.js";
@@ -104,5 +110,51 @@ describe("эффекты", () => {
     expect(getEffectStats().confetti).toBe(24);
     expect(getEffectStats().screenFlashes).toBe(0);
     expect(state.screenShake).toBeCloseTo(3.5);
+  });
+
+  it("кнопка, решётка и толчок дают частицы", () => {
+    spawnSwitchBurst(0, 0, "#f1c40f");
+    expect(getEffectStats().particles).toBeGreaterThan(0);
+    expect(getEffectStats().rings).toBeGreaterThan(0);
+    resetEffects();
+
+    spawnGateBurst(0, 0, "#f1c40f");
+    expect(getEffectStats().particles).toBeGreaterThan(0);
+    resetEffects();
+
+    spawnPushDust(0, 0);
+    expect(getEffectStats().particles).toBeGreaterThan(0);
+  });
+
+  it("способность, реликвия и портал дают вспышки и кольца", () => {
+    spawnAbilityBurst(0, 0);
+    expect(getEffectStats().particles).toBeGreaterThan(0);
+    expect(getEffectStats().rings).toBeGreaterThan(0);
+    expect(getEffectStats().flashes).toBeGreaterThan(0);
+    resetEffects();
+
+    spawnRelicBurst(0, 0);
+    expect(getEffectStats().particles).toBeGreaterThan(0);
+    expect(getEffectStats().rings).toBeGreaterThan(0);
+    expect(getEffectStats().flashes).toBeGreaterThan(0);
+    resetEffects();
+
+    spawnPortalBurst(0, 0, "#8bd3ff");
+    expect(getEffectStats().particles).toBeGreaterThan(0);
+    expect(getEffectStats().rings).toBeGreaterThan(0);
+  });
+
+  it("новые эффекты скромнее при prefers-reduced-motion", () => {
+    globalThis.window = { matchMedia: () => ({ matches: true }) };
+    spawnAbilityBurst(0, 0);
+    const reduced = getEffectStats().particles;
+    resetEffects();
+
+    globalThis.window = { matchMedia: () => ({ matches: false }) };
+    spawnAbilityBurst(0, 0);
+    const full = getEffectStats().particles;
+
+    expect(reduced).toBeGreaterThan(0);
+    expect(reduced).toBeLessThan(full);
   });
 });

@@ -10,7 +10,14 @@ import { saveProfile } from "../core/profile.js";
 import { SETTINGS } from "../core/settings.js";
 import { state } from "../core/state.js";
 import { playSound } from "../core/sound.js";
-import { spawnFloatingText } from "../core/effects.js";
+import {
+  spawnAbilityBurst,
+  spawnFloatingText,
+  spawnGateBurst,
+  spawnPushDust,
+  spawnRelicBurst,
+  spawnSwitchBurst
+} from "../core/effects.js";
 import { ABILITIES } from "../data/abilities.js";
 import { grantAbility, grantRelic } from "./big-world.js";
 
@@ -57,17 +64,20 @@ export function toggleGateGroup(group) {
   }
 
   const open = !state.gateOpen[group];
+  const color = group === "gold" ? "#f1c40f" : "#5a9de0";
   state.gateOpen[group] = open;
 
   for (const gate of state.gates) {
     if (gate.group === group) {
       gate.open = open;
+      spawnGateBurst(gate.x + gate.w / 2, gate.y + gate.h / 2, color);
     }
   }
 
   for (const sw of state.switches) {
     if (sw.group === group) {
       sw.on = open;
+      spawnSwitchBurst(sw.x + sw.w / 2, sw.y + sw.h / 2, color);
     }
   }
 
@@ -201,6 +211,16 @@ export function tryPushBlock(block, direction, hasPushAbility) {
   }
 
   block.x = next.x;
+  block.puffTimer = (block.puffTimer || 0) - 1;
+
+  if (block.puffTimer <= 0) {
+    block.puffTimer = 10;
+    playSound("push");
+    spawnPushDust(
+      block.x + (direction > 0 ? 0 : block.w),
+      block.y + block.h - 8
+    );
+  }
 
   return true;
 }
@@ -288,6 +308,7 @@ export function updateAbilityPickups(playerRect) {
       }
 
       const name = ABILITIES[ability]?.name || "Способность";
+      spawnAbilityBurst(pickup.x + pickup.w / 2, pickup.y + pickup.h / 2);
       playSound("ability");
       spawnFloatingText(
         pickup.x + pickup.w / 2,
@@ -321,6 +342,7 @@ export function updateRelics(playerRect) {
       }
     }
 
+    spawnRelicBurst(relic.x + relic.w / 2, relic.y + relic.h / 2);
     playSound("relic");
     spawnFloatingText(relic.x + relic.w / 2, relic.y, "Реликвия!", "#ffd75e");
     events.push({ type: "relic" });
