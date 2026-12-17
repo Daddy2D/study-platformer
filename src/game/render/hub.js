@@ -384,7 +384,7 @@ export function drawHub(ctx, width, height, profile, nearby, nowMs, reducedMotio
     const mask = getTileEdgeMask(isSolid, cx, cy);
     const variant = getTileVariant(cx, cy, 11);
 
-    drawSolidTile(ctx, kit, solid, mask, variant, timeMs);
+    drawSolidTile(ctx, kit, solid, mask, variant, reducedMotion ? 0 : timeMs);
 
     if (mask.top) {
       drawSolidDecor(ctx, kit, solid, variant);

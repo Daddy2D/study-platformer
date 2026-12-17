@@ -123,8 +123,9 @@ function drawFallingPlatform(platform) {
     return;
   }
 
+  const reducedMotion = prefersReducedMotion();
   const shake =
-    platform.state === "shaking"
+    platform.state === "shaking" && !reducedMotion
       ? Math.sin(Date.now() / 22) * 3
       : 0;
 
@@ -332,8 +333,10 @@ function drawEnemy(enemy) {
     return;
   }
 
+  const reducedMotion = prefersReducedMotion();
+
   if (enemy.flying) {
-    const bob = Math.sin(Date.now() / 240 + enemy.x) * 4;
+    const bob = reducedMotion ? 0 : Math.sin(Date.now() / 240 + enemy.x) * 4;
     drawSprite("moth", "#f2b64a", enemy.x, enemy.y + bob, enemy.w, enemy.h);
     return;
   }
@@ -389,7 +392,9 @@ function drawEnemy(enemy) {
       enemy.shootCooldown > 0 &&
       enemy.shootCooldown < 18
     ) {
-      const alpha = 0.45 + 0.35 * Math.sin(Date.now() / 60);
+      const alpha = reducedMotion
+        ? 0.55
+        : 0.45 + 0.35 * Math.sin(Date.now() / 60);
       const glowX = enemy.dir > 0 ? enemy.x + enemy.w + 8 : enemy.x - 12;
 
       ctx.fillStyle = `rgba(255, 196, 96, ${Math.max(0.15, alpha)})`;
@@ -1538,7 +1543,7 @@ function drawNewObjects(time) {
       continue;
     }
 
-    const bob = Math.sin(time / 350 + pickup.x) * 4;
+    const bob = time ? Math.sin(time / 350 + pickup.x) * 4 : 0;
     const cx = pickup.x + pickup.w / 2;
     const cy = pickup.y + pickup.h / 2 + bob;
 
@@ -1566,7 +1571,7 @@ function drawNewObjects(time) {
       continue;
     }
 
-    const bob = Math.sin(time / 420 + relic.x) * 4;
+    const bob = time ? Math.sin(time / 420 + relic.x) * 4 : 0;
     const cx = relic.x + relic.w / 2;
     const cy = relic.y + relic.h / 2 + bob;
 
@@ -1705,7 +1710,7 @@ function drawWorld() {
       const mask = getTileEdgeMask(isSolidCell, cx, cy);
       const variant = getTileVariant(cx, cy, 7);
 
-      drawSolidTile(ctx, biomeKit, solid, mask, variant, timeMs);
+      drawSolidTile(ctx, biomeKit, solid, mask, variant, reducedMotion ? 0 : timeMs);
 
       if (mask.top) {
         drawSolidDecor(ctx, biomeKit, solid, variant);
@@ -1836,18 +1841,19 @@ function drawWorld() {
     drawCannon(cannon);
   }
 
-  drawNewObjects(Date.now());
+  drawNewObjects(reducedMotion ? 0 : Date.now());
 
   for (const coin of state.coins) {
     if (!inView(coin)) continue;
-    const bob =
-      Math.sin(Date.now() / SETTINGS.coinBobSpeed + coin.x) *
-      SETTINGS.coinBobAmount;
+    const bob = reducedMotion
+      ? 0
+      : Math.sin(Date.now() / SETTINGS.coinBobSpeed + coin.x) *
+        SETTINGS.coinBobAmount;
 
     drawSprite("coin", "#ffd23d", coin.x, coin.y + bob, coin.w, coin.h);
 
     // Блик на монете пробегает время от времени.
-    if (Math.floor(Date.now() / 160 + coin.x) % 6 === 0) {
+    if (!reducedMotion && Math.floor(Date.now() / 160 + coin.x) % 6 === 0) {
       ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
       ctx.beginPath();
       ctx.arc(coin.x + coin.w * 0.32, coin.y + bob + coin.h * 0.3, 2, 0, Math.PI * 2);
@@ -1878,7 +1884,7 @@ function drawWorld() {
     state.invulnerableTimer > 0 && Math.floor(state.invulnerableTimer / 5) % 2 === 0;
 
   if (!blinking) {
-    const now = Date.now();
+    const now = reducedMotion ? 0 : Date.now();
     const walking = player.onGround && Math.abs(player.vx) > 0.5;
     let scaleX = 1;
     let scaleY = 1;
@@ -1910,7 +1916,7 @@ function drawWorld() {
       scaleX = 1 - breathe * 0.01;
 
       // Редкое «моргание» лёгким приседанием.
-      if (Math.floor(now / 130) % 40 === 0) {
+      if (!reducedMotion && Math.floor(now / 130) % 40 === 0) {
         scaleY *= 0.9;
       }
     }

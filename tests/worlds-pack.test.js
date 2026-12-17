@@ -151,6 +151,10 @@ describe("пак миров: лес и пещеры", () => {
         count(rows, "H") + count(rows, "V") + count(rows, "M"),
         id
       ).toBeGreaterThanOrEqual(4);
+      expect(
+        isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable,
+        id
+      ).toBe(true);
     }
   });
 
