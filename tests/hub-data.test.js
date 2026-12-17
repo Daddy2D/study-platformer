@@ -29,9 +29,10 @@ function near(rect) {
 
 function profileWithBeams(count) {
   const profile = createEmptyProfile();
+  const known = ["forest", "caves", "snow", "sky", "castle"];
 
   for (let index = 0; index < count; index++) {
-    profile.worlds[`w${index}`] = {
+    profile.worlds[known[index % known.length]] = {
       levels: {},
       relic: false,
       secretCleared: false,

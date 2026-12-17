@@ -79,6 +79,37 @@ describe("свет", () => {
     expect(lights[0].x).toBe(120);
   });
 
+  it("игрок передаётся явно: реальный state не хранит поле player", () => {
+    const gameState = {
+      checkpoints: [],
+      exits: [],
+      bullets: [],
+      abilityPickups: [],
+      relics: []
+    };
+    const lights = collectLights(gameState, BIOME_KITS.forest, null, {
+      x: 100,
+      y: 100,
+      w: 40,
+      h: 40
+    });
+
+    expect(lights).toHaveLength(1);
+    expect(lights[0].x).toBe(120);
+    expect(lights[0].y).toBe(120);
+  });
+
+  it("фонарик из тюнинга увеличивает свет игрока при явной передаче", () => {
+    const lights = collectLights(
+      { checkpoints: [], exits: [], bullets: [], abilityPickups: [], relics: [] },
+      BIOME_KITS.forest,
+      { lightMultiplier: 1.6 },
+      { x: 0, y: 0, w: 40, h: 40 }
+    );
+
+    expect(lights[0].radius).toBeCloseTo(352, 6);
+  });
+
   it("функция отрисовки экспортирована", () => {
     expect(typeof drawLighting).toBe("function");
   });

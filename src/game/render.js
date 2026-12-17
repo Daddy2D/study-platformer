@@ -31,6 +31,7 @@ import { drawHub } from "./render/hub.js";
 import { drawDialogue } from "./render/dialogue.js";
 import { drawShop } from "./render/shop.js";
 import { isDialogueOpen } from "./dialogue.js";
+import { findNearbySwitch } from "./mechanics.js";
 import { getShopView } from "./big-world.js";
 import { ABILITIES, ABILITY_IDS } from "../data/abilities.js";
 
@@ -1806,7 +1807,7 @@ function drawWorld() {
 
   ctx.restore();
 
-  const lights = collectLights(state, biomeKit, state.tuning);
+  const lights = collectLights(state, biomeKit, state.tuning, player);
   const screenLights = lights.map(light => ({
     ...light,
     x: light.x - camX - shakeX,
@@ -1824,6 +1825,41 @@ function drawWorld() {
 
   drawScreenFlash(ctx);
   drawWeather(ctx, biomeKit, camX, camY, Date.now(), reducedMotion);
+  drawSwitchPrompt(camX, camY, shakeX, shakeY);
+}
+
+// Подсказка про E рядом с кнопкой-переключателем в Большом мире.
+function drawSwitchPrompt(camX, camY, shakeX, shakeY) {
+  if (!state.bigWorld || state.levelComplete || state.paused) {
+    return;
+  }
+
+  const sw = findNearbySwitch(player);
+
+  if (!sw) {
+    return;
+  }
+
+  const C = getUiPalette();
+  const text = "E — нажать";
+  const boxW = 112;
+  const boxH = 28;
+  const centerX = sw.x + sw.w / 2 - camX - shakeX;
+  const boxX = clamp(centerX - boxW / 2, 10, canvas.width - boxW - 10);
+  const boxY = clamp(sw.y - 38 - camY - shakeY, 44, canvas.height - boxH - 10);
+
+  ctx.save();
+  ctx.fillStyle = "rgba(22, 22, 44, 0.84)";
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeStyle = withAlpha(C.surface, 0.5);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  ctx.fillStyle = "#fff8d7";
+  ctx.font = uiFont(13, "800");
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, boxX + boxW / 2, boxY + boxH / 2 + 1);
+  ctx.restore();
 }
 
 export function drawGame() {

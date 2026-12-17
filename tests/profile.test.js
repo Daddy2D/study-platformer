@@ -79,7 +79,13 @@ describe("профиль Большого мира", () => {
           extra: "drop me"
         },
         "": { levels: {} },
-        junk: "nope"
+        junk: "nope",
+        outer: {
+          beam: true,
+          levels: {
+            "outer-1": { cleared: true, stars: 3, bestCoins: 10 }
+          }
+        }
       },
       story: { keeperStage: -1, seen: ["intro", 5, "intro"] },
       extraField: 123
@@ -103,9 +109,32 @@ describe("профиль Большого мира", () => {
     expect(clean.worlds.forest.beam).toBe(false);
     expect(clean.worlds.forest.extra).toBeUndefined();
     expect(clean.worlds.junk).toBeUndefined();
+    expect(clean.worlds.outer).toBeUndefined();
     expect(clean.story.keeperStage).toBe(0);
     expect(clean.story.seen).toEqual(["intro"]);
     expect(clean.extraField).toBeUndefined();
+  });
+
+  it("отбрасывает неизвестные id миров и уровней", () => {
+    const clean = sanitizeProfile({
+      worlds: {
+        forest: {
+          levels: {
+            "forest-1": { cleared: true, stars: 2, bestCoins: 5 },
+            "forest-99": { cleared: true, stars: 3, bestCoins: 99 }
+          },
+          beam: true
+        },
+        "fake-world": {
+          levels: { "fake-1": { cleared: true, stars: 3, bestCoins: 50 } },
+          beam: true
+        }
+      }
+    });
+
+    expect(Object.keys(clean.worlds)).toEqual(["forest"]);
+    expect(Object.keys(clean.worlds.forest.levels)).toEqual(["forest-1"]);
+    expect(clean.worlds.forest.beam).toBe(true);
   });
 
   it("не трогает чужие ключи хранилища", () => {

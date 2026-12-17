@@ -30,9 +30,10 @@ import {
 
 function withBeams(count) {
   const profile = createEmptyProfile();
+  const known = ["forest", "caves", "snow", "sky", "castle"];
 
   for (let index = 0; index < count; index++) {
-    profile.worlds[`w${index}`] = {
+    profile.worlds[known[index % known.length]] = {
       levels: {},
       relic: false,
       secretCleared: false,
@@ -90,6 +91,14 @@ describe("правила Большого мира", () => {
     const world = { ready: true, unlockBeams: 2 };
 
     expect(countBeams(createEmptyProfile())).toBe(0);
+    expect(
+      countBeams({
+        worlds: {
+          forest: { beam: true },
+          junk: { beam: true }
+        }
+      })
+    ).toBe(1);
     expect(isWorldUnlocked(withBeams(1), world)).toBe(false);
     expect(isWorldUnlocked(withBeams(2), world)).toBe(true);
     expect(isWorldUnlocked(withBeams(5), { ready: false, unlockBeams: 0 })).toBe(false);

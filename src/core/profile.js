@@ -7,6 +7,7 @@
 
 import { ABILITY_IDS } from "../data/abilities.js";
 import { UPGRADE_BY_ID, UPGRADE_IDS } from "../data/shop.js";
+import { findWorld, getWorldLevel } from "../data/worlds.js";
 
 export const PROFILE_KEY = "platformer.profile.v1";
 
@@ -44,7 +45,7 @@ function sanitizeWorlds(rawWorlds) {
   }
 
   for (const [worldId, rawWorld] of Object.entries(rawWorlds)) {
-    if (!worldId || !isPlainObject(rawWorld)) {
+    if (!findWorld(worldId) || !isPlainObject(rawWorld)) {
       continue;
     }
 
@@ -52,7 +53,7 @@ function sanitizeWorlds(rawWorlds) {
 
     if (isPlainObject(rawWorld.levels)) {
       for (const [levelId, rawLevel] of Object.entries(rawWorld.levels)) {
-        if (!levelId || !isPlainObject(rawLevel)) {
+        if (!getWorldLevel(worldId, levelId) || !isPlainObject(rawLevel)) {
           continue;
         }
 

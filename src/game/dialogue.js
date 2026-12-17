@@ -29,7 +29,8 @@ export function isDialogueOpen() {
   return Boolean(state.dialogue);
 }
 
-// null — диалог ещё открыт; { after } — последняя строка закрыла его.
+// null — диалог ещё открыт (показана следующая строка);
+// { after } — диалог закрыт последней строкой или его не было вовсе.
 export function advanceDialogue() {
   const dialogue = state.dialogue;
 

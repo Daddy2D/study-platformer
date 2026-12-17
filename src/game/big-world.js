@@ -39,8 +39,9 @@ function ensureWorld(profile, worldId) {
 }
 
 export function countBeams(profile) {
-  return Object.values(profile?.worlds || {}).filter(world => world && world.beam)
-    .length;
+  return Object.entries(profile?.worlds || {}).filter(
+    ([worldId, world]) => world && world.beam && findWorld(worldId)
+  ).length;
 }
 
 export function isWorldUnlocked(profile, world) {

@@ -63,6 +63,7 @@ import {
   getLevelProgress
 } from "./progress.js";
 import { drawGame } from "./render.js";
+import { getShopLayout } from "./render/shop.js";
 import { createAbilityFlags } from "../data/abilities.js";
 import { loadProfile, saveProfile } from "../core/profile.js";
 import {
@@ -957,10 +958,16 @@ function updateShopInput() {
   const count = view.length;
 
   if (count === 0) {
+    state.shopOpen = false;
     return;
   }
 
   state.shopIndex = Math.max(0, Math.min(count - 1, state.shopIndex));
+
+  if (state.pausePressed || state.backPressed) {
+    state.shopOpen = false;
+    return;
+  }
 
   if (state.upPressed) {
     state.shopIndex = (state.shopIndex - 1 + count) % count;
@@ -970,7 +977,32 @@ function updateShopInput() {
     state.shopIndex = (state.shopIndex + 1) % count;
   }
 
-  if (state.confirmPressed || state.interactPressed || state.clickPressed) {
+  // Мышь и тап: выбор строки по координатам; «Назад» и клик
+  // мимо панели закрывают лавку.
+  let clickedRow = -1;
+
+  if (state.clickPressed && state.mouseOnCanvas) {
+    const layout = getShopLayout(canvas.width, canvas.height, count);
+
+    for (const rect of layout.rows) {
+      if (isPointInRect(state.mouseX, state.mouseY, rect)) {
+        clickedRow = rect.index;
+        break;
+      }
+    }
+
+    if (clickedRow >= 0) {
+      state.shopIndex = clickedRow;
+    } else if (
+      isPointInRect(state.mouseX, state.mouseY, layout.close) ||
+      !isPointInRect(state.mouseX, state.mouseY, layout.panel)
+    ) {
+      state.shopOpen = false;
+      return;
+    }
+  }
+
+  if (state.confirmPressed || state.interactPressed || clickedRow >= 0) {
     const row = view[state.shopIndex];
 
     if (row) {
@@ -985,14 +1017,16 @@ function updateShopInput() {
       }
     }
   }
-
-  if (state.backPressed) {
-    state.shopOpen = false;
-  }
 }
 
 function updateHubFlow() {
   if (isDialogueOpen()) {
+    if (state.pausePressed) {
+      state.dialogue = null;
+      clearOneShotInput();
+      return;
+    }
+
     if (state.confirmPressed || state.interactPressed || state.clickPressed) {
       const result = advanceDialogue();
 
@@ -1012,7 +1046,7 @@ function updateHubFlow() {
     return;
   }
 
-  if (state.backPressed || state.menuPressed) {
+  if (state.backPressed || state.menuPressed || state.pausePressed) {
     clearOneShotInput();
     goToMenu();
     return;

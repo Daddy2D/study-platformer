@@ -8,9 +8,9 @@ export const MAX_LIGHTS = 24;
 
 const PLAYER_RADIUS = 220;
 
-export function collectLights(stateLike, kit, tuning) {
+export function collectLights(stateLike, kit, tuning, playerLike = stateLike?.player) {
   const lights = [];
-  const player = stateLike?.player;
+  const player = playerLike;
 
   if (player) {
     const multiplier = tuning?.lightMultiplier || 1;

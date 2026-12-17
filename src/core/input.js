@@ -206,6 +206,13 @@ if (touchControls) {
       event.stopPropagation();
       initAudio();
       keys[code] = true;
+
+      // Те же одноразовые нажатия, что и у клавиатуры:
+      // они нужны для меню, карты мира и лавки.
+      state.upPressed = state.upPressed || code === "ArrowUp";
+      state.downPressed = state.downPressed || code === "ArrowDown";
+      state.leftPressed = state.leftPressed || code === "ArrowLeft";
+      state.rightPressed = state.rightPressed || code === "ArrowRight";
     };
 
     const release = event => {
@@ -231,6 +238,11 @@ if (touchControls) {
       initAudio();
       keys.ArrowUp = true;
       state.jumpPressed = true;
+
+      // В меню и оверлеях ▲ работает как «вверх» по списку.
+      if (state.gameState !== "playing") {
+        state.upPressed = true;
+      }
     });
 
     const stopJump = event => {

@@ -4,7 +4,7 @@
 // Загружает поляну в те же массивы state, что и уровень,
 // и обновляет игрока без врагов, таймера и опасностей.
 
-import { TILE } from "../core/settings.js";
+import { SETTINGS, TILE, applySettingsOverrides } from "../core/settings.js";
 import { state } from "../core/state.js";
 import { loadProfile } from "../core/profile.js";
 import { resetEffects, updateEffects } from "../core/effects.js";
@@ -20,6 +20,11 @@ import {
 } from "./hub-data.js";
 
 export function loadHub() {
+  // Хаб — безопасная сцена: без бонусов скорости/прыжка из уровней
+  // и с полным запасом жизней.
+  applySettingsOverrides(null);
+  state.lives = SETTINGS.startLives;
+  state.maxLives = SETTINGS.startLives;
   state.solids = [];
   state.spikes = [];
   state.checkpoints = [];
@@ -91,6 +96,25 @@ export function enterHub() {
 export function updateHub() {
   updatePlayer();
   updateEffects();
+
+  // Края поляны непроходимы, а в хаб нельзя проиграть или упасть:
+  // удерживаем игрока в пределах карты и мягко возвращаем на старт.
+  const maxX = Math.max(0, state.levelWidth - player.w);
+
+  if (player.x < 0) {
+    player.x = 0;
+    player.vx = 0;
+  } else if (player.x > maxX) {
+    player.x = maxX;
+    player.vx = 0;
+  }
+
+  if (player.y > state.levelHeight || state.gameOver) {
+    state.lives = SETTINGS.startLives;
+    state.maxLives = SETTINGS.startLives;
+    state.gameOver = false;
+    placePlayer(state.currentCheckpoint.x, state.currentCheckpoint.y);
+  }
 
   const nearby = findNearestHubObject(player);
   let activated = null;

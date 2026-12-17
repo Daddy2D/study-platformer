@@ -19,12 +19,40 @@ function roundedRect(ctx, x, y, w, h, radius) {
   ctx.closePath();
 }
 
+const ROW_HEIGHT = 62;
+const PANEL_HEIGHT = 446;
+
+// Геометрия лавки — одна для отрисовки и для кликов/тапов.
+export function getShopLayout(width, height, rowCount = 5) {
+  const panelW = Math.min(width - 120, 740);
+  const x = (width - panelW) / 2;
+  const y = (height - PANEL_HEIGHT) / 2;
+  const rows = [];
+
+  for (let index = 0; index < rowCount; index++) {
+    rows.push({
+      x: x + 20,
+      y: y + 76 + index * ROW_HEIGHT,
+      w: panelW - 40,
+      h: ROW_HEIGHT - 6,
+      index
+    });
+  }
+
+  return {
+    panel: { x, y, w: panelW, h: PANEL_HEIGHT },
+    rows,
+    close: { x: x + panelW - 128, y: y + PANEL_HEIGHT - 44, w: 96, h: 28 }
+  };
+}
+
 export function drawShop(ctx, width, height, view, shopIndex, bank) {
   const C = getUiPalette();
-  const panelW = Math.min(width - 120, 740);
-  const panelH = 446;
-  const x = (width - panelW) / 2;
-  const y = (height - panelH) / 2;
+  const layout = getShopLayout(width, height, view.length);
+  const { panel, close } = layout;
+  const panelW = panel.w;
+  const x = panel.x;
+  const y = panel.y;
 
   ctx.save();
 
@@ -34,7 +62,7 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
 
   // Панель
   ctx.fillStyle = C.surface;
-  roundedRect(ctx, x, y, panelW, panelH, 18);
+  roundedRect(ctx, x, y, panelW, PANEL_HEIGHT, 18);
   ctx.fill();
   ctx.strokeStyle = C.border;
   ctx.lineWidth = 3;
@@ -51,23 +79,27 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
   ctx.fillStyle = C.fg;
   ctx.fillText(`Копилка: ${bank}`, x + panelW - 32, y + 48);
 
-  const rowH = 62;
-  const rowW = panelW - 40;
-  let rowY = y + 76;
+  layout.rows.forEach((rect, index) => {
+    const row = view[index];
 
-  view.forEach((row, index) => {
+    if (!row) {
+      return;
+    }
+
     const selected = index === shopIndex;
+    const rowW = rect.w;
 
     if (selected) {
       ctx.fillStyle = C.surfaceWarm;
-      roundedRect(ctx, x + 20, rowY, rowW, rowH - 6, 10);
+      roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 10);
       ctx.fill();
       ctx.strokeStyle = C.accent;
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
 
-    const midY = rowY + (rowH - 6) / 2;
+    const rowY = rect.y;
+    const midY = rowY + rect.h / 2;
 
     ctx.textAlign = "left";
     ctx.fillStyle = C.fg;
@@ -95,18 +127,26 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
       ctx.fillStyle = row.canBuy ? C.fg : C.muted;
       ctx.fillText(String(row.cost), x + panelW - 40, midY + 6);
     }
-
-    rowY += rowH;
   });
 
-  ctx.textAlign = "center";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
   ctx.font = uiFont(13, "600");
   ctx.fillStyle = C.fg2;
-  ctx.fillText(
-    "↑ ↓ — выбор   Enter — купить   Esc — выйти",
-    x + panelW / 2,
-    y + panelH - 18
-  );
+  ctx.fillText("↑ ↓ — выбор · Enter — купить", x + 32, y + PANEL_HEIGHT - 24);
+
+  // Кнопка «Назад»: нужна для мыши и тапа.
+  ctx.fillStyle = C.surfaceWarm;
+  roundedRect(ctx, close.x, close.y, close.w, close.h, 8);
+  ctx.fill();
+  ctx.strokeStyle = C.border;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = C.fg;
+  ctx.font = uiFont(13, "800");
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Назад", close.x + close.w / 2, close.y + close.h / 2 + 1);
 
   ctx.restore();
 }
