@@ -706,41 +706,50 @@ function createBossTemplate() {
 function createLabyrinthTemplate() {
   const template = createTemplateGrid(64, 18);
 
-  fillGridRect(template, 2, 15, 16, 15, "G");
-  fillGridRect(template, 20, 15, 38, 15, "G");
-  fillGridRect(template, 42, 15, 61, 15, "G");
-  fillGridRect(template, 8, 10, 16, 10, "G");
+  // Верхние ярусы и лестницы-связки.
+  fillGridRect(template, 8, 12, 16, 12, "G");
   fillGridRect(template, 22, 10, 30, 10, "G");
   fillGridRect(template, 34, 8, 46, 8, "G");
   fillGridRect(template, 48, 10, 58, 10, "G");
   fillGridRect(template, 50, 5, 60, 5, "G");
-  fillGridRect(template, 26, 15, 27, 15, "=");
-  fillGridRect(template, 32, 15, 33, 15, "=");
 
-  for (const y of [11, 12, 13, 14, 15]) template[y][18] = "&";
+  for (let y = 11; y <= 15; y++) template[y][7] = "H";
+  for (let y = 9; y <= 15; y++) template[y][21] = "H";
+  for (let y = 7; y <= 15; y++) template[y][33] = "H";
+  for (let y = 9; y <= 15; y++) template[y][47] = "H";
+  for (let y = 4; y <= 9; y++) template[y][49] = "H";
+
+  // Лёд на нижней земле, ветер, хрупкий мост, таймерная решётка и шипы.
+  for (let x = 24; x <= 27; x++) template[16][x] = "=";
+  for (let y = 11; y <= 15; y++) template[y][18] = "&";
   template[14][24] = "+";
   template[14][25] = "+";
-  template[12][8] = "H";
-  template[11][8] = "H";
-  template[13][44] = "?";
-  template[13][47] = "!";
-  template[8][47] = "G";
-  template[7][47] = "G";
-  template[13][54] = ">";
-  template[7][34] = "H";
-  template[6][34] = "H";
+  template[15][43] = "?";
+  fillGridRect(template, 46, 11, 46, 14, "G");
+  template[15][46] = "!";
+  template[15][54] = ">";
 
   template[15][3] = "P";
-  template[13][10] = "C";
-  template[12][13] = "C";
-  template[8][24] = "C";
-  template[7][40] = "C";
-  template[10][52] = "C";
-  template[6][56] = "C";
   template[15][58] = "X";
-  template[14][12] = "F";
-  template[13][30] = "E";
-  template[7][44] = "E";
+  template[15][12] = "F";
+  template[15][38] = "F";
+
+  template[11][10] = "C";
+  template[11][14] = "C";
+  template[9][25] = "C";
+  template[9][29] = "C";
+  template[7][38] = "C";
+  template[7][43] = "C";
+  template[9][51] = "C";
+  template[9][55] = "C";
+  template[4][53] = "C";
+  template[4][57] = "C";
+  template[14][6] = "C";
+  template[14][30] = "C";
+
+  template[11][12] = "E";
+  template[7][40] = "E";
+  template[9][27] = "E";
   return template;
 }
 
