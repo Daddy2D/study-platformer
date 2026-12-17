@@ -29,7 +29,9 @@ export function isFinishReachable(rawRows, options = {}) {
   const jumpRise = Number.isFinite(options.jumpRise)
     ? options.jumpRise
     : JUMP_RISE;
-  const glide = options.glide === true;
+  // Общие проверки считают способности доступными; конкретный уровень
+  // Большого мира передаёт glide: false, если планера на входе нет.
+  const glide = options.glide !== false;
 
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
     return { reachable: false, reason: "нет карты" };

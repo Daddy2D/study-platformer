@@ -25,7 +25,14 @@ const SNOW_IDS = [
   "snow-4",
   "snow-secret"
 ];
-const LEVEL_IDS = [...FOREST_IDS, ...CAVES_IDS, ...SNOW_IDS];
+const SKY_IDS = [
+  "sky-1",
+  "sky-2",
+  "sky-3",
+  "sky-4",
+  "sky-secret"
+];
+const LEVEL_IDS = [...FOREST_IDS, ...CAVES_IDS, ...SNOW_IDS, ...SKY_IDS];
 
 function levelRows(id) {
   return pack.levels[id].rows;
@@ -75,11 +82,12 @@ function supportTops(rows) {
 }
 
 describe("пак миров: лес и пещеры", () => {
-  it("содержит пятнадцать уровней с картой и слоем воды", () => {
-    expect(LEVEL_IDS).toHaveLength(15);
+  it("содержит двадцать уровней с картой и слоем воды", () => {
+    expect(LEVEL_IDS).toHaveLength(20);
     expect(Object.keys(pack.levels)).toEqual(LEVEL_IDS);
     expect(Object.keys(pack.levels).slice(0, 5)).toEqual(FOREST_IDS);
-    expect(Object.keys(pack.levels).slice(10)).toEqual(SNOW_IDS);
+    expect(Object.keys(pack.levels).slice(10, 15)).toEqual(SNOW_IDS);
+    expect(Object.keys(pack.levels).slice(15)).toEqual(SKY_IDS);
     expect(pack.version).toBe(1);
 
     for (const id of LEVEL_IDS) {
@@ -156,12 +164,14 @@ describe("пак миров: лес и пещеры", () => {
     expect(getLevelRows("forest-1")).toHaveLength(20);
     expect(getLevelRows("caves-1")).toHaveLength(24);
     expect(getLevelRows("snow-1")).toHaveLength(24);
+    expect(getLevelRows("sky-1")).toHaveLength(24);
 
     const data = getLevelData("caves-1");
     expect(data.rows).toEqual(levelRows("caves-1"));
     expect(data.water).toEqual(levelWater("caves-1"));
 
     expect(getLevelData("snow-1").rows).toEqual(levelRows("snow-1"));
+    expect(getLevelData("sky-1").rows).toEqual(levelRows("sky-1"));
 
     expect(getLevelRows("nope")).toBeNull();
     expect(getLevelData("nope")).toBeNull();
@@ -487,6 +497,160 @@ describe("пак миров: Снежные шпили", () => {
 
   it("над боссом snow-4 есть запас высоты", () => {
     const rows = levelRows("snow-4");
+    const boss = positions(rows, "Z")[0];
+
+    for (let y = boss.y - 4; y < boss.y; y++) {
+      for (let x = boss.x - 6; x <= boss.x + 2; x++) {
+        expect(
+          ["G", "O", "M", "V"].includes(rows[y][x]),
+          `клетка (${x},${y}) над боссом`
+        ).toBe(false);
+      }
+    }
+  });
+});
+
+describe("пак миров: Небесные сады", () => {
+  it("все небесные карты 120×24 и проходимы по контракту", () => {
+    for (const id of SKY_IDS) {
+      const rows = levelRows(id);
+      const water = levelWater(id);
+
+      expect(rows, id).toBeTruthy();
+      expect(rows.length, id).toBe(24);
+      expect(rows[0].length, id).toBeGreaterThanOrEqual(116);
+      expect(rows[0].length, id).toBeLessThanOrEqual(120);
+      expect(validateLevelRows(rows, water).errors, id).toEqual([]);
+      expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
+      expect(count(rows, "~"), id).toBe(0);
+      expect(count(water, "~"), id).toBe(0);
+      expect(
+        isFinishReachable(rows, {
+          jumpRise: 2,
+          glide: id !== "sky-1"
+        }).reachable,
+        id
+      ).toBe(true);
+      if (id === "sky-1") {
+        expect(
+          isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable
+        ).toBe(true);
+      } else {
+        expect(
+          isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable,
+          `${id}: без планера не должен проходиться`
+        ).toBe(false);
+      }
+    }
+  });
+
+  it("контракт планера, платформ и врагов небес", () => {
+    for (const id of SKY_IDS) {
+      const rows = levelRows(id);
+      const enemies =
+        count(rows, "E") +
+        count(rows, "T") +
+        count(rows, "^") +
+        count(rows, "%");
+      const coins = count(rows, "C");
+      const checkpoints = count(rows, "F");
+
+      expect(count(rows, "%"), id).toBeGreaterThanOrEqual(1);
+      if (id === "sky-secret") {
+        expect(count(rows, "%"), id).toBeGreaterThanOrEqual(3);
+        expect(coins, id).toBeGreaterThanOrEqual(30);
+      } else {
+        expect(coins, id).toBeGreaterThanOrEqual(42);
+        expect(coins, id).toBeLessThanOrEqual(65);
+      }
+      expect(checkpoints, id).toBeGreaterThanOrEqual(4);
+      expect(checkpoints, id).toBeLessThanOrEqual(5);
+      expect(enemies, id).toBeGreaterThanOrEqual(8);
+      expect(enemies, id).toBeLessThanOrEqual(14);
+      expect(count(rows, "V"), id).toBeGreaterThanOrEqual(3);
+      expect(count(rows, "M"), id).toBeGreaterThanOrEqual(1);
+      expect(count(rows, "H"), id).toBeGreaterThanOrEqual(1);
+      expect(count(rows, "Y"), id).toBe(0);
+      expect(count(rows, "A"), id).toBe(0);
+      expect(count(rows, "1"), id).toBe(0);
+      expect(count(rows, "2"), id).toBe(0);
+      expect(count(rows, "3"), id).toBe(0);
+    }
+
+    expect(count(levelRows("sky-2"), "4")).toBe(1);
+    for (const id of SKY_IDS) {
+      if (id !== "sky-2") {
+        expect(count(levelRows(id), "4"), id).toBe(0);
+      }
+    }
+    const crystal = positions(levelRows("sky-2"), "4")[0];
+    const platforms = positions(levelRows("sky-2"), "V");
+    expect(crystal.x).toBeLessThan(Math.min(...platforms.map(p => p.x)));
+
+    expect(count(levelRows("sky-3"), "*")).toBe(1);
+    for (const id of SKY_IDS) {
+      if (id !== "sky-3") {
+        expect(count(levelRows(id), "*"), id).toBe(0);
+      }
+    }
+
+    const bossRows = levelRows("sky-4");
+    expect(count(bossRows, "Z")).toBe(1);
+    for (const id of SKY_IDS) {
+      if (id !== "sky-4") {
+        expect(count(levelRows(id), "Z"), id).toBe(0);
+      }
+    }
+    const boss = positions(bossRows, "Z")[0];
+    const exit = positions(bossRows, "X")[0];
+    expect(exit.x).toBeGreaterThan(boss.x);
+  });
+
+  it("небесные острова высокие, многоярусные и с опорами под V", () => {
+    for (const id of SKY_IDS) {
+      const rows = levelRows(id);
+      const tops = supportTops(rows);
+      const heights = [...tops].sort((a, b) => a - b);
+      const connectors = count(rows, "H") + count(rows, "V") + count(rows, "M");
+
+      expect(connectors, id).toBeGreaterThanOrEqual(5);
+      expect(heights.length, id).toBeGreaterThanOrEqual(5);
+      expect(Math.min(...heights), id).toBeLessThanOrEqual(8);
+      expect(Math.max(...heights), id).toBeGreaterThanOrEqual(20);
+
+      for (const cell of positions(rows, "V")) {
+        let supportY = -1;
+        for (let y = cell.y + 1; y < rows.length; y++) {
+          if (["G", "O", "M"].includes(rows[y][cell.x])) {
+            supportY = y;
+            break;
+          }
+        }
+        expect(supportY, `${id}: опора под V (${cell.x},${cell.y})`).toBeGreaterThan(-1);
+        const gap = supportY * 48 - (cell.y * 48 + 96);
+        expect(gap, `${id}: зазор V (${cell.x},${cell.y})`).toBeGreaterThanOrEqual(0);
+        expect(gap, `${id}: зазор V (${cell.x},${cell.y})`).toBeLessThanOrEqual(140);
+      }
+    }
+  });
+
+  it("старт, чекпоинты, босс, кристалл и реликвия небес стоят на земле", () => {
+    for (const id of SKY_IDS) {
+      const rows = levelRows(id);
+
+      for (const char of ["P", "F", "X", "Z", "4", "*"]) {
+        for (const cell of positions(rows, char)) {
+          expect(
+            rows[cell.y + 1]?.[cell.x],
+            `${id}: ${char} на (${cell.x},${cell.y}) не на земле`
+          ).toBe("G");
+        }
+      }
+    }
+  });
+
+  it("над боссом sky-4 есть запас высоты", () => {
+    const rows = levelRows("sky-4");
     const boss = positions(rows, "Z")[0];
 
     for (let y = boss.y - 4; y < boss.y; y++) {

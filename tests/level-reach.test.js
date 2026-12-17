@@ -318,7 +318,9 @@ describe("isFinishReachable", () => {
       "..................GGGGGGGG"
     ];
 
-    expect(isFinishReachable(rows, { jumpRise: 2 }).reachable).toBe(false);
+    expect(
+      isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable
+    ).toBe(false);
     expect(
       isFinishReachable(rows, { jumpRise: 2, glide: true }).reachable
     ).toBe(true);

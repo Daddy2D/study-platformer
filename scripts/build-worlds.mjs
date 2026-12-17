@@ -1096,6 +1096,290 @@ function buildSnowSecret() {
   return snowLevel(g);
 }
 
+// ---------- небеса: 120×24, острова, планер и вертикальные платформы ----------
+
+function skyMap() {
+  return createMap(120, 24);
+}
+
+function skyIsland(grid, x0, x1, top, thickness = 3) {
+  rect(grid, x0, top, x1, Math.min(23, top + thickness - 1), "G");
+}
+
+function skyLevel(grid) {
+  const rows = toRows(grid);
+  return {
+    rows,
+    water: rows.map(row => ".".repeat(row.length))
+  };
+}
+
+function buildSky1() {
+  const g = skyMap();
+  const walk = 19;
+
+  // Нижние острова: короткие разрывы, которые берутся прыжком.
+  skyIsland(g, 0, 14, 20);
+  skyIsland(g, 18, 38, 20);
+  skyIsland(g, 42, 64, 20);
+  skyIsland(g, 69, 92, 20);
+  skyIsland(g, 97, 119, 20);
+
+  // Верхние террасы и подъёмники.
+  skyIsland(g, 27, 38, 15, 2);
+  skyIsland(g, 50, 64, 14, 2);
+  skyIsland(g, 78, 92, 8, 2);
+  caveLadder(g, 36, 14, 19);
+  caveLadder(g, 77, 7, 19);
+  put(g, 24, 17, "V");
+  put(g, 47, 16, "V");
+  put(g, 75, 17, "V");
+  put(g, 67, 19, "M");
+
+  put(g, 3, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 6, walk, "F");
+  put(g, 21, walk, "F");
+  put(g, 30, 14, "F");
+  put(g, 45, walk, "F");
+  put(g, 72, walk, "F");
+
+  put(g, 10, walk, "E");
+  put(g, 28, walk, "E");
+  put(g, 34, walk, "%");
+  put(g, 35, 14, "T");
+  put(g, 52, walk, "E");
+  put(g, 58, walk, "%");
+  put(g, 60, 13, "E");
+  put(g, 79, walk, "E");
+  put(g, 85, walk, "%");
+  put(g, 83, 7, "E");
+  put(g, 87, 7, "%");
+  put(g, 102, walk, "E");
+  put(g, 108, walk, "%");
+
+  caveCoins(g, 5, 13, walk, 2);
+  caveCoins(g, 23, 33, walk, 2);
+  caveCoins(g, 48, 62, walk, 3);
+  caveCoins(g, 71, 89, walk, 2);
+  caveCoins(g, 100, 114, walk, 2);
+  caveCoins(g, 29, 37, 14, 2);
+  caveCoins(g, 52, 62, 13, 2);
+  caveCoins(g, 80, 90, 7, 2);
+
+  return skyLevel(g);
+}
+
+function buildSky2() {
+  const g = skyMap();
+  const walk = 19;
+
+  skyIsland(g, 0, 16, 20);
+  skyIsland(g, 20, 36, 20);
+  skyIsland(g, 30, 44, 15, 2);
+  skyIsland(g, 52, 72, 20);
+  skyIsland(g, 64, 80, 8, 3);
+  skyIsland(g, 90, 119, 20);
+
+  // Кристалл планера левее первого подъёмника V.
+  put(g, 8, walk, "4");
+  put(g, 18, walk, "M");
+  put(g, 27, 17, "V");
+  put(g, 59, 17, "V");
+  put(g, 68, 17, "V");
+  caveLadder(g, 63, 7, 19);
+
+  put(g, 3, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 12, walk, "F");
+  put(g, 23, walk, "F");
+  put(g, 33, 14, "F");
+  put(g, 56, walk, "F");
+  put(g, 93, walk, "F");
+
+  put(g, 13, walk, "E");
+  put(g, 29, walk, "E");
+  put(g, 33, walk, "%");
+  put(g, 39, 14, "T");
+  put(g, 62, walk, "E");
+  put(g, 67, walk, "%");
+  put(g, 72, 7, "T");
+  put(g, 76, 7, "%");
+  put(g, 48, 12, "^");
+  put(g, 86, 7, "^");
+  put(g, 99, walk, "E");
+  put(g, 105, walk, "%");
+  put(g, 111, walk, "E");
+
+  caveCoins(g, 5, 14, walk, 2);
+  caveCoins(g, 22, 34, walk, 2);
+  caveCoins(g, 31, 43, 14, 2);
+  caveCoins(g, 53, 71, walk, 2);
+  caveCoins(g, 65, 79, 7, 2);
+  caveCoins(g, 92, 114, walk, 2);
+
+  return skyLevel(g);
+}
+
+function buildSky3() {
+  const g = skyMap();
+  const walk = 19;
+
+  skyIsland(g, 0, 16, 20);
+  skyIsland(g, 20, 34, 20);
+  skyIsland(g, 28, 48, 15, 2);
+  skyIsland(g, 57, 76, 20);
+  skyIsland(g, 56, 63, 8, 2);
+  skyIsland(g, 76, 90, 10, 2);
+  skyIsland(g, 98, 119, 20);
+
+  put(g, 18, walk, "M");
+  put(g, 25, 17, "V");
+  put(g, 34, 12, "V");
+  put(g, 63, 17, "V");
+  caveLadder(g, 60, 7, 19);
+  caveLadder(g, 75, 9, 19);
+
+  // Реликвия — на боковом верхнем острове над средней частью.
+  put(g, 58, 7, "*");
+
+  put(g, 3, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 6, walk, "F");
+  put(g, 23, walk, "F");
+  put(g, 31, 14, "F");
+  put(g, 60, walk, "F");
+  put(g, 80, 9, "F");
+
+  put(g, 10, walk, "E");
+  put(g, 29, walk, "%");
+  put(g, 38, 14, "T");
+  put(g, 44, 14, "%");
+  put(g, 66, walk, "E");
+  put(g, 72, walk, "%");
+  put(g, 59, 7, "E");
+  put(g, 79, 9, "T");
+  put(g, 84, 9, "%");
+  put(g, 50, 12, "^");
+  put(g, 102, walk, "%");
+  put(g, 108, walk, "E");
+
+  caveCoins(g, 5, 15, walk, 2);
+  caveCoins(g, 22, 32, walk, 2);
+  caveCoins(g, 30, 46, 14, 1);
+  caveCoins(g, 58, 74, walk, 2);
+  caveCoins(g, 62, 63, 7, 1);
+  caveCoins(g, 78, 88, 9, 1);
+  caveCoins(g, 100, 114, walk, 2);
+
+  return skyLevel(g);
+}
+
+function buildSky4() {
+  const g = skyMap();
+  const walk = 19;
+
+  skyIsland(g, 0, 16, 20);
+  skyIsland(g, 20, 36, 20);
+  skyIsland(g, 28, 44, 15, 2);
+  skyIsland(g, 53, 70, 20);
+  skyIsland(g, 62, 78, 8, 3);
+  skyIsland(g, 84, 119, 20);
+
+  put(g, 18, walk, "M");
+  put(g, 10, 17, "V");
+  put(g, 25, 17, "V");
+  put(g, 60, 17, "V");
+  caveLadder(g, 61, 7, 19);
+
+  put(g, 3, walk, "P");
+  put(g, 7, walk, "F");
+  put(g, 23, walk, "F");
+  put(g, 31, 14, "F");
+  put(g, 57, walk, "F");
+  put(g, 87, walk, "F");
+
+  put(g, 12, walk, "E");
+  put(g, 30, walk, "%");
+  put(g, 38, 14, "T");
+  put(g, 44, 14, "^");
+  put(g, 49, 12, "^");
+  put(g, 62, walk, "%");
+  put(g, 66, walk, "E");
+  put(g, 66, 7, "E");
+  put(g, 70, 7, "T");
+  put(g, 74, 7, "%");
+  put(g, 92, walk, "E");
+  put(g, 108, walk, "E");
+
+  put(g, 102, walk, "Z");
+  put(g, 116, walk, "X");
+
+  caveCoins(g, 5, 15, walk, 2);
+  caveCoins(g, 22, 34, walk, 2);
+  caveCoins(g, 30, 42, 14, 1);
+  caveCoins(g, 55, 68, walk, 1);
+  caveCoins(g, 64, 76, 7, 2);
+  caveCoins(g, 86, 114, walk, 1);
+
+  return skyLevel(g);
+}
+
+function buildSkySecret() {
+  const g = skyMap();
+  const walk = 19;
+
+  skyIsland(g, 0, 12, 20);
+  skyIsland(g, 17, 28, 20);
+  skyIsland(g, 23, 38, 15, 2);
+  skyIsland(g, 47, 60, 20);
+  skyIsland(g, 48, 62, 8, 3);
+  skyIsland(g, 70, 86, 20);
+  skyIsland(g, 93, 104, 20);
+  skyIsland(g, 108, 119, 20);
+
+  put(g, 14, walk, "M");
+  put(g, 22, 17, "V");
+  put(g, 55, 17, "V");
+  put(g, 98, 17, "V");
+  caveLadder(g, 47, 7, 19);
+  put(g, 89, walk, "M");
+  put(g, 91, walk, "M");
+
+  put(g, 3, walk, "P");
+  put(g, 116, walk, "X");
+  put(g, 5, walk, "F");
+  put(g, 20, walk, "F");
+  put(g, 26, 14, "F");
+  put(g, 50, walk, "F");
+  put(g, 96, walk, "F");
+
+  put(g, 10, walk, "E");
+  put(g, 25, walk, "%");
+  put(g, 31, 14, "T");
+  put(g, 35, 14, "^");
+  put(g, 54, walk, "%");
+  put(g, 58, walk, "E");
+  put(g, 52, 7, "T");
+  put(g, 57, 7, "%");
+  put(g, 78, walk, "%");
+  put(g, 82, walk, "E");
+  put(g, 66, 12, "^");
+  put(g, 100, walk, "%");
+  put(g, 103, walk, "E");
+
+  caveCoins(g, 4, 11, walk, 2);
+  caveCoins(g, 18, 27, walk, 2);
+  caveCoins(g, 25, 37, 14, 2);
+  caveCoins(g, 48, 59, walk, 2);
+  caveCoins(g, 50, 61, 7, 2);
+  caveCoins(g, 71, 85, walk, 2);
+  caveCoins(g, 94, 103, walk, 2);
+  caveCoins(g, 109, 118, walk, 2);
+
+  return skyLevel(g);
+}
+
 const BUILDERS = {
   "forest-1": buildForest1,
   "forest-2": buildForest2,
@@ -1111,7 +1395,12 @@ const BUILDERS = {
   "snow-2": buildSnow2,
   "snow-3": buildSnow3,
   "snow-4": buildSnow4,
-  "snow-secret": buildSnowSecret
+  "snow-secret": buildSnowSecret,
+  "sky-1": buildSky1,
+  "sky-2": buildSky2,
+  "sky-3": buildSky3,
+  "sky-4": buildSky4,
+  "sky-secret": buildSkySecret
 };
 
 // ---------- проверки ----------
@@ -1161,6 +1450,7 @@ function validateLevel(levelMeta, rows, water) {
   const height = rows.length;
   const isCaves = levelMeta.id.startsWith("caves-");
   const isSnow = levelMeta.id.startsWith("snow-");
+  const isSky = levelMeta.id.startsWith("sky-");
   const waterRows = Array.isArray(water) ? water : [];
 
   if (rows.some(row => row.length !== width)) {
@@ -1178,7 +1468,7 @@ function validateLevel(levelMeta, rows, water) {
     problems.push("в rows осталась легаси-вода ~ (нужен слой water)");
   }
 
-  if (isCaves || isSnow) {
+  if (isCaves || isSnow || isSky) {
     if (width !== 120 || height !== 24) {
       problems.push(`размер ${width}×${height}, для пещер и снегов нужно 120×24`);
     }
@@ -1202,8 +1492,32 @@ function validateLevel(levelMeta, rows, water) {
 
   // Снега проверяем по реальному одиночному прыжку (~3 клетки), а не по
   // старой щедрой эвристике: высокие террасы должны браться крюком.
-  if (isSnow && !isFinishReachable(rows, { jumpRise: 2 }).reachable) {
+  if (
+    isSnow &&
+    !isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable
+  ) {
     problems.push("финиш недостижим при реальном прыжке (подъём выше 2 клеток)");
+  }
+
+  if (isSky) {
+    const glide =
+      levelMeta.requiredAbilities.includes("glide") ||
+      levelMeta.grantsAbility === "glide";
+
+    if (!isFinishReachable(rows, { jumpRise: 2, glide }).reachable) {
+      problems.push(
+        glide
+          ? "финиш недостижим даже с планером"
+          : "финиш недостижим без планера"
+      );
+    }
+
+    if (
+      levelMeta.id === "sky-1" &&
+      !isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable
+    ) {
+      problems.push("sky-1 должен проходиться без планера");
+    }
   }
 
   if (countChar(rows, "P") !== 1) {
@@ -1228,7 +1542,7 @@ function validateLevel(levelMeta, rows, water) {
   const bosses = countChar(rows, "Z");
   const waters = countChar(waterRows, "~");
 
-  if (isCaves || isSnow) {
+  if (isCaves || isSnow || isSky) {
     if (checkpoints < 4 || checkpoints > 5) {
       problems.push(`чекпоинтов ${checkpoints}, нужно 4–5`);
     }
@@ -1469,8 +1783,8 @@ function validateLevel(levelMeta, rows, water) {
   }
 
 
-  // Общая структура пещер и снегов: ярусы, подъёмники, решётки, запас над боссом.
-  if (isCaves || isSnow) {
+  // Общая структура пещер, снегов и небес: ярусы, подъёмники, решётки, запас над боссом.
+  if (isCaves || isSnow || isSky) {
     const tops = topSurfaceRows(rows);
     const connectors =
       countChar(rows, "H") + countChar(rows, "V") + countChar(rows, "M");
@@ -1573,6 +1887,79 @@ function validateLevel(levelMeta, rows, water) {
     }
   }
 
+  if (isSky) {
+    if (blocks > 0) problems.push("в небесах не должно быть блоков Y");
+    if (waters > 0) problems.push("в небесах не должно быть воды");
+
+    for (const char of ["A", "1", "2", "3"]) {
+      if (countChar(rows, char) > 0) {
+        problems.push(`в небесах не должно быть символа ${char}`);
+      }
+    }
+
+    if (countChar(rows, "%") < 1) {
+      problems.push("нужен хотя бы один прыгун %");
+    }
+
+    if (levelMeta.id === "sky-secret" && countChar(rows, "%") < 3) {
+      problems.push("в sky-secret нужно минимум 3 прыгуна %");
+    }
+
+    const vertical = countChar(rows, "V");
+    const horizontal = countChar(rows, "M");
+
+    if (vertical < 3) problems.push(`вертикальных платформ V ${vertical}, нужно минимум 3`);
+    if (horizontal < 1) problems.push("нужна хотя бы одна горизонтальная платформа M");
+
+    const glideCrystals = countChar(rows, "4");
+
+    if (levelMeta.id === "sky-2") {
+      if (glideCrystals !== 1) {
+        problems.push("в sky-2 нужен ровно один кристалл 4");
+      }
+
+      const crystal = findX(rows, "4")[0];
+      const platformsV = findX(rows, "V");
+
+      if (
+        crystal &&
+        platformsV.length > 0 &&
+        crystal.x >= Math.min(...platformsV.map(cell => cell.x))
+      ) {
+        problems.push("кристалл 4 должен быть левее первого V");
+      }
+    } else if (glideCrystals > 0) {
+      problems.push(`в ${levelMeta.id} не должно быть кристалла 4`);
+    }
+
+    if (levelMeta.id === "sky-3") {
+      if (relics !== 1) problems.push("в sky-3 нужна ровно одна реликвия");
+    } else if (relics > 0) {
+      problems.push(`в ${levelMeta.id} не должно быть реликвии`);
+    }
+
+    if (levelMeta.id === "sky-4") {
+      if (bosses !== 1) problems.push("в sky-4 нужен ровно один Z");
+
+      const boss = findX(rows, "Z")[0];
+      const exit = findX(rows, "X")[0];
+
+      if (boss && exit && exit.x <= boss.x) {
+        problems.push("финиш X должен быть правее босса Z");
+      }
+    } else if (bosses > 0) {
+      problems.push(`в ${levelMeta.id} не должно быть босса Z`);
+    }
+
+    for (const char of ["P", "F", "X", "Z", "4", "*"]) {
+      for (const cell of findX(rows, char)) {
+        if (rows[cell.y + 1]?.[cell.x] !== "G") {
+          problems.push(`${char} на (${cell.x},${cell.y}) не на земле G`);
+        }
+      }
+    }
+  }
+
   // Контракт способностей: блок Y нельзя ставить, если «Толчок» недоступен.
   const pushAvailable =
     levelMeta.requiredAbilities.includes("push") ||
@@ -1593,14 +1980,15 @@ function validateLevel(levelMeta, rows, water) {
       blocks,
       water: waters,
       falling: countChar(rows, "L"),
-      anchors: countChar(rows, "A")
+      anchors: countChar(rows, "A"),
+      skyPlatforms: countChar(rows, "V") + countChar(rows, "M")
     }
   };
 }
 
 // ---------- сборка ----------
 
-const packWorlds = ["forest", "caves", "snow"].map(id =>
+const packWorlds = ["forest", "caves", "snow", "sky"].map(id =>
   WORLDS.find(world => world.id === id)
 );
 const levels = {};
@@ -1631,7 +2019,9 @@ for (const world of packWorlds) {
           ? `воды ${stats.water}`
           : levelMeta.id.startsWith("snow-")
             ? `плит ${stats.falling}, якорей ${stats.anchors}`
-            : `блоков ${stats.blocks}`)
+            : levelMeta.id.startsWith("sky-")
+              ? `платформ ${stats.skyPlatforms}`
+              : `блоков ${stats.blocks}`)
     );
 
     if (problems.length > 0) {
