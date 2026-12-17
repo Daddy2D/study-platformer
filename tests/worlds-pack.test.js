@@ -18,7 +18,14 @@ const CAVES_IDS = [
   "caves-4",
   "caves-secret"
 ];
-const LEVEL_IDS = [...FOREST_IDS, ...CAVES_IDS];
+const SNOW_IDS = [
+  "snow-1",
+  "snow-2",
+  "snow-3",
+  "snow-4",
+  "snow-secret"
+];
+const LEVEL_IDS = [...FOREST_IDS, ...CAVES_IDS, ...SNOW_IDS];
 
 function levelRows(id) {
   return pack.levels[id].rows;
@@ -68,10 +75,11 @@ function supportTops(rows) {
 }
 
 describe("пак миров: лес и пещеры", () => {
-  it("содержит десять уровней с картой и слоем воды", () => {
-    expect(LEVEL_IDS).toHaveLength(10);
+  it("содержит пятнадцать уровней с картой и слоем воды", () => {
+    expect(LEVEL_IDS).toHaveLength(15);
     expect(Object.keys(pack.levels)).toEqual(LEVEL_IDS);
     expect(Object.keys(pack.levels).slice(0, 5)).toEqual(FOREST_IDS);
+    expect(Object.keys(pack.levels).slice(10)).toEqual(SNOW_IDS);
     expect(pack.version).toBe(1);
 
     for (const id of LEVEL_IDS) {
@@ -147,10 +155,13 @@ describe("пак миров: лес и пещеры", () => {
     expect(Array.isArray(getLevelRows("forest-1"))).toBe(true);
     expect(getLevelRows("forest-1")).toHaveLength(20);
     expect(getLevelRows("caves-1")).toHaveLength(24);
+    expect(getLevelRows("snow-1")).toHaveLength(24);
 
     const data = getLevelData("caves-1");
     expect(data.rows).toEqual(levelRows("caves-1"));
     expect(data.water).toEqual(levelWater("caves-1"));
+
+    expect(getLevelData("snow-1").rows).toEqual(levelRows("snow-1"));
 
     expect(getLevelRows("nope")).toBeNull();
     expect(getLevelData("nope")).toBeNull();
@@ -351,6 +362,128 @@ describe("пак миров: Хрустальные пещеры", () => {
 
   it("над боссом caves-4 есть запас высоты", () => {
     const rows = levelRows("caves-4");
+    const boss = positions(rows, "Z")[0];
+
+    for (let y = boss.y - 4; y < boss.y; y++) {
+      for (let x = boss.x - 6; x <= boss.x + 2; x++) {
+        expect(
+          ["G", "O", "M", "V"].includes(rows[y][x]),
+          `клетка (${x},${y}) над боссом`
+        ).toBe(false);
+      }
+    }
+  });
+});
+
+describe("пак миров: Снежные шпили", () => {
+  it("все снежные карты 120×24 и валидны", () => {
+    for (const id of SNOW_IDS) {
+      const rows = levelRows(id);
+      const water = levelWater(id);
+
+      expect(rows, id).toBeTruthy();
+      expect(rows.length, id).toBe(24);
+      expect(rows[0].length, id).toBeGreaterThanOrEqual(116);
+      expect(rows[0].length, id).toBeLessThanOrEqual(120);
+      expect(validateLevelRows(rows, water).errors, id).toEqual([]);
+      expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
+      expect(isFinishReachable(rows).reachable, id).toBe(true);
+      expect(count(rows, "~"), id).toBe(0);
+      expect(count(water, "~"), id).toBe(0);
+    }
+  });
+
+  it("контракт якорей, падающих платформ и врагов", () => {
+    for (const id of SNOW_IDS) {
+      const rows = levelRows(id);
+      const enemies =
+        count(rows, "E") +
+        count(rows, "T") +
+        count(rows, "^") +
+        count(rows, "%");
+      const coins = count(rows, "C");
+      const checkpoints = count(rows, "F");
+
+      expect(count(rows, "%"), id).toBeGreaterThanOrEqual(1);
+      expect(count(rows, "L"), id).toBeGreaterThanOrEqual(3);
+      expect(count(rows, "Y"), id).toBe(0);
+      expect(enemies, id).toBeGreaterThanOrEqual(8);
+      expect(enemies, id).toBeLessThanOrEqual(14);
+      expect(checkpoints, id).toBeGreaterThanOrEqual(4);
+      expect(checkpoints, id).toBeLessThanOrEqual(5);
+
+      if (id === "snow-secret") {
+        expect(count(rows, "%"), id).toBeGreaterThanOrEqual(3);
+        expect(coins, id).toBeGreaterThanOrEqual(30);
+        expect(count(rows, "A"), id).toBeGreaterThanOrEqual(4);
+      } else {
+        expect(coins, id).toBeGreaterThanOrEqual(42);
+        expect(coins, id).toBeLessThanOrEqual(65);
+      }
+    }
+
+    expect(count(levelRows("snow-1"), "A")).toBe(0);
+    expect(count(levelRows("snow-1"), "3")).toBe(0);
+    expect(count(levelRows("snow-2"), "3")).toBe(1);
+    expect(count(levelRows("snow-2"), "A")).toBeGreaterThanOrEqual(3);
+    expect(count(levelRows("snow-2"), "*")).toBe(0);
+
+    expect(count(levelRows("snow-3"), "*")).toBe(1);
+    expect(count(levelRows("snow-3"), "3")).toBe(0);
+    expect(count(levelRows("snow-3"), "A")).toBeGreaterThanOrEqual(3);
+
+    expect(count(levelRows("snow-4"), "Z")).toBe(1);
+    expect(count(levelRows("snow-4"), "3")).toBe(0);
+    expect(count(levelRows("snow-4"), "A")).toBeGreaterThanOrEqual(2);
+    expect(count(levelRows("snow-4"), "*")).toBe(0);
+
+    expect(count(levelRows("snow-secret"), "3")).toBe(0);
+    expect(count(levelRows("snow-secret"), "*")).toBe(0);
+    expect(count(levelRows("snow-secret"), "Z")).toBe(0);
+
+    const boss = positions(levelRows("snow-4"), "Z")[0];
+    const exit = positions(levelRows("snow-4"), "X")[0];
+    expect(exit.x).toBeGreaterThan(boss.x);
+
+    const crystal = positions(levelRows("snow-2"), "3")[0];
+    const anchors = positions(levelRows("snow-2"), "A");
+
+    expect(crystal.x).toBeLessThan(Math.min(...anchors.map(a => a.x)));
+  });
+
+  it("старт, чекпоинты, босс, кристалл и реликвия снегов стоят на земле", () => {
+    for (const id of SNOW_IDS) {
+      const rows = levelRows(id);
+
+      for (const char of ["P", "F", "X", "Z", "3", "*"]) {
+        for (const cell of positions(rows, char)) {
+          expect(
+            rows[cell.y + 1]?.[cell.x],
+            `${id}: ${char} на (${cell.x},${cell.y}) не на земле`
+          ).toBe("G");
+        }
+      }
+    }
+  });
+
+  it("снежные шпили высокие, многоярусные и с вертикальными связками", () => {
+    for (const id of SNOW_IDS) {
+      const rows = levelRows(id);
+      const tops = supportTops(rows);
+      const heights = [...tops].sort((a, b) => a - b);
+      const connectors = count(rows, "H") + count(rows, "V") + count(rows, "M");
+
+      expect(connectors, id).toBeGreaterThanOrEqual(5);
+      expect(count(rows, "V"), id).toBeGreaterThanOrEqual(1);
+      expect(count(rows, "H"), id).toBeGreaterThanOrEqual(1);
+      expect(heights.length, id).toBeGreaterThanOrEqual(5);
+      expect(Math.min(...heights), id).toBeLessThanOrEqual(8);
+      expect(Math.max(...heights), id).toBeGreaterThanOrEqual(20);
+    }
+  });
+
+  it("над боссом snow-4 есть запас высоты", () => {
+    const rows = levelRows("snow-4");
     const boss = positions(rows, "Z")[0];
 
     for (let y = boss.y - 4; y < boss.y; y++) {

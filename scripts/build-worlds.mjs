@@ -737,6 +737,362 @@ function buildCavesSecret() {
   return { rows: toRows(g), water: toRows(w) };
 }
 
+// ---------- снега: 120×24, шпили, якоря и падающие плиты ----------
+
+function snowMap() {
+  return createMap(CAVE_WIDTH, CAVE_HEIGHT);
+}
+
+function snowGround(grid, x0, x1, top = CAVE_GROUND) {
+  rect(grid, x0, top, x1, CAVE_HEIGHT - 1, "G");
+}
+
+function snowPit(grid, x0, x1) {
+  rect(grid, x0, CAVE_GROUND, x1, CAVE_HEIGHT - 1, ".");
+}
+
+function snowLevel(grid) {
+  const rows = toRows(grid);
+  return {
+    rows,
+    water: rows.map(row => ".".repeat(row.length))
+  };
+}
+
+function buildSnow1() {
+  const g = snowMap();
+  snowGround(g, 0, 119);
+  snowPit(g, 16, 24);
+  snowPit(g, 40, 48);
+  snowPit(g, 78, 86);
+
+  // Мостики из падающих платформ L.
+  put(g, 19, 19, "L");
+  put(g, 22, 19, "L");
+  put(g, 43, 19, "L");
+  put(g, 46, 19, "L");
+  put(g, 81, 19, "L");
+  put(g, 84, 19, "L");
+
+  // Центральная башня на четыре яруса.
+  rect(g, 58, 16, 70, 16, "G");
+  caveLadder(g, 71, 15, 19);
+  rect(g, 64, 12, 78, 12, "G");
+  caveLadder(g, 63, 11, 15);
+  rect(g, 72, 8, 88, 8, "G");
+  caveLadder(g, 71, 7, 11);
+  rect(g, 84, 4, 112, 4, "G");
+  caveLadder(g, 83, 3, 7);
+
+  put(g, 56, 16, "V");
+
+  put(g, 3, CAVE_WALK, "P");
+  put(g, 110, 3, "X");
+  put(g, 5, CAVE_WALK, "F");
+  put(g, 34, CAVE_WALK, "F");
+  put(g, 66, 15, "F");
+  put(g, 100, 3, "F");
+
+  // Враги.
+  put(g, 8, CAVE_WALK, "E");
+  put(g, 30, CAVE_WALK, "E");
+  put(g, 54, CAVE_WALK, "E");
+  put(g, 96, CAVE_WALK, "E");
+  put(g, 114, CAVE_WALK, "E");
+  put(g, 70, 11, "T");
+  put(g, 10, CAVE_WALK, "%");
+  put(g, 62, 15, "%");
+  put(g, 92, 3, "%");
+  put(g, 22, 14, "^");
+  put(g, 80, 14, "^");
+
+  // Монеты: земля, пропасти и ярусы.
+  caveCoins(g, 5, 13, CAVE_WALK, 2);
+  caveCoins(g, 26, 38, CAVE_WALK, 2);
+  caveCoins(g, 50, 60, CAVE_WALK, 2);
+  caveCoins(g, 88, 110, CAVE_WALK, 2);
+  caveCoins(g, 16, 24, 17, 2);
+  caveCoins(g, 40, 48, 17, 2);
+  caveCoins(g, 60, 70, 15, 2);
+  caveCoins(g, 66, 78, 11, 2);
+  caveCoins(g, 74, 88, 7, 2);
+  caveCoins(g, 86, 110, 3, 2);
+
+  return snowLevel(g);
+}
+
+function buildSnow2() {
+  const g = snowMap();
+  snowGround(g, 0, 119);
+  snowPit(g, 26, 32);
+  snowPit(g, 46, 52);
+  snowPit(g, 61, 65);
+  snowPit(g, 78, 84);
+
+  // Якоря над пропастями.
+  put(g, 30, 17, "A");
+  put(g, 81, 17, "A");
+  put(g, 48, 19, "L");
+  put(g, 51, 19, "L");
+  put(g, 63, 19, "L");
+
+  // Ледяная терраса (крюк поднимает на неё с земли) и верхние галереи.
+  rect(g, 94, 15, 112, 15, "G");
+  put(g, 100, 14, "A");
+  rect(g, 100, 10, 116, 10, "G");
+  caveLadder(g, 99, 9, 14);
+  rect(g, 108, 6, 118, 6, "G");
+  caveLadder(g, 107, 5, 9);
+  rect(g, 88, 18, 92, 18, "G");
+
+  put(g, 3, CAVE_WALK, "P");
+  put(g, 16, CAVE_WALK, "3");
+  put(g, 114, 5, "X");
+  put(g, 5, CAVE_WALK, "F");
+  put(g, 36, CAVE_WALK, "F");
+  put(g, 68, CAVE_WALK, "F");
+  put(g, 100, CAVE_WALK, "F");
+
+  put(g, 86, 16, "V");
+
+  // Враги.
+  put(g, 8, CAVE_WALK, "E");
+  put(g, 38, CAVE_WALK, "E");
+  put(g, 56, CAVE_WALK, "E");
+  put(g, 90, CAVE_WALK, "E");
+  put(g, 110, CAVE_WALK, "E");
+  put(g, 106, 14, "T");
+  put(g, 10, CAVE_WALK, "%");
+  put(g, 70, CAVE_WALK, "%");
+  put(g, 104, 9, "%");
+  put(g, 44, 16, "^");
+  put(g, 80, 14, "^");
+
+  caveCoins(g, 5, 15, CAVE_WALK, 2);
+  caveCoins(g, 33, 45, CAVE_WALK, 2);
+  caveCoins(g, 53, 60, CAVE_WALK, 2);
+  caveCoins(g, 66, 77, CAVE_WALK, 2);
+  caveCoins(g, 86, 110, CAVE_WALK, 2);
+  caveCoins(g, 27, 32, 18, 2);
+  caveCoins(g, 47, 52, 18, 2);
+  caveCoins(g, 62, 65, 18, 1);
+  caveCoins(g, 79, 84, 18, 2);
+  caveCoins(g, 95, 111, 14, 2);
+  caveCoins(g, 101, 115, 9, 2);
+  caveCoins(g, 109, 117, 5, 2);
+
+  return snowLevel(g);
+}
+
+function buildSnow3() {
+  const g = snowMap();
+  snowGround(g, 0, 119);
+  snowPit(g, 13, 20);
+  snowPit(g, 36, 43);
+  snowPit(g, 64, 70);
+  snowPit(g, 81, 88);
+
+  put(g, 17, 17, "A");
+  put(g, 68, 17, "A");
+  put(g, 85, 17, "A");
+  put(g, 38, 19, "L");
+  put(g, 41, 19, "L");
+  put(g, 66, 19, "L");
+
+  // Главная башня-шпиль.
+  rect(g, 46, 16, 58, 16, "G");
+  caveLadder(g, 59, 15, 19);
+  rect(g, 50, 12, 62, 12, "G");
+  caveLadder(g, 49, 11, 15);
+  rect(g, 54, 8, 66, 8, "G");
+  caveLadder(g, 53, 7, 11);
+  rect(g, 60, 4, 74, 4, "G");
+  caveLadder(g, 59, 3, 7);
+
+  // Правая шпиль-сокровищница.
+  rect(g, 96, 16, 110, 16, "G");
+  caveLadder(g, 95, 15, 19);
+  rect(g, 100, 12, 114, 12, "G");
+  caveLadder(g, 99, 11, 15);
+  rect(g, 104, 8, 118, 8, "G");
+  caveLadder(g, 103, 7, 11);
+
+  put(g, 112, 7, "*");
+  put(g, 72, 16, "V");
+
+  put(g, 3, CAVE_WALK, "P");
+  put(g, 116, 7, "X");
+  put(g, 5, CAVE_WALK, "F");
+  put(g, 28, CAVE_WALK, "F");
+  put(g, 58, 15, "F");
+  put(g, 76, CAVE_WALK, "F");
+  put(g, 108, 7, "F");
+
+  // Враги.
+  put(g, 8, CAVE_WALK, "E");
+  put(g, 26, CAVE_WALK, "E");
+  put(g, 48, CAVE_WALK, "E");
+  put(g, 74, CAVE_WALK, "E");
+  put(g, 92, CAVE_WALK, "E");
+  put(g, 56, 15, "T");
+  put(g, 110, 11, "T");
+  put(g, 10, CAVE_WALK, "%");
+  put(g, 30, CAVE_WALK, "%");
+  put(g, 114, 7, "%");
+  put(g, 40, 15, "^");
+  put(g, 80, 12, "^");
+
+  caveCoins(g, 4, 12, CAVE_WALK, 2);
+  caveCoins(g, 22, 34, CAVE_WALK, 2);
+  caveCoins(g, 72, 79, CAVE_WALK, 2);
+  caveCoins(g, 90, 118, CAVE_WALK, 2);
+  caveCoins(g, 14, 20, 18, 2);
+  caveCoins(g, 37, 43, 18, 2);
+  caveCoins(g, 64, 70, 18, 2);
+  caveCoins(g, 82, 88, 18, 2);
+  caveCoins(g, 47, 58, 15, 2);
+  caveCoins(g, 55, 66, 7, 2);
+  caveCoins(g, 97, 110, 15, 2);
+  caveCoins(g, 105, 118, 7, 2);
+
+  return snowLevel(g);
+}
+
+function buildSnow4() {
+  const g = snowMap();
+  snowGround(g, 0, 119);
+  snowPit(g, 15, 22);
+  snowPit(g, 32, 39);
+  snowPit(g, 62, 69);
+
+  put(g, 19, 17, "A");
+  put(g, 34, 19, "L");
+  put(g, 37, 19, "L");
+  put(g, 65, 19, "L");
+
+  // Средний ярус и уступы перед ареной.
+  rect(g, 44, 16, 56, 16, "G");
+  caveLadder(g, 57, 15, 19);
+  rect(g, 50, 12, 60, 12, "G");
+  caveLadder(g, 49, 11, 15);
+  rect(g, 78, 16, 88, 16, "G");
+  caveLadder(g, 77, 15, 19);
+  rect(g, 88, 8, 102, 8, "G");
+  caveLadder(g, 87, 7, 15);
+  rect(g, 9, 18, 13, 18, "G");
+  put(g, 49, 14, "A");
+  put(g, 84, 14, "A");
+
+  put(g, 58, 16, "V");
+
+  put(g, 3, CAVE_WALK, "P");
+  put(g, 112, CAVE_WALK, "X");
+  put(g, 7, CAVE_WALK, "F");
+  put(g, 27, CAVE_WALK, "F");
+  put(g, 48, 15, "F");
+  put(g, 74, CAVE_WALK, "F");
+
+  // Враги.
+  put(g, 11, CAVE_WALK, "E");
+  put(g, 26, CAVE_WALK, "E");
+  put(g, 44, CAVE_WALK, "E");
+  put(g, 72, CAVE_WALK, "E");
+  put(g, 106, CAVE_WALK, "E");
+  put(g, 53, 11, "T");
+  put(g, 42, CAVE_WALK, "%");
+  put(g, 80, 15, "%");
+  put(g, 92, 7, "%");
+  put(g, 20, 14, "^");
+  put(g, 64, 12, "^");
+
+  put(g, 98, CAVE_WALK, "Z");
+
+  caveCoins(g, 5, 13, CAVE_WALK, 2);
+  caveCoins(g, 24, 30, CAVE_WALK, 2);
+  caveCoins(g, 41, 60, CAVE_WALK, 2);
+  caveCoins(g, 71, 108, CAVE_WALK, 2);
+  caveCoins(g, 32, 39, 17, 2);
+  caveCoins(g, 62, 69, 17, 2);
+  caveCoins(g, 9, 13, 17, 2);
+  caveCoins(g, 45, 56, 15, 2);
+  caveCoins(g, 51, 60, 11, 2);
+  caveCoins(g, 79, 88, 15, 2);
+  caveCoins(g, 89, 101, 7, 2);
+
+  return snowLevel(g);
+}
+
+function buildSnowSecret() {
+  const g = snowMap();
+  snowGround(g, 0, 119);
+  snowPit(g, 12, 19);
+  snowPit(g, 30, 37);
+  snowPit(g, 48, 55);
+  snowPit(g, 68, 74);
+  snowPit(g, 84, 91);
+
+  put(g, 16, 17, "A");
+  put(g, 52, 17, "A");
+  put(g, 88, 17, "A");
+  rect(g, 22, 15, 28, 15, "G");
+  put(g, 25, 14, "A");
+  put(g, 33, 19, "L");
+  put(g, 36, 19, "L");
+  put(g, 71, 19, "L");
+
+  // Правая башня с финишем наверху.
+  rect(g, 98, 16, 112, 16, "G");
+  caveLadder(g, 97, 15, 19);
+  rect(g, 102, 12, 116, 12, "G");
+  caveLadder(g, 101, 11, 15);
+  rect(g, 106, 8, 118, 8, "G");
+  caveLadder(g, 105, 7, 11);
+  rect(g, 108, 4, 118, 4, "G");
+  caveLadder(g, 107, 3, 7);
+
+  put(g, 64, 16, "V");
+
+  put(g, 3, CAVE_WALK, "P");
+  put(g, 116, 3, "X");
+  put(g, 5, CAVE_WALK, "F");
+  put(g, 40, CAVE_WALK, "F");
+  put(g, 80, CAVE_WALK, "F");
+  put(g, 110, 11, "F");
+
+  // Враги.
+  put(g, 8, CAVE_WALK, "E");
+  put(g, 42, CAVE_WALK, "E");
+  put(g, 58, CAVE_WALK, "E");
+  put(g, 78, CAVE_WALK, "E");
+  put(g, 104, CAVE_WALK, "E");
+  put(g, 114, 11, "T");
+  put(g, 10, CAVE_WALK, "%");
+  put(g, 27, 14, "%");
+  put(g, 44, CAVE_WALK, "%");
+  put(g, 112, 7, "%");
+  put(g, 50, 15, "^");
+  put(g, 90, 14, "^");
+
+  caveCoins(g, 4, 11, CAVE_WALK, 2);
+  caveCoins(g, 20, 29, CAVE_WALK, 2);
+  caveCoins(g, 38, 47, CAVE_WALK, 2);
+  caveCoins(g, 56, 67, CAVE_WALK, 2);
+  caveCoins(g, 75, 83, CAVE_WALK, 2);
+  caveCoins(g, 92, 118, CAVE_WALK, 2);
+  caveCoins(g, 12, 19, 18, 2);
+  caveCoins(g, 30, 37, 17, 2);
+  caveCoins(g, 48, 55, 18, 2);
+  caveCoins(g, 68, 74, 17, 2);
+  caveCoins(g, 84, 91, 18, 2);
+  caveCoins(g, 23, 27, 14, 2);
+  caveCoins(g, 99, 112, 15, 2);
+  caveCoins(g, 103, 116, 11, 2);
+  caveCoins(g, 107, 118, 7, 2);
+  caveCoins(g, 109, 118, 3, 2);
+
+  return snowLevel(g);
+}
+
 const BUILDERS = {
   "forest-1": buildForest1,
   "forest-2": buildForest2,
@@ -747,7 +1103,12 @@ const BUILDERS = {
   "caves-2": buildCaves2,
   "caves-3": buildCaves3,
   "caves-4": buildCaves4,
-  "caves-secret": buildCavesSecret
+  "caves-secret": buildCavesSecret,
+  "snow-1": buildSnow1,
+  "snow-2": buildSnow2,
+  "snow-3": buildSnow3,
+  "snow-4": buildSnow4,
+  "snow-secret": buildSnowSecret
 };
 
 // ---------- проверки ----------
@@ -796,6 +1157,7 @@ function validateLevel(levelMeta, rows, water) {
   const width = rows[0]?.length ?? 0;
   const height = rows.length;
   const isCaves = levelMeta.id.startsWith("caves-");
+  const isSnow = levelMeta.id.startsWith("snow-");
   const waterRows = Array.isArray(water) ? water : [];
 
   if (rows.some(row => row.length !== width)) {
@@ -813,9 +1175,9 @@ function validateLevel(levelMeta, rows, water) {
     problems.push("в rows осталась легаси-вода ~ (нужен слой water)");
   }
 
-  if (isCaves) {
+  if (isCaves || isSnow) {
     if (width !== 120 || height !== 24) {
-      problems.push(`размер ${width}×${height}, для пещер нужно 120×24`);
+      problems.push(`размер ${width}×${height}, для пещер и снегов нужно 120×24`);
     }
   } else if (width < 90 || width > 120 || height < 18 || height > 24) {
     problems.push(`размер ${width}×${height} вне 90–120 × 18–24`);
@@ -857,7 +1219,7 @@ function validateLevel(levelMeta, rows, water) {
   const bosses = countChar(rows, "Z");
   const waters = countChar(waterRows, "~");
 
-  if (isCaves) {
+  if (isCaves || isSnow) {
     if (checkpoints < 4 || checkpoints > 5) {
       problems.push(`чекпоинтов ${checkpoints}, нужно 4–5`);
     }
@@ -1115,6 +1477,186 @@ function validateLevel(levelMeta, rows, water) {
     }
   }
 
+  if (isSnow) {
+    if (blocks > 0) {
+      problems.push("в снегах не должно быть блоков Y");
+    }
+
+    if (waters > 0) {
+      problems.push("в снегах не должно быть воды");
+    }
+
+    if (countChar(rows, "%") < 1) {
+      problems.push("нужен хотя бы один прыгун %");
+    }
+
+    if (levelMeta.id === "snow-secret" && countChar(rows, "%") < 3) {
+      problems.push("в snow-secret нужно минимум 3 прыгуна %");
+    }
+
+    if (countChar(rows, "L") < 3) {
+      problems.push(`падающих платформ L ${countChar(rows, "L")}, нужно минимум 3`);
+    }
+
+    const anchors = countChar(rows, "A");
+    const hookCrystals = countChar(rows, "3");
+
+    if (levelMeta.id === "snow-1") {
+      if (anchors > 0) problems.push("в snow-1 не должно быть якорей A");
+    } else if (levelMeta.id === "snow-secret") {
+      if (anchors < 4) problems.push("в snow-secret нужно минимум 4 якоря A");
+    } else if (anchors < 3) {
+      problems.push(`в ${levelMeta.id} нужно минимум 3 якоря A`);
+    }
+
+    if (levelMeta.id === "snow-2") {
+      if (hookCrystals !== 1) {
+        problems.push("в snow-2 нужен ровно один кристалл 3");
+      }
+
+      const crystal = findX(rows, "3")[0];
+      const anchorCells = findX(rows, "A");
+
+      if (
+        crystal &&
+        anchorCells.length > 0 &&
+        crystal.x >= Math.min(...anchorCells.map(a => a.x))
+      ) {
+        problems.push("кристалл 3 должен быть левее первого якоря A");
+      }
+    } else if (hookCrystals > 0) {
+      problems.push(`в ${levelMeta.id} не должно быть кристалла 3`);
+    }
+
+    if (levelMeta.id === "snow-3") {
+      if (relics !== 1) problems.push("в snow-3 нужна ровно одна реликвия");
+    } else if (relics > 0) {
+      problems.push(`в ${levelMeta.id} не должно быть реликвии`);
+    }
+
+    if (levelMeta.id === "snow-4") {
+      if (bosses !== 1) problems.push("в snow-4 нужен ровно один Z");
+
+      const boss = findX(rows, "Z")[0];
+      const exit = findX(rows, "X")[0];
+
+      if (boss && exit && exit.x <= boss.x) {
+        problems.push("финиш X должен быть правее босса Z");
+      }
+    } else if (bosses > 0) {
+      problems.push(`в ${levelMeta.id} не должно быть босса Z`);
+    }
+
+    for (const char of ["P", "F", "X", "Z", "3", "*"]) {
+      for (const cell of findX(rows, char)) {
+        if (rows[cell.y + 1]?.[cell.x] !== "G") {
+          problems.push(`${char} на (${cell.x},${cell.y}) не на земле G`);
+        }
+      }
+    }
+
+    const tops = topSurfaceRows(rows);
+    const connectors =
+      countChar(rows, "H") + countChar(rows, "V") + countChar(rows, "M");
+
+    if (tops.length < 5) {
+      problems.push(`ярусов ${tops.length}, нужно минимум 5`);
+    }
+
+    if (Math.min(...tops) > 8) {
+      problems.push("нет верхних опор на высоте y <= 8");
+    }
+
+    if (Math.max(...tops) < 20) {
+      problems.push("нет нижних опор на высоте y >= 20");
+    }
+
+    if (connectors < 5) {
+      problems.push(`вертикальных связок ${connectors}, нужно минимум 5`);
+    }
+
+    if (countChar(rows, "V") < 1) {
+      problems.push("нужна хотя бы одна вертикальная платформа V");
+    }
+
+    if (countChar(rows, "H") < 1) {
+      problems.push("нужна хотя бы одна лестница H");
+    }
+
+    for (const cell of findX(rows, "V")) {
+      let supportY = -1;
+
+      for (let y = cell.y + 1; y < height; y++) {
+        if (["G", "O", "M"].includes(rows[y][cell.x])) {
+          supportY = y;
+          break;
+        }
+      }
+
+      if (supportY < 0) {
+        problems.push(`под V на (${cell.x},${cell.y}) нет опоры`);
+        continue;
+      }
+
+      const gap =
+        supportY * TILE -
+        (cell.y * TILE + SETTINGS.movingPlatformVerticalRange);
+
+      if (gap < 0 || gap > 140) {
+        problems.push(
+          `V на (${cell.x},${cell.y}) недосягаема снизу (зазор ${gap}px)`
+        );
+      }
+    }
+
+    const gateColumns = new Set(
+      [...findX(rows, "J"), ...findX(rows, "I")].map(cell => cell.x)
+    );
+
+    for (const gx of gateColumns) {
+      const ys = [];
+
+      for (let y = 0; y < height; y++) {
+        if (rows[y][gx] === "J" || rows[y][gx] === "I") {
+          ys.push(y);
+        }
+      }
+
+      const topY = Math.min(...ys);
+      let leak = null;
+
+      for (let y = 0; y < topY && !leak; y++) {
+        for (let x = Math.max(0, gx - 5); x <= Math.min(width - 1, gx + 5); x++) {
+          if (["G", "O", "M", "V"].includes(rows[y][x])) {
+            leak = `(${x},${y})`;
+            break;
+          }
+        }
+      }
+
+      if (leak) {
+        problems.push(`решётка x=${gx} обходится платформой ${leak}`);
+      }
+    }
+
+    for (const boss of findX(rows, "Z")) {
+      let ceiling = null;
+
+      for (let y = boss.y - 4; y < boss.y && !ceiling; y++) {
+        for (let x = boss.x - 6; x <= boss.x + 2; x++) {
+          if (y >= 0 && ["G", "O", "M", "V"].includes(rows[y]?.[x])) {
+            ceiling = `(${x},${y})`;
+            break;
+          }
+        }
+      }
+
+      if (ceiling) {
+        problems.push(`над боссом Z мало места: платформа ${ceiling}`);
+      }
+    }
+  }
+
   // Контракт способностей: блок Y нельзя ставить, если «Толчок» недоступен.
   const pushAvailable =
     levelMeta.requiredAbilities.includes("push") ||
@@ -1126,13 +1668,23 @@ function validateLevel(levelMeta, rows, water) {
 
   return {
     problems,
-    stats: { width, height, coins, checkpoints, enemies, blocks, water: waters }
+    stats: {
+      width,
+      height,
+      coins,
+      checkpoints,
+      enemies,
+      blocks,
+      water: waters,
+      falling: countChar(rows, "L"),
+      anchors: countChar(rows, "A")
+    }
   };
 }
 
 // ---------- сборка ----------
 
-const packWorlds = ["forest", "caves"].map(id =>
+const packWorlds = ["forest", "caves", "snow"].map(id =>
   WORLDS.find(world => world.id === id)
 );
 const levels = {};
@@ -1161,7 +1713,9 @@ for (const world of packWorlds) {
         `врагов ${stats.enemies}, ` +
         (levelMeta.id.startsWith("caves-")
           ? `воды ${stats.water}`
-          : `блоков ${stats.blocks}`)
+          : levelMeta.id.startsWith("snow-")
+            ? `плит ${stats.falling}, якорей ${stats.anchors}`
+            : `блоков ${stats.blocks}`)
     );
 
     if (problems.length > 0) {
