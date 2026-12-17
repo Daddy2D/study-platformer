@@ -1,0 +1,311 @@
+// ============================================
+// ТАЙЛЫ: АВТОКРАЯ, ТЕНИ, ДЕКОР
+// ============================================
+// Чистые расчёты (маска кромок, вариант, сбор клеток) отделены
+// от отрисовки, чтобы их можно было проверить в node-тестах.
+
+import { TILE } from "../../core/settings.js";
+
+export function collectSolidCells(solids) {
+  const cells = new Set();
+
+  for (const solid of solids) {
+    const startX = Math.round(solid.x / TILE);
+    const startY = Math.round(solid.y / TILE);
+    const countX = Math.max(1, Math.round(solid.w / TILE));
+    const countY = Math.max(1, Math.round(solid.h / TILE));
+
+    for (let dy = 0; dy < countY; dy++) {
+      for (let dx = 0; dx < countX; dx++) {
+        cells.add(`${startX + dx},${startY + dy}`);
+      }
+    }
+  }
+
+  return cells;
+}
+
+export function getTileEdgeMask(isSolid, cx, cy) {
+  return {
+    top: !isSolid(cx, cy - 1),
+    right: !isSolid(cx + 1, cy),
+    bottom: !isSolid(cx, cy + 1),
+    left: !isSolid(cx - 1, cy),
+    topLeft: !isSolid(cx - 1, cy - 1),
+    topRight: !isSolid(cx + 1, cy - 1),
+    bottomLeft: !isSolid(cx - 1, cy + 1),
+    bottomRight: !isSolid(cx + 1, cy + 1)
+  };
+}
+
+export function getTileVariant(cx, cy, seed = 0) {
+  let hash =
+    Math.imul(cx | 0, 374761393) +
+    Math.imul(cy | 0, 668265263) +
+    Math.imul(seed | 0, 1442695041);
+
+  hash = (hash ^ (hash >>> 13)) >>> 0;
+  hash = Math.imul(hash, 1274126177) >>> 0;
+  hash = (hash ^ (hash >>> 16)) >>> 0;
+
+  return hash % 6;
+}
+
+function tilePath(ctx, x, y, size, radii) {
+  const { topLeft, topRight, bottomRight, bottomLeft } = radii;
+
+  ctx.beginPath();
+  ctx.moveTo(x + topLeft, y);
+  ctx.lineTo(x + size - topRight, y);
+  if (topRight > 0) {
+    ctx.quadraticCurveTo(x + size, y, x + size, y + topRight);
+  }
+  ctx.lineTo(x + size, y + size - bottomRight);
+  if (bottomRight > 0) {
+    ctx.quadraticCurveTo(x + size, y + size, x + size - bottomRight, y + size);
+  }
+  ctx.lineTo(x + bottomLeft, y + size);
+  if (bottomLeft > 0) {
+    ctx.quadraticCurveTo(x, y + size, x, y + size - bottomLeft);
+  }
+  ctx.lineTo(x, y + topLeft);
+  if (topLeft > 0) {
+    ctx.quadraticCurveTo(x, y, x + topLeft, y);
+  }
+  ctx.closePath();
+}
+
+export function drawSolidTile(ctx, kit, cell, mask, variant, timeMs = 0) {
+  const { x, y } = cell;
+  const size = TILE;
+  const t = kit.tiles;
+  const radius = Math.min(12, size * 0.25);
+
+  ctx.save();
+  tilePath(ctx, x, y, size, {
+    topLeft: mask.top && mask.left ? radius : 0,
+    topRight: mask.top && mask.right ? radius : 0,
+    bottomRight: mask.bottom && mask.right ? radius : 0,
+    bottomLeft: mask.bottom && mask.left ? radius : 0
+  });
+  ctx.clip();
+
+  // Земля
+  ctx.fillStyle = t.dirt;
+  ctx.fillRect(x, y, size, size);
+
+  // Текстурные пятна детерминированы вариантом
+  ctx.fillStyle = t.dirtDark;
+
+  for (let index = 0; index < 4; index++) {
+    const px = x + 4 + ((variant * 17 + index * 13) % (size - 16));
+    const py = y + 20 + ((variant * 29 + index * 19) % (size - 32));
+    ctx.fillRect(px, py, 8, 5);
+  }
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+  ctx.fillRect(x, y + size - 7, size, 7);
+
+  if (mask.top) {
+    const band = 15;
+    const sway = Math.sin(timeMs / 1400 + variant) * 0.6;
+
+    ctx.fillStyle = t.surface;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + size, y);
+    ctx.lineTo(x + size, y + band - 2);
+
+    for (let step = 3; step >= 0; step--) {
+      const wx = x + (size * step) / 3;
+      const wave = (step % 2 === 0 ? 3 : -1) + Math.sin(variant + step) * 1.2 + sway * (step % 2);
+      ctx.lineTo(wx, y + band + wave);
+    }
+
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = t.surfaceEdge;
+    ctx.fillRect(x + 3, y + 1, size - 6, 4);
+
+    // Травинки / мох по кромке
+    for (let index = 0; index < 4; index++) {
+      const bx = x + 5 + ((variant * 11 + index * 11) % (size - 10));
+      const bh = 4 + ((variant + index) % 3) * 2;
+
+      ctx.fillRect(bx, y + band - 3, 2, bh);
+    }
+  } else {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
+    ctx.fillRect(x, y, size, 7);
+  }
+
+  if (mask.left) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.fillRect(x, y, 3, size);
+  }
+
+  if (mask.right) {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+    ctx.fillRect(x + size - 5, y, 5, size);
+  }
+
+  if (mask.bottom) {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
+    ctx.fillRect(x, y + size - 6, size, 6);
+  }
+
+  ctx.restore();
+
+  // Тень под выступом
+  if (mask.bottom) {
+    const gradient = ctx.createLinearGradient(0, y + size, 0, y + size + 14);
+
+    gradient.addColorStop(0, "rgba(8, 18, 10, 0.26)");
+    gradient.addColorStop(1, "rgba(8, 18, 10, 0)");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x + 4, y + size, size - 8, 14);
+  }
+}
+
+function drawFlower(ctx, kit, x, y, color) {
+  const t = kit.tiles;
+
+  ctx.fillStyle = t.surfaceEdge;
+  ctx.fillRect(x - 1, y - 8, 2, 8);
+  ctx.fillStyle = color;
+
+  for (let index = 0; index < 4; index++) {
+    const angle = (Math.PI / 2) * index;
+
+    ctx.beginPath();
+    ctx.arc(
+      x + Math.cos(angle) * 3.2,
+      y - 10 + Math.sin(angle) * 3.2,
+      2.6,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#fff3b0";
+  ctx.beginPath();
+  ctx.arc(x, y - 10, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawGrassTuft(ctx, kit, x, y) {
+  ctx.fillStyle = kit.tiles.surfaceEdge;
+
+  for (let index = 0; index < 3; index++) {
+    ctx.beginPath();
+    ctx.moveTo(x - 5 + index * 5, y);
+    ctx.lineTo(x - 2 + index * 5, y - 7 - (index % 2) * 3);
+    ctx.lineTo(x + index * 5 - 1, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawStone(ctx, kit, x, y) {
+  ctx.fillStyle = kit.id === "forest" ? "#6f6c62" : "#a7a39a";
+  ctx.beginPath();
+  ctx.ellipse(x, y - 3, 7, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+  ctx.beginPath();
+  ctx.ellipse(x - 2, y - 5, 3, 1.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawMushroom(ctx, kit, x, y) {
+  ctx.fillStyle = "#f2e8d0";
+  ctx.fillRect(x - 2, y - 7, 4, 7);
+  ctx.fillStyle = "#d8654f";
+  ctx.beginPath();
+  ctx.ellipse(x, y - 8, 7, 4.5, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = "#ffe9d8";
+  ctx.beginPath();
+  ctx.arc(x - 3, y - 9.5, 1.3, 0, Math.PI * 2);
+  ctx.arc(x + 3, y - 10, 1.1, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawFern(ctx, kit, x, y) {
+  const t = kit.tiles;
+
+  ctx.strokeStyle = t.surfaceEdge;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+
+  for (const direction of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + direction * 6, y - 8, x + direction * 11, y - 5);
+    ctx.stroke();
+  }
+}
+
+function drawLeaf(ctx, kit, x, y) {
+  ctx.fillStyle = kit.tiles.accent;
+  ctx.save();
+  ctx.translate(x, y - 3);
+  ctx.rotate(-0.4);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6, 2.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawDecorItem(ctx, kit, kind, x, y) {
+  switch (kind) {
+    case "flower":
+      drawFlower(ctx, kit, x, y, kit.tiles.accent);
+      break;
+    case "grass":
+    case "clover":
+      drawGrassTuft(ctx, kit, x, y);
+      break;
+    case "stone":
+      drawStone(ctx, kit, x, y);
+      break;
+    case "mushroom":
+      drawMushroom(ctx, kit, x, y);
+      break;
+    case "fern":
+    case "root":
+      drawFern(ctx, kit, x, y);
+      break;
+    case "leaf":
+      drawLeaf(ctx, kit, x, y);
+      break;
+    default:
+      break;
+  }
+}
+
+// Декор рисуется только на открытых верхних клетках (mask.top).
+export function drawSolidDecor(ctx, kit, cell, variant) {
+  if (variant % 2 !== 0) {
+    return;
+  }
+
+  const decor = kit.tiles.decor || [];
+
+  if (decor.length === 0) {
+    return;
+  }
+
+  const kind = decor[variant % decor.length];
+  const cx = Math.round(cell.x / TILE);
+  const offsetSeed = (cx * 7 + variant * 3) % 34;
+  const x = cell.x + 8 + offsetSeed;
+  const y = cell.y + 3;
+
+  ctx.save();
+  drawDecorItem(ctx, kit, kind, x, y);
+  ctx.restore();
+}

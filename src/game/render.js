@@ -19,6 +19,13 @@ import {
 } from "./progress.js";
 import { getBiomeKit } from "./render/biomes.js";
 import { drawBackground, drawWeather } from "./render/background.js";
+import {
+  collectSolidCells,
+  drawSolidDecor,
+  drawSolidTile,
+  getTileEdgeMask,
+  getTileVariant
+} from "./render/tiles.js";
 
 // ============================================
 // ОТРИСОВКА
@@ -1339,8 +1346,30 @@ function drawWorld() {
     -Math.round(camY + shakeY)
   );
 
+  const paintedBiomes = state.currentBiome === "grass" ||
+    state.currentBiome === "forest" ||
+    state.currentBiome === "hub";
+  const solidCells = paintedBiomes ? collectSolidCells(state.solids) : null;
+  const isSolidCell = (cx, cy) => solidCells.has(`${cx},${cy}`);
+
   for (const solid of state.solids) {
     if (!inView(solid)) continue;
+
+    if (paintedBiomes && solid.w === TILE && solid.h === TILE) {
+      const cx = Math.round(solid.x / TILE);
+      const cy = Math.round(solid.y / TILE);
+      const mask = getTileEdgeMask(isSolidCell, cx, cy);
+      const variant = getTileVariant(cx, cy, 7);
+
+      drawSolidTile(ctx, biomeKit, solid, mask, variant, timeMs);
+
+      if (mask.top) {
+        drawSolidDecor(ctx, biomeKit, solid, variant);
+      }
+
+      continue;
+    }
+
     // Верхний слой земли — с травой, остальной — просто земля
     const covered = solid.covered;
 
