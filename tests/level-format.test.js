@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   LEVEL_LIMITS,
   TILE_CHARS,
-  countTiles,
+  hasWaterRows,
+  normalizeLevelData,
   normalizeLevelRows,
+  normalizeWaterRows,
+  countTiles,
   parseLevel,
   validateLevelRows
 } from "../src/core/level-format.js";
@@ -37,6 +40,100 @@ describe("константы формата", () => {
     expect(LEVEL_LIMITS.maxWidth).toBe(120);
     expect(LEVEL_LIMITS.minHeight).toBe(4);
     expect(LEVEL_LIMITS.maxHeight).toBe(40);
+  });
+});
+
+describe("слой воды", () => {
+  it("нормализует отсутствующий слой в пустые строки", () => {
+    expect(normalizeWaterRows(undefined, 4, 2)).toEqual(["....", "...."]);
+    expect(normalizeWaterRows(null, 3, 1)).toEqual(["..."]);
+  });
+
+  it("дополняет слой воды до размеров карты", () => {
+    expect(normalizeWaterRows(["~~", "~"], 4, 3)).toEqual([
+      "~~..",
+      "~...",
+      "...."
+    ]);
+  });
+
+  it("мигрирует легаси-воду из rows в слой water", () => {
+    const data = normalizeLevelData(
+      ["........", ".P~.....", "GGGGGGGG", "GGGGGGGG"],
+      null
+    );
+
+    expect(data.rows).toEqual([
+      "........",
+      ".P......",
+      "GGGGGGGG",
+      "GGGGGGGG"
+    ]);
+    expect(data.water).toEqual([
+      "........",
+      "..~.....",
+      "........",
+      "........"
+    ]);
+  });
+
+  it("не трогает объект под водой в слое", () => {
+    const data = normalizeLevelData(
+      [".C......", ".P......", "GGGGGGGG", "GGGGGGGG"],
+      ["~.......", "~.......", "........", "........"]
+    );
+
+    expect(data.rows[0]).toBe(".C......");
+    expect(data.water[0]).toBe("~.......");
+    expect(hasWaterRows(data.water)).toBe(true);
+    expect(hasWaterRows(normalizeWaterRows(null, 4, 1))).toBe(false);
+  });
+
+  it("parseLevel возвращает water и мигрирует старый ~ из rows", () => {
+    const baseRows = ["........", ".P......", "GGGGGGGG", "GGGGGGGG"];
+    const withLayer = parseLevel({
+      rows: baseRows,
+      water: ["~.......", "........", "........", "........"]
+    });
+    expect(withLayer.level.water[0]).toBe("~.......");
+
+    const legacy = parseLevel({
+      rows: ["........", ".P~.....", "GGGGGGGG", "GGGGGGGG"]
+    });
+    expect(legacy.level.rows[1]).toBe(".P......");
+    expect(legacy.level.water[1]).toBe("..~.....");
+  });
+
+  it("битый слой воды — ошибка разбора", () => {
+    const result = parseLevel({
+      rows: ["........", ".P......", "GGGGGGGG", "GGGGGGGG"],
+      water: "нет"
+    });
+
+    expect(result.level).toBeNull();
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("валидатор проверяет символы и форму слоя воды", () => {
+    const rows = ["........", ".P.X....", "GGGGGGGG", "GGGGGGGG"];
+    const badChar = validateLevelRows(rows, [
+      "........",
+      "..G.....",
+      "........",
+      "........"
+    ]);
+    expect(has(badChar.errors, /воды/)).toBe(true);
+
+    const badShape = validateLevelRows(rows, "нет");
+    expect(has(badShape.errors, /воды/)).toBe(true);
+
+    const good = validateLevelRows(rows, [
+      "~.......",
+      "........",
+      "........",
+      "........"
+    ]);
+    expect(good.errors).toEqual([]);
   });
 });
 

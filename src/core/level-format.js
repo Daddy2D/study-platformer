@@ -45,6 +45,10 @@ export const TILE_CHARS = new Set([
 
 export const EMPTY_TILE = ".";
 
+// Символ воды в слое water (и в легаси-картах, где ~ ещё стоит в rows).
+export const WATER_SYMBOL = "~";
+const WATER_CHARS = new Set([EMPTY_TILE, WATER_SYMBOL]);
+
 export const LEVEL_BIOMES = ["grass", "forest", "caves", "snow", "castle"];
 
 export const LEVEL_LIMITS = {
@@ -83,6 +87,72 @@ export function normalizeLevelRows(rows) {
   return rows.map(row => (row + EMPTY_TILE.repeat(width)).slice(0, width));
 }
 
+// Слой воды: необязательный массив строк той же высоты/ширины, что и карта.
+// Отсутствующий слой — пустые строки из точек; невалидный — null.
+export function normalizeWaterRows(rawWater, width, height) {
+  if (rawWater == null) {
+    return Array.from({ length: height }, () => EMPTY_TILE.repeat(width));
+  }
+
+  if (
+    !Array.isArray(rawWater) ||
+    rawWater.some(row => typeof row !== "string")
+  ) {
+    return null;
+  }
+
+  const rows = [];
+
+  for (let y = 0; y < height; y++) {
+    const row = rawWater[y] ?? "";
+    rows.push((row + EMPTY_TILE.repeat(width)).slice(0, width));
+  }
+
+  return rows;
+}
+
+// Нормализует карту и слой воды вместе. Легаси-вода ~ в rows
+// переносится в слой water, а в rows остаётся пустая клетка.
+export function normalizeLevelData(rawRows, rawWater = null) {
+  const rows = normalizeLevelRows(rawRows);
+
+  if (!rows) {
+    return { rows: null, water: null };
+  }
+
+  const width = rows[0].length;
+  const height = rows.length;
+  const water = normalizeWaterRows(rawWater, width, height);
+
+  if (!water) {
+    return { rows, water: null };
+  }
+
+  const mapRows = rows.map(row => row.split(""));
+  const waterRows = water.map(row => row.split(""));
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (mapRows[y][x] === WATER_SYMBOL) {
+        mapRows[y][x] = EMPTY_TILE;
+        waterRows[y][x] = WATER_SYMBOL;
+      }
+    }
+  }
+
+  return {
+    rows: mapRows.map(row => row.join("")),
+    water: waterRows.map(row => row.join(""))
+  };
+}
+
+export function hasWaterRows(water) {
+  return (
+    Array.isArray(water) &&
+    water.some(row => typeof row === "string" && row.includes(WATER_SYMBOL))
+  );
+}
+
 function cleanText(value, limit) {
   if (typeof value !== "string") {
     return "";
@@ -98,9 +168,9 @@ export function parseLevel(raw) {
     return { level: null, errors: ["это не объект уровня"] };
   }
 
-  const rows = normalizeLevelRows(raw.rows);
+  const data = normalizeLevelData(raw.rows, raw.water);
 
-  if (!rows) {
+  if (!data.rows) {
     return {
       level: null,
       errors: [
@@ -111,6 +181,13 @@ export function parseLevel(raw) {
     };
   }
 
+  if (!data.water) {
+    return {
+      level: null,
+      errors: ["слой воды должен быть массивом строк"]
+    };
+  }
+
   return {
     level: {
       version: Number.isInteger(raw.version) ? raw.version : LEVEL_LIMITS.version,
@@ -118,7 +195,8 @@ export function parseLevel(raw) {
       biome: LEVEL_BIOMES.includes(raw.biome) ? raw.biome : "grass",
       author: cleanText(raw.author, LEVEL_LIMITS.maxAuthor),
       note: cleanText(raw.note, LEVEL_LIMITS.maxNote),
-      rows: rows,
+      rows: data.rows,
+      water: data.water,
       updatedAt: Number(raw.updatedAt) || Date.now()
     },
     errors: []
@@ -159,7 +237,7 @@ function findByChar(rows, char) {
 
 // Проверка карты: ошибки не дают сохранить уровень,
 // предупреждения — повод посмотреть внимательнее.
-export function validateLevelRows(rawRows) {
+export function validateLevelRows(rawRows, rawWater = null) {
   const errors = [];
   const warnings = [];
 
@@ -190,6 +268,28 @@ export function validateLevelRows(rawRows) {
 
   if (width > LEVEL_LIMITS.maxWidth) {
     errors.push("карта шире " + LEVEL_LIMITS.maxWidth + " клеток");
+  }
+
+  if (rawWater !== null && rawWater !== undefined) {
+    const water = normalizeWaterRows(rawWater, width, rawRows.length);
+
+    if (!water) {
+      errors.push("слой воды должен быть массивом строк");
+    } else {
+      const bad = new Set();
+
+      for (const row of water) {
+        for (const char of row) {
+          if (!WATER_CHARS.has(char)) {
+            bad.add(char);
+          }
+        }
+      }
+
+      if (bad.size > 0) {
+        errors.push("в слое воды недопустимые символы: " + [...bad].join(" "));
+      }
+    }
   }
 
   const rows = rawRows;
