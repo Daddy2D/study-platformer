@@ -65,6 +65,43 @@ export const BIOME_KITS = {
       decor: ["fern", "mushroom", "leaf", "root", "flower"]
     }
   },
+  caves: {
+    id: "caves",
+    name: "Хрустальные пещеры",
+    ambient: 0.55,
+    sky: {
+      top: "#070d18",
+      middle: "#0e2233",
+      bottom: "#173a4a",
+      sunColor: "#8be9ff",
+      sunGlow: "rgba(139, 233, 255, 0.28)",
+      sunX: 0.3,
+      sunY: 0.25,
+      sunRadius: 70,
+      stars: false
+    },
+    layers: [
+      { kind: "caveWalls", factor: 0.08, color: "#0a1624", accent: "#12293c" },
+      { kind: "stalactites", factor: 0.16, color: "#0e2233", accent: "#1a3d52" },
+      { kind: "crystals", factor: 0.26, color: "#2b6f86", accent: "#8be9ff" },
+      { kind: "mist", factor: 0.3, color: "rgba(20, 60, 80, 0.35)" }
+    ],
+    particles: "spores",
+    tiles: {
+      surface: "#3d6f86",
+      surfaceEdge: "#6fb7cf",
+      dirt: "#233349",
+      dirtDark: "#162131",
+      accent: "#8be9ff",
+      decor: ["crystal", "glowshroom", "stone", "moss"]
+    },
+    water: {
+      surface: "#58d8f5",
+      deep: "#0a4a63",
+      highlight: "#d9fbff",
+      foam: "#eaffff"
+    }
+  },
   snow: {
     id: "snow",
     name: "Снежные пики",

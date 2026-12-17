@@ -260,10 +260,72 @@ function drawLeaf(ctx, kit, x, y) {
   ctx.restore();
 }
 
+function drawCrystal(ctx, kit, x, y) {
+  const t = kit.tiles;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.fillStyle = t.accent;
+  ctx.beginPath();
+  ctx.moveTo(0, -16);
+  ctx.lineTo(5, -5);
+  ctx.lineTo(2, 0);
+  ctx.lineTo(-4, 0);
+  ctx.lineTo(-6, -6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = t.surfaceEdge;
+  ctx.beginPath();
+  ctx.moveTo(-6, 0);
+  ctx.lineTo(-1, -10);
+  ctx.lineTo(-2, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.fillRect(-1, -13, 2, 5);
+  ctx.restore();
+}
+
+function drawGlowshroom(ctx, kit, x, y) {
+  const t = kit.tiles;
+
+  ctx.fillStyle = t.surfaceEdge;
+  ctx.fillRect(x - 1.5, y - 7, 3, 7);
+  ctx.fillStyle = t.accent;
+  ctx.beginPath();
+  ctx.ellipse(x, y - 8, 6.5, 4, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.beginPath();
+  ctx.arc(x - 2, y - 9.5, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawMoss(ctx, kit, x, y) {
+  ctx.fillStyle = kit.tiles.surface;
+  for (let index = 0; index < 3; index++) {
+    ctx.beginPath();
+    ctx.arc(x - 5 + index * 5, y - 2 - (index % 2) * 2, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawDecorItem(ctx, kit, kind, x, y) {
   switch (kind) {
     case "flower":
       drawFlower(ctx, kit, x, y, kit.tiles.accent);
+      break;
+    case "crystal":
+      drawCrystal(ctx, kit, x, y);
+      break;
+    case "glowshroom":
+      drawGlowshroom(ctx, kit, x, y);
+      break;
+    case "moss":
+      drawMoss(ctx, kit, x, y);
       break;
     case "grass":
     case "clover":

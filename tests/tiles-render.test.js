@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BIOME_KITS } from "../src/game/render/biomes.js";
 import {
   collectSolidCells,
   drawSolidDecor,
@@ -88,5 +89,47 @@ describe("автокрая тайлов", () => {
   it("функции отрисовки экспортированы", () => {
     expect(typeof drawSolidTile).toBe("function");
     expect(typeof drawSolidDecor).toBe("function");
+  });
+
+  it("пещерный декор рисуется без ошибок", () => {
+    let calls = 0;
+    const ctx = new Proxy(
+      {},
+      {
+        get(target, prop) {
+          if (prop === "createLinearGradient") {
+            return () => ({ addColorStop() {} });
+          }
+          if (prop === "createRadialGradient") {
+            return () => ({ addColorStop() {} });
+          }
+          if (prop === "measureText") {
+            return () => ({ width: 10 });
+          }
+          return () => {
+            calls += 1;
+          };
+        },
+        set() {
+          return true;
+        }
+      }
+    );
+    const mask = {
+      top: true,
+      right: true,
+      bottom: true,
+      left: true,
+      topLeft: true,
+      topRight: true,
+      bottomLeft: true,
+      bottomRight: true
+    };
+
+    expect(() => {
+      drawSolidTile(ctx, BIOME_KITS.caves, { x: 48, y: 96 }, mask, 0, 0);
+      drawSolidDecor(ctx, BIOME_KITS.caves, { x: 48, y: 96 }, 0);
+    }).not.toThrow();
+    expect(calls).toBeGreaterThan(0);
   });
 });

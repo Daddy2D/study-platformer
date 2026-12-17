@@ -80,6 +80,16 @@ export function collectLights(stateLike, kit, tuning, playerLike = stateLike?.pl
     }
   }
 
+  for (const water of (stateLike?.waters || []).slice(0, 8)) {
+    lights.push({
+      x: water.x + water.w / 2,
+      y: water.y + Math.min(water.h / 2, 12),
+      radius: 130,
+      color: "#7fe8ff",
+      strength: 0.55
+    });
+  }
+
   return lights.slice(0, MAX_LIGHTS);
 }
 

@@ -110,6 +110,43 @@ describe("свет", () => {
     expect(lights[0].radius).toBeCloseTo(352, 6);
   });
 
+  it("вода даёт мягкий свет и не пробивает лимит", () => {
+    const one = collectLights(
+      emptyState({ waters: [{ x: 0, y: 0, w: 96, h: 48 }] }),
+      BIOME_KITS.caves,
+      null
+    );
+
+    expect(one).toHaveLength(2);
+    expect(one[1].color).toBe("#7fe8ff");
+    expect(one[1].radius).toBe(130);
+
+    const many = Array.from({ length: 20 }, (_, index) => ({
+      x: index * 48,
+      y: 0,
+      w: 48,
+      h: 48
+    }));
+    const capped = collectLights(emptyState({ waters: many }), BIOME_KITS.caves, null);
+
+    expect(capped).toHaveLength(9);
+
+    const checkpoints = Array.from({ length: 50 }, (_, index) => ({
+      x: index * 10,
+      y: 0,
+      w: 48,
+      h: 48,
+      active: true
+    }));
+    const clipped = collectLights(
+      emptyState({ checkpoints, waters: many }),
+      BIOME_KITS.caves,
+      null
+    );
+
+    expect(clipped).toHaveLength(MAX_LIGHTS);
+  });
+
   it("функция отрисовки экспортирована", () => {
     expect(typeof drawLighting).toBe("function");
   });

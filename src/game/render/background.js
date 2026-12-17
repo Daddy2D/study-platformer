@@ -365,6 +365,109 @@ function drawMist(ctx, layer, camX, camY, width, height) {
   ctx.fillRect(0, height * 0.62 - camY * layer.factor * 0.1, width, height * 0.38);
 }
 
+function drawCaveWalls(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const yShift = camY * layer.factor * 0.2;
+
+  ctx.fillStyle = layer.color;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = layer.accent;
+  const wrap = width + 260;
+
+  for (let index = 0; index < 6; index++) {
+    const worldX = index * 210 + pseudo(index, 70) * 90;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 130;
+    const w = 100 + pseudo(index, 71) * 80;
+    const mid = height * 0.5 - yShift;
+
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + w, 0);
+    ctx.lineTo(x + w * 0.82, mid);
+    ctx.lineTo(x + w * 0.95, height);
+    ctx.lineTo(x + w * 0.05, height);
+    ctx.lineTo(x + w * 0.16, mid + 30);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawStalactites(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const wrap = width + 220;
+
+  for (let index = 0; index < 14; index++) {
+    const worldX = index * 110 + pseudo(index, 73) * 60;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 110;
+    const len = 50 + pseudo(index, 74) * 110;
+
+    ctx.fillStyle = layer.color;
+    ctx.beginPath();
+    ctx.moveTo(x - 16, 0);
+    ctx.lineTo(x + 16, 0);
+    ctx.lineTo(x, len);
+    ctx.closePath();
+    ctx.fill();
+
+    const bx = x + 55;
+    const blen = 40 + pseudo(index, 75) * 80;
+
+    ctx.fillStyle = layer.accent;
+    ctx.beginPath();
+    ctx.moveTo(bx - 18, height);
+    ctx.lineTo(bx + 18, height);
+    ctx.lineTo(bx, height - blen);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawCrystalVeins(
+  ctx,
+  layer,
+  camX,
+  camY,
+  width,
+  height,
+  timeMs,
+  reducedMotion
+) {
+  const shift = camX * layer.factor;
+  const wrap = width + 240;
+  const pulse = reducedMotion ? 0.75 : 0.65 + 0.25 * Math.sin(timeMs / 900);
+
+  for (let index = 0; index < 10; index++) {
+    const worldX = index * 160 + pseudo(index, 76) * 80;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 120;
+    const y =
+      height * (0.28 + pseudo(index, 77) * 0.5) - camY * layer.factor * 0.1;
+    const size = 16 + pseudo(index, 78) * 16;
+
+    ctx.save();
+    ctx.globalAlpha = 0.55 * pulse;
+    ctx.fillStyle = layer.accent;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y - size);
+    ctx.lineTo(x + size * 0.45, y);
+    ctx.lineTo(x, y + size * 0.85);
+    ctx.lineTo(x - size * 0.45, y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.globalAlpha = 0.4 * pulse;
+    ctx.fillStyle = layer.color;
+    ctx.beginPath();
+    ctx.moveTo(x - size * 0.7, y);
+    ctx.lineTo(x - size * 0.2, y + size * 0.3);
+    ctx.lineTo(x - size * 0.85, y + size * 0.65);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 function drawHubForest(ctx, layer, camX, camY, width, height) {
   const shift = camX * layer.factor;
   const baseY = height * 0.84 - camY * layer.factor * 0.2;
@@ -435,6 +538,24 @@ function drawLayer(ctx, layer, camX, camY, width, height, timeMs, reducedMotion)
       break;
     case "mist":
       drawMist(ctx, layer, camX, camY, width, height);
+      break;
+    case "caveWalls":
+      drawCaveWalls(ctx, layer, camX, camY, width, height);
+      break;
+    case "stalactites":
+      drawStalactites(ctx, layer, camX, camY, width, height);
+      break;
+    case "crystals":
+      drawCrystalVeins(
+        ctx,
+        layer,
+        camX,
+        camY,
+        width,
+        height,
+        timeMs,
+        reducedMotion
+      );
       break;
     case "hubforest":
       drawHubForest(ctx, layer, camX, camY, width, height);
@@ -617,6 +738,26 @@ function drawFirefliesWeather(ctx, width, height, camX, timeMs) {
   }
 }
 
+function drawSpores(ctx, width, height, camX, timeMs) {
+  for (let index = 0; index < 34; index++) {
+    const x =
+      ((pseudo(index, 80) * width -
+        camX * 0.25 +
+        Math.sin(timeMs / 1700 + index) * 22) %
+        width +
+        width) %
+      width;
+    const y =
+      (height - ((pseudo(index, 81) * height + timeMs * (0.008 + pseudo(index, 82) * 0.012)) % height));
+    const alpha = 0.25 + 0.4 * (0.5 + 0.5 * Math.sin(timeMs / 800 + index * 1.4));
+
+    ctx.fillStyle = `rgba(130, 235, 255, ${Math.max(0.08, alpha)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.2 + pseudo(index, 83) * 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false) {
   if (reducedMotion || kit.particles === "none") {
     return;
@@ -631,6 +772,9 @@ export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false)
       break;
     case "leaves":
       drawLeaves(ctx, width, height, camX, timeMs);
+      break;
+    case "spores":
+      drawSpores(ctx, width, height, camX, timeMs);
       break;
     case "snow":
       drawSnow(ctx, width, height, camX, camY, timeMs);

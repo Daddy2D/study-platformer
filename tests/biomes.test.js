@@ -5,11 +5,11 @@ import {
   parallaxShift
 } from "../src/game/render/biomes.js";
 
-const IDS = ["grass", "forest", "snow", "castle", "hub"];
-const PARTICLES = ["pollen", "leaves", "snow", "embers", "fireflies", "none"];
+const IDS = ["grass", "forest", "caves", "snow", "castle", "hub"];
+const PARTICLES = ["pollen", "leaves", "spores", "snow", "embers", "fireflies", "none"];
 
 describe("биом-киты", () => {
-  it("есть пять китов с обязательными полями", () => {
+  it("есть шесть китов с обязательными полями", () => {
     for (const id of IDS) {
       const kit = BIOME_KITS[id];
 
@@ -18,7 +18,7 @@ describe("биом-киты", () => {
       expect(kit.name.length, id).toBeGreaterThan(2);
       expect(typeof kit.ambient, id).toBe("number");
       expect(kit.ambient, id).toBeGreaterThanOrEqual(0);
-      expect(kit.ambient, id).toBeLessThanOrEqual(0.3);
+      expect(kit.ambient, id).toBeLessThanOrEqual(0.6);
 
       for (const key of ["top", "middle", "bottom", "sunColor", "sunGlow"]) {
         expect(typeof kit.sky[key], `${id}.sky.${key}`).toBe("string");
@@ -63,9 +63,20 @@ describe("биом-киты", () => {
   it("затемнение по биомам", () => {
     expect(BIOME_KITS.grass.ambient).toBe(0);
     expect(BIOME_KITS.forest.ambient).toBe(0.12);
+    expect(BIOME_KITS.caves.ambient).toBeGreaterThanOrEqual(0.5);
     expect(BIOME_KITS.snow.ambient).toBe(0);
     expect(BIOME_KITS.castle.ambient).toBe(0.2);
     expect(BIOME_KITS.hub.ambient).toBe(0.18);
+  });
+
+  it("у пещер есть слои и палитра воды", () => {
+    const kinds = BIOME_KITS.caves.layers.map(layer => layer.kind);
+
+    expect(kinds).toContain("caveWalls");
+    expect(kinds).toContain("stalactites");
+    expect(kinds).toContain("crystals");
+    expect(BIOME_KITS.caves.particles).toBe("spores");
+    expect(typeof BIOME_KITS.caves.water.surface).toBe("string");
   });
 
   it("неизвестный биом падает в траву", () => {
