@@ -461,19 +461,23 @@ function drawDecorItem(ctx, kit, kind, x, y) {
   }
 }
 
+// Какой вид декора достанется чётному варианту клетки.
+export function getDecorKind(decor, variant) {
+  if (!Array.isArray(decor) || decor.length === 0 || variant % 2 !== 0) {
+    return null;
+  }
+
+  return decor[Math.floor(variant / 2) % decor.length];
+}
+
 // Декор рисуется только на открытых верхних клетках (mask.top).
 export function drawSolidDecor(ctx, kit, cell, variant) {
-  if (variant % 2 !== 0) {
-    return;
-  }
-
   const decor = kit.tiles.decor || [];
+  const kind = getDecorKind(decor, variant);
 
-  if (decor.length === 0) {
+  if (!kind) {
     return;
   }
-
-  const kind = decor[variant % decor.length];
   const cx = Math.round(cell.x / TILE);
   const offsetSeed = (cx * 7 + variant * 3) % 34;
   const x = cell.x + 8 + offsetSeed;

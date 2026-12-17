@@ -640,6 +640,14 @@ describe("пак миров: Небесные сады", () => {
         const gap = supportY * 48 - (cell.y * 48 + 96);
         expect(gap, `${id}: зазор V (${cell.x},${cell.y})`).toBeGreaterThanOrEqual(0);
         expect(gap, `${id}: зазор V (${cell.x},${cell.y})`).toBeLessThanOrEqual(140);
+        expect(
+          ["G", "O", "M", "V"].includes(rows[cell.y - 1]?.[cell.x]),
+          `${id}: над V (${cell.x},${cell.y}) свободно`
+        ).toBe(false);
+        expect(
+          ["G", "O", "M", "V"].includes(rows[cell.y - 2]?.[cell.x]),
+          `${id}: над V (${cell.x},${cell.y}) 2 клетки свободно`
+        ).toBe(false);
       }
     }
   });
@@ -696,8 +704,7 @@ describe("пак миров: Каменный замок", () => {
 
       expect(rows, id).toBeTruthy();
       expect(rows.length, id).toBe(24);
-      expect(rows[0].length, id).toBeGreaterThanOrEqual(116);
-      expect(rows[0].length, id).toBeLessThanOrEqual(120);
+      expect(rows[0].length, id).toBe(120);
       expect(validateLevelRows(rows, water).errors, id).toEqual([]);
       expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
       expect(count(rows, "~"), id).toBe(0);
@@ -735,6 +742,12 @@ describe("пак миров: Каменный замок", () => {
       expect(count(rows, "Y"), id).toBeGreaterThanOrEqual(1);
       expect(count(rows, "A"), id).toBeGreaterThanOrEqual(1);
       expect(count(water, "~"), id).toBeGreaterThanOrEqual(1);
+      expect(count(rows, "M"), id).toBeGreaterThanOrEqual(1);
+      expect(
+        (count(rows, "U") >= 1 && count(rows, "J") >= 1) ||
+          (count(rows, "Q") >= 1 && count(rows, "I") >= 1),
+        `${id}: нужна пара кнопка/решётка`
+      ).toBe(true);
       expect(count(rows, "1"), id).toBe(0);
       expect(count(rows, "2"), id).toBe(0);
       expect(count(rows, "3"), id).toBe(0);
@@ -747,6 +760,16 @@ describe("пак миров: Каменный замок", () => {
         expect(count(levelRows(id), "*"), id).toBe(0);
       }
     }
+
+    const first = levelRows("castle-1");
+    expect(count(first, "U")).toBeGreaterThanOrEqual(1);
+    expect(count(first, "J")).toBeGreaterThanOrEqual(1);
+
+    const second = levelRows("castle-2");
+    expect(count(second, "U")).toBeGreaterThanOrEqual(1);
+    expect(count(second, "J")).toBeGreaterThanOrEqual(1);
+    expect(count(second, "Q")).toBeGreaterThanOrEqual(1);
+    expect(count(second, "I")).toBeGreaterThanOrEqual(1);
 
     const bossRows = levelRows("castle-4");
     expect(count(bossRows, "Z")).toBe(1);
@@ -784,6 +807,14 @@ describe("пак миров: Каменный замок", () => {
         const gap = supportY * 48 - (cell.y * 48 + 96);
         expect(gap, `${id}: зазор V (${cell.x},${cell.y})`).toBeGreaterThanOrEqual(0);
         expect(gap, `${id}: зазор V (${cell.x},${cell.y})`).toBeLessThanOrEqual(140);
+        expect(
+          ["G", "O", "M", "V"].includes(rows[cell.y - 1]?.[cell.x]),
+          `${id}: над V (${cell.x},${cell.y}) свободно`
+        ).toBe(false);
+        expect(
+          ["G", "O", "M", "V"].includes(rows[cell.y - 2]?.[cell.x]),
+          `${id}: над V (${cell.x},${cell.y}) 2 клетки свободно`
+        ).toBe(false);
       }
     }
 

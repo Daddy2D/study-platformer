@@ -57,3 +57,37 @@ export function getBossPhaseStats(boss) {
     bulletSpeed: boss.bulletSpeed1
   };
 }
+
+export function getBossOutlineColor(boss) {
+  const phase = boss.phase || 1;
+
+  if (phase < 2) {
+    return null;
+  }
+
+  if (phase >= 3) {
+    return "rgba(255, 120, 90, 0.95)";
+  }
+
+  if (boss.type === "king") {
+    return "rgba(255, 170, 110, 0.95)";
+  }
+
+  if (boss.type === "snow") {
+    return "rgba(127, 216, 255, 0.95)";
+  }
+
+  if (boss.type === "sky") {
+    return "rgba(255, 226, 138, 0.95)";
+  }
+
+  if (boss.type === "castle") {
+    return "rgba(255, 166, 77, 0.95)";
+  }
+
+  if (boss.type === "caves") {
+    return "rgba(95, 230, 255, 0.95)";
+  }
+
+  return "rgba(255, 90, 90, 0.9)";
+}

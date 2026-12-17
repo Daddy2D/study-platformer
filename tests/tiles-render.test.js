@@ -4,6 +4,7 @@ import {
   collectSolidCells,
   drawSolidDecor,
   drawSolidTile,
+  getDecorKind,
   getTileEdgeMask,
   getTileVariant
 } from "../src/game/render/tiles.js";
@@ -259,5 +260,20 @@ describe("замковый декор", () => {
       }
     }).not.toThrow();
     expect(calls).toBeGreaterThan(0);
+  });
+
+  it("все виды замкового декора выбираются по чётным вариантам", () => {
+    const decor = BIOME_KITS.castle.tiles.decor;
+    const picked = new Set();
+
+    for (let variant = 0; variant < 16; variant++) {
+      const kind = getDecorKind(decor, variant);
+      if (kind) {
+        picked.add(kind);
+      }
+    }
+
+    expect(decor).toEqual(["stone", "torch", "banner", "window"]);
+    expect([...picked].sort()).toEqual([...decor].sort());
   });
 });

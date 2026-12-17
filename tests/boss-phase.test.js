@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getBossPhaseStats, resolveBossPhase } from "../src/game/boss-phase.js";
+import {
+  getBossOutlineColor,
+  getBossPhaseStats,
+  resolveBossPhase
+} from "../src/game/boss-phase.js";
 
 const king = {
   phase: 1,
@@ -53,5 +57,21 @@ describe("фазы финального босса", () => {
       bulletSpread: 0.3,
       bulletSpeed: 3.7
     });
+  });
+
+  it("обводка фаз: король отличается во второй и третьей фазе", () => {
+    expect(getBossOutlineColor({ type: "king", phase: 1 })).toBeNull();
+    expect(getBossOutlineColor({ type: "king", phase: 2 })).toBe(
+      "rgba(255, 170, 110, 0.95)"
+    );
+    expect(getBossOutlineColor({ type: "king", phase: 3 })).toBe(
+      "rgba(255, 120, 90, 0.95)"
+    );
+    expect(getBossOutlineColor({ type: "snow", phase: 2 })).toBe(
+      "rgba(127, 216, 255, 0.95)"
+    );
+    expect(getBossOutlineColor({ type: "default", phase: 3 })).toBe(
+      "rgba(255, 120, 90, 0.95)"
+    );
   });
 });

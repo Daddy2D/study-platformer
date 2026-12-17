@@ -4,6 +4,7 @@ import { IMAGES } from "../core/sprites.js";
 import { state } from "../core/state.js";
 import { clamp } from "./collision.js";
 import { player } from "./player.js";
+import { getBossOutlineColor } from "./boss-phase.js";
 import {
   drawEffectOverlay,
   drawParticles,
@@ -226,18 +227,11 @@ function drawBoss() {
 
   ctx.globalAlpha = 1;
 
-  if (state.boss.phase === 2) {
-    ctx.strokeStyle =
-      state.boss.type === "snow"
-        ? "rgba(127, 216, 255, 0.95)"
-        : state.boss.type === "sky"
-          ? "rgba(255, 226, 138, 0.95)"
-          : state.boss.type === "castle"
-          ? "rgba(255, 166, 77, 0.95)"
-          : state.boss.type === "caves"
-            ? "rgba(95, 230, 255, 0.95)"
-            : "rgba(255, 90, 90, 0.9)";
-    ctx.lineWidth = 4;
+  const outline = getBossOutlineColor(state.boss);
+
+  if (outline) {
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = state.boss.phase >= 3 ? 5 : 4;
     ctx.strokeRect(state.boss.x - 3, state.boss.y - 3, state.boss.w + 6, state.boss.h + 6);
   }
 

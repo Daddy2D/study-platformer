@@ -1409,11 +1409,15 @@ function buildCastle1() {
   caveLadder(g, 69, 13, 19);
   rect(g, 100, 8, 112, 8, "G");
   caveLadder(g, 99, 7, 19);
-  put(g, 76, 17, "V");
+  put(g, 48, 17, "V");
+  put(g, 41, 19, "M");
   put(g, 52, 19, "Y");
   put(g, 53, 19, "Y");
   put(g, 54, 19, "Y");
   put(g, 58, 19, "Y");
+  put(g, 60, 19, "U");
+  rect(g, 63, 14, 63, 18, "G");
+  put(g, 63, 19, "J");
 
   put(g, 3, walk, "P");
   put(g, 116, walk, "X");
@@ -1466,8 +1470,17 @@ function buildCastle2() {
   caveLadder(g, 57, 14, 19);
   rect(g, 68, 8, 84, 9, "G");
   caveLadder(g, 67, 7, 14);
+  castlePit(g, 78, 84);
+  put(g, 80, 19, "M");
+  put(g, 83, 19, "M");
   put(g, 76, 17, "V");
-  put(g, 91, 17, "V");
+  put(g, 86, 17, "V");
+  put(g, 44, 19, "Q");
+  rect(g, 46, 14, 46, 18, "G");
+  put(g, 46, 19, "I");
+  put(g, 89, 19, "U");
+  rect(g, 92, 14, 92, 18, "G");
+  put(g, 92, 19, "J");
   put(g, 50, 19, "Y");
   put(g, 51, 19, "Y");
   put(g, 60, 14, "Y");
@@ -1484,7 +1497,7 @@ function buildCastle2() {
   put(g, 10, walk, "E");
   put(g, 36, walk, "E");
   put(g, 38, walk, "%");
-  put(g, 46, walk, "E");
+  put(g, 48, walk, "E");
   put(g, 64, 14, "T");
   put(g, 70, 14, "%");
   put(g, 80, 7, "E");
@@ -1497,8 +1510,8 @@ function buildCastle2() {
 
   caveCoins(g, 5, 16, walk, 2);
   caveCoins(g, 30, 38, walk, 1);
-  caveCoins(g, 44, 48, walk, 2);
-  caveCoins(g, 54, 56, walk, 2);
+  caveCoins(g, 44, 48, walk, 1);
+  caveCoins(g, 54, 56, walk, 1);
   caveCoins(g, 74, 90, walk, 2);
   caveCoins(g, 104, 112, walk, 1);
   caveCoins(g, 59, 71, 14, 2);
@@ -1524,6 +1537,11 @@ function buildCastle3() {
   caveLadder(g, 63, 7, 14);
   put(g, 66, 7, "*");
   put(g, 94, 17, "V");
+  put(g, 43, 19, "M");
+  put(g, 47, 19, "U");
+  rect(g, 50, 14, 50, 18, "G");
+  put(g, 50, 19, "J");
+  put(g, 51, 19, "E");
   put(g, 52, 19, "Y");
   put(g, 53, 19, "Y");
   put(g, 54, 19, "Y");
@@ -1538,7 +1556,6 @@ function buildCastle3() {
 
   put(g, 10, walk, "E");
   put(g, 36, walk, "E");
-  put(g, 50, walk, "E");
   put(g, 60, 14, "T");
   put(g, 68, 14, "%");
   put(g, 72, 7, "E");
@@ -1576,6 +1593,10 @@ function buildCastle4() {
   rect(g, 66, 8, 80, 9, "G");
   caveLadder(g, 65, 7, 13);
   put(g, 72, 17, "V");
+  put(g, 35, 19, "M");
+  put(g, 39, 19, "U");
+  rect(g, 42, 14, 42, 18, "G");
+  put(g, 42, 19, "J");
   put(g, 44, 19, "Y");
   put(g, 45, 19, "Y");
   put(g, 46, 19, "Y");
@@ -1632,6 +1653,11 @@ function buildCastleSecret() {
   rect(g, 84, 8, 100, 9, "G");
   caveLadder(g, 83, 7, 13);
   put(g, 106, 17, "V");
+  put(g, 31, 19, "M");
+  put(g, 67, 19, "M");
+  put(g, 43, 19, "U");
+  rect(g, 45, 14, 45, 18, "G");
+  put(g, 45, 19, "J");
   put(g, 40, 19, "Y");
   put(g, 41, 19, "Y");
   put(g, 42, 19, "Y");
@@ -1768,7 +1794,7 @@ function validateLevel(levelMeta, rows, water) {
 
   if (isCaves || isSnow || isSky || isCastle) {
     if (width !== 120 || height !== 24) {
-      problems.push(`размер ${width}×${height}, для пещер, снегов и небес нужно 120×24`);
+      problems.push(`размер ${width}×${height}, для пещер, снегов, небес и замка нужно 120×24`);
     }
   } else if (width < 90 || width > 120 || height < 18 || height > 24) {
     problems.push(`размер ${width}×${height} вне 90–120 × 18–24`);
@@ -2160,7 +2186,7 @@ function validateLevel(levelMeta, rows, water) {
 
       for (let y = 0; y < topY && !leak; y++) {
         for (let x = Math.max(0, gx - 5); x <= Math.min(width - 1, gx + 5); x++) {
-          if (["G", "O", "M", "V"].includes(rows[y][x])) {
+          if (x !== gx && ["G", "O", "M", "V"].includes(rows[y][x])) {
             leak = `(${x},${y})`;
             break;
           }
@@ -2286,6 +2312,28 @@ function validateLevel(levelMeta, rows, water) {
 
     if (countChar(rows, "A") < 1) {
       problems.push("в замке нужен хотя бы один якорь A");
+    }
+
+    if (countChar(rows, "M") < 1) {
+      problems.push("в замке нужна хотя бы одна платформа M");
+    }
+
+    const hasGoldPair =
+      countChar(rows, "U") >= 1 && countChar(rows, "J") >= 1;
+    const hasBluePair =
+      countChar(rows, "Q") >= 1 && countChar(rows, "I") >= 1;
+
+    if (!hasGoldPair && !hasBluePair) {
+      problems.push("в замке нужна хотя бы одна пара кнопка/решётка");
+    }
+
+    for (const cell of findX(rows, "V")) {
+      if (
+        ["G", "O", "M", "V", "L"].includes(rows[cell.y - 1]?.[cell.x]) ||
+        ["G", "O", "M", "V", "L"].includes(rows[cell.y - 2]?.[cell.x])
+      ) {
+        problems.push(`над V на (${cell.x},${cell.y}) мало места`);
+      }
     }
 
     if (levelMeta.id === "castle-3") {
