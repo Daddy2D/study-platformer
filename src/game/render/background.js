@@ -1,0 +1,574 @@
+// ============================================
+// ФОН И ПОГОДА
+// ============================================
+// Небо, светило, слои параллакса и погода по биом-киту.
+// Функции принимают ctx и не зависят от core/canvas.js.
+
+function pseudo(index, salt = 0) {
+  const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function drawSky(ctx, kit, width, height) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, height);
+  gradient.addColorStop(0, kit.sky.top);
+  gradient.addColorStop(0.55, kit.sky.middle);
+  gradient.addColorStop(1, kit.sky.bottom);
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+}
+
+function drawStars(ctx, kit, width, height, timeMs, reducedMotion) {
+  if (!kit.sky.stars) {
+    return;
+  }
+
+  for (let index = 0; index < 46; index++) {
+    const x = pseudo(index, 1) * width;
+    const y = pseudo(index, 2) * height * 0.55;
+    const size = 1 + pseudo(index, 3) * 1.6;
+    const twinkle = reducedMotion
+      ? 0.75
+      : 0.55 + 0.35 * Math.sin(timeMs / 700 + index);
+
+    ctx.fillStyle = `rgba(255, 248, 225, ${Math.max(0.2, twinkle)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawSun(ctx, kit, width, height) {
+  const x = width * kit.sky.sunX;
+  const y = height * kit.sky.sunY;
+  const radius = kit.sky.sunRadius;
+
+  const glow = ctx.createRadialGradient(x, y, radius * 0.2, x, y, radius * 3.4);
+  glow.addColorStop(0, kit.sky.sunGlow);
+  glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, radius * 3.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = kit.sky.sunColor;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawHills(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const baseY = height * 0.72 - camY * layer.factor * 0.3;
+
+  ctx.fillStyle = layer.color;
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+
+  for (let x = 0; x <= width + 24; x += 24) {
+    const worldX = x + shift;
+    const y =
+      baseY +
+      Math.sin(worldX * 0.004) * height * 0.08 +
+      Math.sin(worldX * 0.011) * height * 0.03;
+
+    ctx.lineTo(x, y);
+  }
+
+  ctx.lineTo(width, height);
+  ctx.closePath();
+  ctx.fill();
+
+  if (layer.accent) {
+    ctx.fillStyle = layer.accent;
+
+    for (let index = 0; index < 7; index++) {
+      const worldX = index * 260 + 60;
+      const x = ((worldX - shift) % (width + 300) + width + 300) % (width + 300) - 150;
+      const y =
+        baseY +
+        Math.sin(worldX * 0.004) * height * 0.08 +
+        Math.sin(worldX * 0.011) * height * 0.03;
+
+      ctx.beginPath();
+      ctx.ellipse(x, y + 6, 90, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawTrees(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const wrap = width + 260;
+  const baseY = height * 0.86 - camY * layer.factor * 0.2;
+
+  for (let index = 0; index < 9; index++) {
+    const worldX = index * 190 + pseudo(index, 4) * 90;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 130;
+    const treeHeight = 120 + pseudo(index, 5) * 90;
+    const trunkWidth = 12 + pseudo(index, 6) * 8;
+
+    ctx.fillStyle = layer.accent || layer.color;
+    ctx.fillRect(x - trunkWidth / 2, baseY - treeHeight * 0.55, trunkWidth, treeHeight * 0.6);
+
+    ctx.fillStyle = layer.color;
+
+    for (let blob = 0; blob < 4; blob++) {
+      const bx = x + (pseudo(index * 7 + blob, 7) - 0.5) * 70;
+      const by = baseY - treeHeight * 0.6 - blob * 18;
+      const radius = 34 + pseudo(index * 11 + blob, 8) * 24;
+
+      ctx.beginPath();
+      ctx.arc(bx, by, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawClouds(ctx, layer, camX, camY, width, height, timeMs, reducedMotion) {
+  const drift = reducedMotion ? 0 : timeMs * 0.006;
+  const wrap = width + 340;
+
+  for (let index = 0; index < 6; index++) {
+    const worldX = index * 230 + pseudo(index, 9) * 100;
+    const x = ((worldX - camX * layer.factor + drift) % wrap + wrap) % wrap - 170;
+    const y = height * 0.12 + pseudo(index, 10) * height * 0.28 - camY * layer.factor * 0.2;
+    const scale = 0.7 + pseudo(index, 11) * 0.8;
+
+    ctx.fillStyle = layer.color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 58 * scale, 24 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 40 * scale, y + 6 * scale, 40 * scale, 20 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - 42 * scale, y + 8 * scale, 36 * scale, 18 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawTrunks(ctx, layer, camX, camY, width, height, timeMs, reducedMotion) {
+  const shift = camX * layer.factor;
+  const wrap = width + 360;
+
+  for (let index = 0; index < 7; index++) {
+    const worldX = index * 260 + pseudo(index, 12) * 120;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 180;
+    const trunkWidth = 46 + pseudo(index, 13) * 46;
+
+    ctx.fillStyle = layer.color;
+    ctx.fillRect(x, 0, trunkWidth, height);
+
+    ctx.fillStyle = layer.accent;
+
+    for (let band = 0; band < 6; band++) {
+      const y = band * height * 0.18 + 40 + pseudo(index * 9 + band, 14) * 40;
+      ctx.fillRect(x + 6, y, trunkWidth - 12, 8);
+    }
+
+    // Ветка с листвой
+    const branchY = height * 0.22 + pseudo(index, 15) * height * 0.2;
+    const direction = index % 2 === 0 ? 1 : -1;
+
+    ctx.fillStyle = layer.color;
+    ctx.beginPath();
+    ctx.moveTo(x + trunkWidth / 2, branchY);
+    ctx.lineTo(x + trunkWidth / 2 + direction * 120, branchY - 34);
+    ctx.lineTo(x + trunkWidth / 2 + direction * 120, branchY - 14);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = layer.accent;
+
+    for (let blob = 0; blob < 3; blob++) {
+      const bx = x + trunkWidth / 2 + direction * (70 + blob * 36);
+      const by = branchY - 36 - blob * 10;
+
+      ctx.beginPath();
+      ctx.arc(bx, by, 26 + pseudo(index + blob, 16) * 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Лёгкие лучи света сквозь кроны.
+  if (!reducedMotion) {
+    const rayShift = (timeMs * 0.004) % 80;
+
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = "#fff7c8";
+
+    for (let index = 0; index < 4; index++) {
+      const x = ((index * 300 + rayShift - shift * 0.4) % (width + 240) + width + 240) % (width + 240) - 120;
+
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 70, 0);
+      ctx.lineTo(x + 230, height);
+      ctx.lineTo(x + 90, height);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
+
+function drawCanopy(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+
+  ctx.fillStyle = layer.color;
+
+  for (let index = 0; index < 9; index++) {
+    const x = ((index * 170 - shift) % (width + 300) + width + 300) % (width + 300) - 140;
+    const y = 18 + pseudo(index, 17) * 70 - camY * layer.factor * 0.25;
+    const radius = 70 + pseudo(index, 18) * 36;
+
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.arc(x + 66, y + 24, radius * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = layer.accent;
+
+  for (let index = 0; index < 14; index++) {
+    const x = ((index * 123 - shift * 1.4) % (width + 200) + width + 200) % (width + 200) - 90;
+    const y = 96 + pseudo(index, 19) * 70;
+
+    ctx.beginPath();
+    ctx.ellipse(x, y, 26, 12, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawWisps(ctx, layer, camX, camY, width, height, timeMs, reducedMotion) {
+  for (let index = 0; index < 26; index++) {
+    const baseX = pseudo(index, 20) * width;
+    const baseY = height * 0.3 + pseudo(index, 21) * height * 0.55;
+    const x = ((baseX - camX * layer.factor + (reducedMotion ? 0 : Math.sin(timeMs / 1600 + index) * 30)) % width + width) % width;
+    const y = baseY + (reducedMotion ? 0 : Math.cos(timeMs / 1900 + index * 2) * 16);
+    const radius = 2 + pseudo(index, 22) * 2.6;
+    const pulse = reducedMotion ? 0.7 : 0.45 + 0.4 * Math.sin(timeMs / 500 + index * 1.7);
+
+    ctx.fillStyle = layer.color;
+    ctx.globalAlpha = pulse;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawPeaks(ctx, layer, camX, camY, width, height) {
+  const shift = (camX * layer.factor) % 420;
+  const baseY = height - 90 - camY * layer.factor * 0.3;
+
+  ctx.fillStyle = layer.color;
+
+  for (let index = -1; index < Math.ceil(width / 420) + 2; index++) {
+    const x = index * 420 - shift;
+
+    ctx.beginPath();
+    ctx.moveTo(x, baseY);
+    ctx.lineTo(x + 150, baseY - 180);
+    ctx.lineTo(x + 300, baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.fillStyle = layer.accent;
+
+  for (let index = -1; index < Math.ceil(width / 420) + 2; index++) {
+    const x = index * 420 - shift;
+
+    ctx.beginPath();
+    ctx.moveTo(x + 150, baseY - 180);
+    ctx.lineTo(x + 190, baseY - 120);
+    ctx.lineTo(x + 150, baseY - 130);
+    ctx.lineTo(x + 115, baseY - 112);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawSnowHills(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const baseY = height - 60 - camY * layer.factor * 0.25;
+
+  ctx.fillStyle = layer.color;
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+
+  for (let x = 0; x <= width + 30; x += 30) {
+    const worldX = x + shift;
+    const y = baseY + Math.sin(worldX * 0.006) * 26 + Math.sin(worldX * 0.013) * 10;
+    ctx.lineTo(x, y);
+  }
+
+  ctx.lineTo(width, height);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = layer.accent;
+
+  for (let index = 0; index < 6; index++) {
+    const x = ((index * 240 - shift * 1.2) % (width + 260) + width + 260) % (width + 260) - 130;
+    ctx.beginPath();
+    ctx.ellipse(x, baseY + 14, 70, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawTowers(ctx, layer, camX, camY, width, height) {
+  const shift = (camX * layer.factor) % 420;
+  const baseY = height - 105 - camY * layer.factor * 0.25;
+
+  ctx.fillStyle = layer.color;
+  ctx.fillRect(0, baseY, width, height - baseY);
+
+  for (let index = -1; index < Math.ceil(width / 420) + 2; index++) {
+    const x = index * 420 - shift;
+
+    ctx.fillStyle = layer.accent || layer.color;
+    ctx.fillRect(x + 40, baseY - 150, 90, 150);
+    ctx.fillRect(x + 170, baseY - 110, 70, 110);
+
+    ctx.fillStyle = layer.color;
+
+    for (let i = 0; i < 5; i++) {
+      ctx.fillRect(x + 40 + i * 20, baseY - 165, 14, 18);
+    }
+
+    for (let i = 0; i < 4; i++) {
+      ctx.fillRect(x + 170 + i * 20, baseY - 122, 12, 14);
+    }
+
+    if (layer.glow) {
+      ctx.fillStyle = layer.glow;
+      ctx.fillRect(x + 78, baseY - 120, 12, 18);
+      ctx.fillRect(x + 195, baseY - 90, 10, 14);
+      ctx.fillRect(x + 110, baseY - 80, 10, 14);
+    }
+  }
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+  ctx.fillRect(0, baseY - 8, width, 8);
+}
+
+function drawMist(ctx, layer, camX, camY, width, height) {
+  const gradient = ctx.createLinearGradient(0, height * 0.62, 0, height);
+
+  gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+  gradient.addColorStop(1, layer.color);
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, height * 0.62 - camY * layer.factor * 0.1, width, height * 0.38);
+}
+
+function drawHubForest(ctx, layer, camX, camY, width, height) {
+  const shift = camX * layer.factor;
+  const baseY = height * 0.84 - camY * layer.factor * 0.2;
+  const wrap = width + 300;
+
+  ctx.fillStyle = layer.color;
+
+  for (let index = 0; index < 11; index++) {
+    const worldX = index * 130 + pseudo(index, 23) * 50;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 150;
+    const treeHeight = 110 + pseudo(index, 24) * 70;
+
+    ctx.beginPath();
+    ctx.moveTo(x - 38, baseY);
+    ctx.lineTo(x, baseY - treeHeight);
+    ctx.lineTo(x + 38, baseY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(x - 6, baseY - 18, 12, 20);
+  }
+
+  ctx.fillStyle = layer.accent;
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+  ctx.lineTo(0, baseY);
+
+  for (let x = 0; x <= width + 30; x += 30) {
+    ctx.lineTo(x, baseY + Math.sin((x + shift) * 0.007) * 14);
+  }
+
+  ctx.lineTo(width, height);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawFireflies(ctx, layer, camX, camY, width, height, timeMs, reducedMotion) {
+  drawWisps(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
+}
+
+function drawLayer(ctx, layer, camX, camY, width, height, timeMs, reducedMotion) {
+  switch (layer.kind) {
+    case "hills":
+      drawHills(ctx, layer, camX, camY, width, height);
+      break;
+    case "trees":
+      drawTrees(ctx, layer, camX, camY, width, height);
+      break;
+    case "clouds":
+      drawClouds(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
+      break;
+    case "trunks":
+      drawTrunks(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
+      break;
+    case "canopy":
+      drawCanopy(ctx, layer, camX, camY, width, height);
+      break;
+    case "wisps":
+      drawWisps(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
+      break;
+    case "peaks":
+      drawPeaks(ctx, layer, camX, camY, width, height);
+      break;
+    case "snowhills":
+      drawSnowHills(ctx, layer, camX, camY, width, height);
+      break;
+    case "towers":
+      drawTowers(ctx, layer, camX, camY, width, height);
+      break;
+    case "mist":
+      drawMist(ctx, layer, camX, camY, width, height);
+      break;
+    case "hubforest":
+      drawHubForest(ctx, layer, camX, camY, width, height);
+      break;
+    case "fireflies":
+      drawFireflies(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
+      break;
+    default:
+      break;
+  }
+}
+
+export function drawBackground(ctx, kit, camX, camY, timeMs, reducedMotion = false) {
+  const width = ctx.canvas.width;
+  const height = ctx.canvas.height;
+
+  drawSky(ctx, kit, width, height);
+  drawStars(ctx, kit, width, height, timeMs, reducedMotion);
+  drawSun(ctx, kit, width, height);
+
+  for (const layer of kit.layers) {
+    drawLayer(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
+  }
+}
+
+function drawPollen(ctx, width, height, camX, timeMs) {
+  for (let index = 0; index < 34; index++) {
+    const x = ((pseudo(index, 30) * width + timeMs * 0.012 * (0.4 + pseudo(index, 31)) - camX * 0.2) % width + width) % width;
+    const y = (pseudo(index, 32) * height - timeMs * 0.008 + height * 4) % height;
+
+    ctx.fillStyle = `rgba(255, 252, 220, ${0.35 + pseudo(index, 33) * 0.3})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.4 + pseudo(index, 34) * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawLeaves(ctx, width, height, camX, timeMs) {
+  for (let index = 0; index < 26; index++) {
+    const speed = 0.02 + pseudo(index, 35) * 0.03;
+    const x = ((pseudo(index, 36) * width + timeMs * 0.02 - camX * 0.3) % (width + 80) + width + 80) % (width + 80) - 40;
+    const y = (pseudo(index, 37) * height + timeMs * speed) % height;
+    const angle = timeMs / 900 + index;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = index % 3 === 0
+      ? "rgba(206, 255, 190, 0.55)"
+      : "rgba(122, 180, 92, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 2.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Немного светлячков в листве.
+  for (let index = 0; index < 10; index++) {
+    const x = ((pseudo(index, 38) * width - camX * 0.35 + Math.sin(timeMs / 1300 + index) * 24) % width + width) % width;
+    const y = height * 0.4 + pseudo(index, 39) * height * 0.5 + Math.cos(timeMs / 1700 + index) * 14;
+    const alpha = 0.35 + 0.35 * Math.sin(timeMs / 600 + index * 2.1);
+
+    ctx.fillStyle = `rgba(230, 255, 170, ${Math.max(0.1, alpha)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawSnow(ctx, width, height, camX, camY, timeMs) {
+  for (let index = 0; index < 70; index++) {
+    const factor = 0.1 + pseudo(index, 40) * 0.25;
+    const x = ((pseudo(index, 41) * width + timeMs * (0.02 + pseudo(index, 42) * 0.04) - camX * factor) % width + width) % width;
+    const y = ((pseudo(index, 43) * height + timeMs * (0.02 + pseudo(index, 44) * 0.04) - camY * factor) % height + height) % height;
+    const size = 1 + pseudo(index, 45) * 2.4;
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawEmbers(ctx, width, height, camX, timeMs) {
+  for (let index = 0; index < 30; index++) {
+    const x = ((pseudo(index, 46) * width - camX * 0.3 + Math.sin(timeMs / 1200 + index) * 20) % width + width) % width;
+    const y = (height - ((pseudo(index, 47) * height + timeMs * (0.02 + pseudo(index, 48) * 0.03)) % height));
+    const alpha = 0.35 + 0.4 * Math.sin(timeMs / 500 + index * 1.3);
+
+    ctx.fillStyle = `rgba(255, 170, 80, ${Math.max(0.1, alpha)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.4 + pseudo(index, 49) * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawFirefliesWeather(ctx, width, height, camX, timeMs) {
+  for (let index = 0; index < 34; index++) {
+    const x = ((pseudo(index, 50) * width - camX * 0.3 + Math.sin(timeMs / 1500 + index) * 26) % width + width) % width;
+    const y = height * 0.35 + pseudo(index, 51) * height * 0.55 + Math.cos(timeMs / 1800 + index * 2) * 16;
+    const alpha = 0.3 + 0.45 * (0.5 + 0.5 * Math.sin(timeMs / 650 + index * 1.7));
+
+    ctx.fillStyle = `rgba(255, 232, 150, ${Math.max(0.08, alpha)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.8 + pseudo(index, 52) * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false) {
+  if (reducedMotion || kit.particles === "none") {
+    return;
+  }
+
+  const width = ctx.canvas.width;
+  const height = ctx.canvas.height;
+
+  switch (kit.particles) {
+    case "pollen":
+      drawPollen(ctx, width, height, camX, timeMs);
+      break;
+    case "leaves":
+      drawLeaves(ctx, width, height, camX, timeMs);
+      break;
+    case "snow":
+      drawSnow(ctx, width, height, camX, camY, timeMs);
+      break;
+    case "embers":
+      drawEmbers(ctx, width, height, camX, timeMs);
+      break;
+    case "fireflies":
+      drawFirefliesWeather(ctx, width, height, camX, timeMs);
+      break;
+    default:
+      break;
+  }
+}

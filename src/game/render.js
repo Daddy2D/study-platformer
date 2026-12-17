@@ -17,34 +17,19 @@ import {
   getProgressOverview,
   getAchievementList
 } from "./progress.js";
+import { getBiomeKit } from "./render/biomes.js";
+import { drawBackground, drawWeather } from "./render/background.js";
 
 // ============================================
 // ОТРИСОВКА
 // ============================================
 
-// Облака для параллакса
-const clouds = [];
-
-for (let i = 0; i < SETTINGS.cloudCount; i++) {
-  clouds.push({
-    x: Math.random() * (canvas.width + 600),
-    y: 20 + Math.random() * 220,
-    scale: 0.5 + Math.random() * 1.3,
-    factor: 0.1 + Math.random() * 0.4
-  });
-}
-
-const snowflakes = [];
-
-for (let i = 0; i < 70; i++) {
-  snowflakes.push({
-    x: Math.random() * (canvas.width + 100),
-    y: Math.random() * canvas.height,
-    size: 1 + Math.random() * 2.5,
-    speed: 0.02 + Math.random() * 0.06,
-    drift: 0.01 + Math.random() * 0.03,
-    factor: 0.1 + Math.random() * 0.25
-  });
+function prefersReducedMotion() {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 function drawSprite(name, fallbackColor, x, y, w, h) {
@@ -55,181 +40,6 @@ function drawSprite(name, fallbackColor, x, y, w, h) {
   } else {
     ctx.fillStyle = fallbackColor;
     ctx.fillRect(x, y, w, h);
-  }
-}
-
-function drawSky() {
-  if (state.currentBiome === "castle") {
-    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    gradient.addColorStop(0, "#161d2e");
-    gradient.addColorStop(0.55, "#333044");
-    gradient.addColorStop(1, "#5a4350");
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    return;
-  }
-
-  if (state.currentBiome === "snow") {
-    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    gradient.addColorStop(0, "#bfe6f7");
-    gradient.addColorStop(0.6, "#e8f9ff");
-    gradient.addColorStop(1, "#ffffff");
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    return;
-  }
-
-  const img = IMAGES.sky;
-
-  if (img && img.complete && img.naturalWidth > 0) {
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  } else {
-    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    gradient.addColorStop(0, "#63b8ff");
-    gradient.addColorStop(1, "#cfefff");
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-}
-
-function drawSnowMountains(camX, camY) {
-  const shift = (camX * 0.08) % 420;
-  const baseY = canvas.height - 90 - camY * 0.04;
-
-  ctx.fillStyle = "rgba(159, 202, 224, 0.55)";
-
-  for (let index = -1; index < 5; index++) {
-    const x = index * 420 - shift;
-
-    ctx.beginPath();
-    ctx.moveTo(x, baseY);
-    ctx.lineTo(x + 150, baseY - 180);
-    ctx.lineTo(x + 300, baseY);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-
-  for (let index = -1; index < 5; index++) {
-    const x = index * 420 - shift;
-
-    ctx.beginPath();
-    ctx.moveTo(x + 150, baseY - 180);
-    ctx.lineTo(x + 190, baseY - 120);
-    ctx.lineTo(x + 150, baseY - 130);
-    ctx.lineTo(x + 115, baseY - 112);
-    ctx.closePath();
-    ctx.fill();
-  }
-}
-
-function drawCastleBackground(camX, camY) {
-  const shift = (camX * 0.12) % 420;
-  const baseY = canvas.height - 105 - camY * 0.04;
-
-  ctx.fillStyle = "#262331";
-  ctx.fillRect(0, baseY, canvas.width, canvas.height - baseY);
-
-  for (let index = -1; index < 4; index++) {
-    const x = index * 420 - shift;
-
-    ctx.fillStyle = "#302b3d";
-    ctx.fillRect(x + 40, baseY - 150, 90, 150);
-    ctx.fillRect(x + 170, baseY - 110, 70, 110);
-
-    ctx.fillStyle = "#3b354a";
-    for (let i = 0; i < 5; i++) {
-      ctx.fillRect(x + 40 + i * 20, baseY - 165, 14, 18);
-    }
-
-    for (let i = 0; i < 4; i++) {
-      ctx.fillRect(x + 170 + i * 20, baseY - 122, 12, 14);
-    }
-
-    ctx.fillStyle = "#ffb347";
-    ctx.fillRect(x + 78, baseY - 120, 12, 18);
-    ctx.fillRect(x + 195, baseY - 90, 10, 14);
-  }
-
-  ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
-  ctx.fillRect(0, baseY - 8, canvas.width, 8);
-}
-
-function drawSnowfall(camX, camY) {
-  const time = Date.now();
-
-  for (const flake of snowflakes) {
-    const wrapWidth = canvas.width + 100;
-
-    let x =
-      flake.x -
-      camX * flake.factor +
-      time * flake.drift;
-
-    x = ((x % wrapWidth) + wrapWidth) % wrapWidth - 50;
-
-    const y =
-      ((flake.y + time * flake.speed - camY * flake.factor) %
-        canvas.height +
-        canvas.height) %
-      canvas.height;
-
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-    ctx.beginPath();
-    ctx.arc(x, y, flake.size, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function drawClouds(camX, camY) {
-  const wrapW = canvas.width + 600;
-
-  for (const cloud of clouds) {
-    let cx = cloud.x - camX * cloud.factor;
-
-    cx = ((cx % wrapW) + wrapW) % wrapW - 300;
-
-    const cy = cloud.y - camY * cloud.factor * 0.25;
-
-    const img = IMAGES.cloud;
-
-    if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(
-        img,
-        cx,
-        cy,
-        160 * cloud.scale,
-        80 * cloud.scale
-      );
-    } else {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 45 * cloud.scale, 24 * cloud.scale, 0, 0, Math.PI * 2);
-      ctx.ellipse(
-        cx + 35 * cloud.scale,
-        cy + 6 * cloud.scale,
-        34 * cloud.scale,
-        20 * cloud.scale,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.ellipse(
-        cx - 35 * cloud.scale,
-        cy + 8 * cloud.scale,
-        30 * cloud.scale,
-        18 * cloud.scale,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-    }
   }
 }
 
@@ -638,8 +448,7 @@ function drawUiButtons() {
 function drawMenuBackground() {
   const C = getUiPalette();
 
-  drawSky();
-  drawClouds((Date.now() / 70) % 2000, 0);
+  drawBackground(ctx, getBiomeKit("grass"), 0, 0, Date.now(), prefersReducedMotion());
 
   // Полоска земли внизу, чтобы меню было похоже на игру
   const groundY = canvas.height - TILE;
@@ -1474,8 +1283,6 @@ function drawOverlays() {
 function drawWorld() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  drawSky();
-
   const camX = clamp(
     player.x + player.w / 2 - canvas.width / 2,
     0,
@@ -1487,6 +1294,12 @@ function drawWorld() {
     0,
     Math.max(0, state.levelHeight - canvas.height)
   );
+
+  const biomeKit = getBiomeKit(state.currentBiome);
+  const reducedMotion = prefersReducedMotion();
+  const timeMs = Date.now();
+
+  drawBackground(ctx, biomeKit, camX, camY, timeMs, reducedMotion);
 
   // Рисуем только то, что попадает в кадр: на больших картах
   // это экономит сотни вызовов drawImage каждый кадр.
@@ -1509,16 +1322,6 @@ function drawWorld() {
       item.y < view.y + view.h
     );
   };
-
-  if (state.currentBiome === "castle") {
-    drawCastleBackground(camX, camY);
-  } else {
-    drawClouds(camX, camY);
-  }
-
-  if (state.currentBiome === "snow") {
-    drawSnowMountains(camX, camY);
-  }
 
   const shakeX =
     state.screenShake > 0
@@ -1707,10 +1510,7 @@ function drawWorld() {
   ctx.restore();
 
   drawScreenFlash(ctx);
-
-  if (state.currentBiome === "snow") {
-    drawSnowfall(camX, camY);
-  }
+  drawWeather(ctx, biomeKit, camX, camY, Date.now(), reducedMotion);
 }
 
 export function drawGame() {
