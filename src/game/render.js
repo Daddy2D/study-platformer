@@ -1987,7 +1987,7 @@ function drawWorld() {
 
 // Подсказка про E рядом с якорем крюка или кнопкой-переключателем.
 function drawSwitchPrompt(camX, camY, shakeX, shakeY) {
-  if (!state.bigWorld || state.levelComplete || state.paused) {
+  if (state.levelComplete || state.paused) {
     return;
   }
 

@@ -6,36 +6,12 @@ import {
   LEVEL_BOSS_TYPES,
   LEVEL_META
 } from "../src/data/levels/index.js";
-import { validateLevelRows } from "../src/core/level-format.js";
+import { TILE_CHARS, validateLevelRows } from "../src/core/level-format.js";
 import { isFinishReachable } from "../src/core/level-reach.js";
 import { sanitizeSettingsOverrides } from "../src/core/settings.js";
 
-// Контрольные суммы карт 1–8: уровни менять нельзя
-const BUILTIN_FINGERPRINTS = [
-  1225108745,
-  1509693233,
-  732793567,
-  2926242694,
-  3449856026,
-  964337926,
-  1714922135,
-  1704112941
-];
-
-function fingerprint(rows) {
-  let hash = 2166136261;
-
-  for (const char of rows.join("\n")) {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 16777619) >>> 0;
-  }
-
-  return hash;
-}
-
-// Полный набор символов совпадает с TILE_CHARS в src/core/level-format.js
-const ALLOWED = new Set("GPXCETSFMVKDBLORHWNZ".split(""));
-const BUILTIN_COUNT = 8;
+// В классике нет способностей Большого мира: эти символы запрещены.
+const FORBIDDEN = new Set(["A", "Y", "~", "*", "1", "2", "3", "4"]);
 
 describe("реестр готовых уровней", () => {
   it("содержит восемь уровней с именем и биомом", () => {
@@ -99,27 +75,54 @@ describe("реестр готовых уровней", () => {
     }
   });
 
-  it("не содержит символов вне формата", () => {
+  it("не содержит символов вне формата и способностей Большого мира", () => {
     for (const [index, rows] of LEVELS.entries()) {
       for (const char of rows.join("")) {
-        const known = char === "." || ALLOWED.has(char);
+        const known = char === "." || TILE_CHARS.has(char);
         expect(known, `уровень ${index + 1}: символ "${char}"`).toBe(true);
+        expect(FORBIDDEN.has(char), `уровень ${index + 1}: запрещён "${char}"`).toBe(
+          false
+        );
       }
     }
   });
 
-  it("не меняет уровни 1–8", () => {
-    for (let index = 0; index < BUILTIN_COUNT; index++) {
-      expect(fingerprint(LEVELS[index]), `уровень ${index + 1}`).toBe(
-        BUILTIN_FINGERPRINTS[index]
-      );
+  it("уровни 1–8 — большие лабиринты 120×24 с ярусами", () => {
+    for (const [index, rows] of LEVELS.entries()) {
+      expect(rows, `уровень ${index + 1}`).toHaveLength(24);
+      expect(rows[0].length, `уровень ${index + 1}`).toBe(120);
+
+      const tops = new Set();
+      rows.forEach((row, y) => {
+        [...row].forEach((char, x) => {
+          if (!"GOMV".includes(char)) return;
+          const above = y > 0 ? rows[y - 1][x] : ".";
+          if (above !== "G") tops.add(y);
+        });
+      });
+      const heights = [...tops];
+      expect(heights.length, `уровень ${index + 1}`).toBeGreaterThanOrEqual(3);
+      expect(Math.max(...heights), `уровень ${index + 1}`).toBeGreaterThanOrEqual(20);
+      expect(Math.min(...heights), `уровень ${index + 1}`).toBeLessThanOrEqual(14);
+
+      const map = rows.join("");
+      const coins = map.split("C").length - 1;
+      const checkpoints = map.split("F").length - 1;
+      const enemies = [...map].filter(char => "ET^%".includes(char)).length;
+
+      expect(coins, `уровень ${index + 1}`).toBeGreaterThanOrEqual(30);
+      expect(coins, `уровень ${index + 1}`).toBeLessThanOrEqual(60);
+      expect(checkpoints, `уровень ${index + 1}`).toBeGreaterThanOrEqual(3);
+      expect(checkpoints, `уровень ${index + 1}`).toBeLessThanOrEqual(5);
+      expect(enemies, `уровень ${index + 1}`).toBeGreaterThanOrEqual(6);
+      expect(enemies, `уровень ${index + 1}`).toBeLessThanOrEqual(12);
     }
   });
 
-  it("финиш достижим на каждом уровне", () => {
+  it("финиш достижим без способностей Большого мира", () => {
     for (const [index, rows] of LEVELS.entries()) {
       expect(
-        isFinishReachable(rows).reachable,
+        isFinishReachable(rows, { jumpRise: 2, glide: false }).reachable,
         LEVEL_NAMES[index]
       ).toBe(true);
     }

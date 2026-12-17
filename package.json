@@ -11,6 +11,7 @@
     "build:pack": "node scripts/build-challenge-pack.mjs",
     "build:serious": "node scripts/build-serious-pack.mjs",
     "build:worlds": "node scripts/build-worlds.mjs",
+    "build:classic": "node scripts/build-classic.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
