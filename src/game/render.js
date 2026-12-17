@@ -231,7 +231,9 @@ function drawBoss() {
         ? "rgba(127, 216, 255, 0.95)"
         : state.boss.type === "castle"
           ? "rgba(255, 166, 77, 0.95)"
-          : "rgba(255, 90, 90, 0.9)";
+          : state.boss.type === "caves"
+            ? "rgba(95, 230, 255, 0.95)"
+            : "rgba(255, 90, 90, 0.9)";
     ctx.lineWidth = 4;
     ctx.strokeRect(state.boss.x - 3, state.boss.y - 3, state.boss.w + 6, state.boss.h + 6);
   }
@@ -299,7 +301,9 @@ function drawBullet(bullet) {
         ? "#7fd8ff"
         : bullet.bossType === "castle"
           ? "#ffa64d"
-          : "#b54bff"
+          : bullet.bossType === "caves"
+            ? "#5fe6ff"
+            : "#b54bff"
       : "#e74c3c";
 
     ctx.beginPath();

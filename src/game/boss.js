@@ -24,6 +24,7 @@ export function createBoss(px, py, type, name) {
   const height = SETTINGS.bossHeight;
   const isSnow = type === "snow";
   const isCastle = type === "castle";
+  const isCaves = type === "caves";
   const hp = Math.max(
     1,
     SETTINGS.bossHealth + (isSnow ? 1 : 0) + (isCastle ? 2 : 0)
@@ -52,14 +53,16 @@ export function createBoss(px, py, type, name) {
     phase2At: phase2At,
     active: false,
     dead: false,
-    type: isSnow ? "snow" : isCastle ? "castle" : "default",
+    type: isSnow ? "snow" : isCastle ? "castle" : isCaves ? "caves" : "default",
     title: name || (isSnow
       ? "ЛЕДЯНОЙ СТРАЖ"
       : isCastle
         ? "КАМЕННЫЙ СТРАЖ"
-        : "БОСС"),
-    spriteName: isSnow ? "snowBoss" : isCastle ? "castleBoss" : "boss",
-    color: isSnow ? "#7fd8ff" : isCastle ? "#b08a5a" : "#7b2ff7",
+        : isCaves
+          ? "ХРАНИТЕЛЬ ГЛУБИН"
+          : "БОСС"),
+    spriteName: isSnow ? "snowBoss" : isCastle ? "castleBoss" : isCaves ? "caveBoss" : "boss",
+    color: isSnow ? "#7fd8ff" : isCastle ? "#b08a5a" : isCaves ? "#3fb8c9" : "#7b2ff7",
     speedPhase1:
       SETTINGS.bossSpeedPhase1 * (isSnow ? 1.15 : isCastle ? 0.95 : 1),
     speedPhase2:

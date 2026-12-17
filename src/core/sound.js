@@ -352,6 +352,11 @@ export function playSound(name) {
   if (name === "dialogue") {
     tone(520, 0.04, "square", 0.03, 0);
   }
+
+  if (name === "splash") {
+    tone(520, 0.12, "sine", 0.07, 0, 260);
+    tone(300, 0.16, "sine", 0.05, 0.05, 160);
+  }
 }
 
 export function toggleSound() {

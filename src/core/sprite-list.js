@@ -49,5 +49,6 @@ export const SPRITES = {
   enemyForest: "sprites/enemy-forest.svg",
   water: "sprites/water.svg",
   jumper: "sprites/jumper.svg",
-  abilitySwim: "sprites/abilitySwim.svg"
+  abilitySwim: "sprites/abilitySwim.svg",
+  caveBoss: "sprites/caveboss.svg"
 };

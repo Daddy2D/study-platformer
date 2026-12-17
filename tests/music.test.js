@@ -34,17 +34,24 @@ describe("генератор музыки", () => {
     }
   });
 
-  it("есть настроения леса и Перекрёстка", () => {
+  it("есть настроения леса, пещер и Перекрёстка", () => {
     const ids = MUSIC_MOODS.map(mood => mood.id);
 
     expect(ids).toContain("forest");
+    expect(ids).toContain("caves");
     expect(ids).toContain("hub");
     expect(MUSIC_MOODS.find(mood => mood.id === "hub").label).toBe("Перекрёсток");
+    expect(MUSIC_MOODS.find(mood => mood.id === "caves").label).toBe("Пещеры");
 
     const first = generateMusic({ seed: 42, mood: "forest", tempo: 96 });
     const second = generateMusic({ seed: 42, mood: "forest", tempo: 96 });
     expect(first.steps).toHaveLength(32);
     expect(second).toEqual(first);
+
+    const cavesFirst = generateMusic({ seed: 42, mood: "caves", tempo: 84 });
+    const cavesSecond = generateMusic({ seed: 42, mood: "caves", tempo: 84 });
+    expect(cavesFirst.steps).toHaveLength(32);
+    expect(cavesSecond).toEqual(cavesFirst);
   });
 
   it("ноты остаются в слышимом диапазоне", () => {

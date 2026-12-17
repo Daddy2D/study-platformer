@@ -18,6 +18,10 @@ function bulletColor(bullet) {
       return "#ffb35c";
     }
 
+    if (bullet.bossType === "caves") {
+      return "#5fe6ff";
+    }
+
     return "#b54bff";
   }
 
