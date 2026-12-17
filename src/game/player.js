@@ -21,6 +21,7 @@ import {
 } from "./collision.js";
 import { breakBlock } from "./breakable.js";
 import { resetBossForRespawn } from "./boss.js";
+import { resetMechanicsOnRespawn, tryPushBlock } from "./mechanics.js";
 import { recordLifeLost } from "./progress.js";
 
 // ============================================
@@ -69,6 +70,7 @@ export function resetPlayer() {
   state.jumpPressed = false;
   state.bullets.length = 0;
   resetBossForRespawn();
+  resetMechanicsOnRespawn();
 }
 
 // Игрок получил урон: шипы, враг, пуля, падение или платформа.
@@ -139,6 +141,22 @@ function movePlayerX(amount) {
   forSolidRects(solid => {
     if (!intersects(player, solid)) {
       return;
+    }
+
+    const isPushBlock = state.pushBlocks.includes(solid);
+
+    if (isPushBlock && state.abilities.push && player.onGround) {
+      const direction = amount > 0 ? 1 : -1;
+
+      if (tryPushBlock(solid, direction, true)) {
+        if (amount > 0) {
+          player.x = Math.min(player.x, solid.x - player.w);
+        } else {
+          player.x = Math.max(player.x, solid.x + solid.w);
+        }
+
+        return;
+      }
     }
 
     if (amount > 0) {

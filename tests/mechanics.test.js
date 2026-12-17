@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { SETTINGS } from "../src/core/settings.js";
 import { state } from "../src/core/state.js";
 import {
   findNearbySwitch,
   handleInteract,
   resetMechanics,
-  toggleGateGroup
+  resetMechanicsOnRespawn,
+  toggleGateGroup,
+  tryPushBlock,
+  updatePushBlocks
 } from "../src/game/mechanics.js";
 
 const PLAYER = { x: 100, y: 100, w: 40, h: 40 };
@@ -83,5 +87,150 @@ describe("кнопки и решётки", () => {
     expect(state.abilityPickups).toEqual([]);
     expect(state.relics).toEqual([]);
     expect(state.gateOpen).toEqual({ gold: false, blue: false });
+  });
+});
+
+describe("толкаемые блоки", () => {
+  const PLAYER_FAR = { x: 800, y: 800, w: 40, h: 40 };
+  let block;
+
+  beforeEach(() => {
+    state.solids = [{ x: 0, y: 148, w: 600, h: 48 }];
+    state.gates = [];
+    state.switches = [];
+    state.gateOpen = { gold: false, blue: false };
+    state.abilityPickups = [];
+    state.relics = [];
+    block = {
+      x: 100,
+      y: 100,
+      w: 48,
+      h: 48,
+      startX: 100,
+      startY: 100,
+      vy: 0,
+      onGround: false
+    };
+    state.pushBlocks = [block];
+  });
+
+  it("без способности толкать нельзя", () => {
+    expect(tryPushBlock(block, 1, false)).toBe(false);
+    expect(block.x).toBe(100);
+  });
+
+  it("со способностью блок едет на pushBlockSpeed", () => {
+    expect(tryPushBlock(block, 1, true)).toBe(true);
+    expect(block.x).toBe(100 + SETTINGS.pushBlockSpeed);
+    expect(tryPushBlock(block, -1, true)).toBe(true);
+    expect(block.x).toBe(100);
+    expect(tryPushBlock(block, 2, true)).toBe(false);
+    expect(tryPushBlock(block, 0, true)).toBe(false);
+  });
+
+  it("впереди стена — блок не двигается", () => {
+    block.x = 152;
+    state.solids.push({ x: 200, y: 100, w: 48, h: 48 });
+
+    expect(tryPushBlock(block, 1, true)).toBe(false);
+    expect(block.x).toBe(152);
+  });
+
+  it("висящий в воздухе блок не толкается", () => {
+    block.y = 50;
+    block.x = 100;
+
+    expect(tryPushBlock(block, 1, true)).toBe(false);
+    expect(block.x).toBe(100);
+  });
+
+  it("блок падает и останавливается на земле", () => {
+    block.y = 0;
+    block.vy = 0;
+
+    for (let step = 0; step < 80; step++) {
+      updatePushBlocks(PLAYER_FAR);
+    }
+
+    expect(block.y).toBe(100);
+    expect(block.vy).toBe(0);
+    expect(block.onGround).toBe(true);
+  });
+
+  it("блок останавливается над игроком и другим блоком", () => {
+    const upper = {
+      x: 100,
+      y: 0,
+      w: 48,
+      h: 48,
+      startX: 100,
+      startY: 0,
+      vy: 0,
+      onGround: false
+    };
+    const lower = {
+      x: 100,
+      y: 100,
+      w: 48,
+      h: 48,
+      startX: 100,
+      startY: 100,
+      vy: 0,
+      onGround: false
+    };
+    state.pushBlocks = [upper, lower];
+
+    for (let step = 0; step < 80; step++) {
+      updatePushBlocks(PLAYER_FAR);
+    }
+
+    expect(upper.y).toBe(100 - 48);
+    expect(upper.vy).toBe(0);
+    expect(upper.onGround).toBe(true);
+
+    const floater = {
+      x: 300,
+      y: 0,
+      w: 48,
+      h: 48,
+      startX: 300,
+      startY: 0,
+      vy: 0,
+      onGround: false
+    };
+    state.pushBlocks = [floater];
+    const below = { x: 300, y: 108, w: 40, h: 40 };
+
+    for (let step = 0; step < 80; step++) {
+      updatePushBlocks(below);
+    }
+
+    expect(floater.y).toBe(60);
+    expect(floater.onGround).toBe(true);
+  });
+
+  it("resetMechanicsOnRespawn возвращает блоки и решётки, не трогая подборы", () => {
+    block.x = 160;
+    block.y = 90;
+    block.vy = 3;
+    state.gates = [{ x: 0, y: 0, w: 48, h: 48, group: "gold", open: true }];
+    state.switches = [{ x: 0, y: 0, w: 48, h: 48, group: "gold", on: true }];
+    state.gateOpen.gold = true;
+    const pickup = { x: 1, y: 1, w: 48, h: 48, ability: "push", taken: false };
+    const relic = { x: 2, y: 2, w: 48, h: 48, taken: false };
+    state.abilityPickups = [pickup];
+    state.relics = [relic];
+
+    resetMechanicsOnRespawn();
+
+    expect(block.x).toBe(100);
+    expect(block.y).toBe(100);
+    expect(block.vy).toBe(0);
+    expect(block.onGround).toBe(false);
+    expect(state.gates[0].open).toBe(false);
+    expect(state.switches[0].on).toBe(false);
+    expect(state.gateOpen.gold).toBe(false);
+    expect(state.abilityPickups).toEqual([pickup]);
+    expect(state.relics).toEqual([relic]);
   });
 });

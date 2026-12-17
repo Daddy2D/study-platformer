@@ -593,6 +593,19 @@ export function loadLevel(index) {
           open: false
         });
       }
+
+      if (char === "Y") {
+        state.pushBlocks.push({
+          x: px,
+          y: py,
+          w: TILE,
+          h: TILE,
+          startX: px,
+          startY: py,
+          vy: 0,
+          onGround: false
+        });
+      }
     }
   });
 
