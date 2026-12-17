@@ -81,11 +81,14 @@ export function isFinishReachable(rawRows) {
       const isFinish = char === "X";
       // Платформы над ямой — тоже опора: на них можно стоять
       const isFloatingPlatform = FLOATING_PLATFORMS.has(char);
+      // Якорь крюка висит в воздухе и соединяет берега пропасти
+      const isAnchor = char === "A";
 
       if (
         !hasSupportBelow(rows, x, y) &&
         !isLadder(x, y) &&
         !isFloatingPlatform &&
+        !isAnchor &&
         !isStart &&
         !isFinish
       ) {
@@ -97,7 +100,8 @@ export function isFinishReachable(rawRows) {
         y: y,
         ladder: isLadder(x, y),
         spring: char === "B",
-        moving: char === "M" || char === "V"
+        moving: char === "M" || char === "V",
+        anchor: isAnchor
       };
 
       nodes.set(cellKey(x, y), node);
@@ -165,6 +169,11 @@ export function isFinishReachable(rawRows) {
 
 function canMove(from, to, dx, dy) {
   const distance = Math.abs(dx);
+
+  // Крюк тянет до 6 клеток и подбрасывает вверх
+  if (from.anchor || to.anchor) {
+    return distance <= 6 && Math.abs(dy) <= 6;
+  }
 
   // Лестница соединяет соседние клетки, включая ступеньку на платформу
   if (from.ladder || to.ladder) {

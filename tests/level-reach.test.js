@@ -228,4 +228,23 @@ describe("isFinishReachable", () => {
 
     expect(isFinishReachable(rows).reachable).toBe(true);
   });
+
+  it("якорь крюка соединяет берега широкой пропасти", () => {
+    const rowsWithAnchor = [
+      "........................",
+      "........................",
+      "............A...........",
+      ".P....................X.",
+      "GGGGGGGG........GGGGGGGG",
+      "GGGGGGGG........GGGGGGGG"
+    ];
+    const withoutAnchor = [
+      ...rowsWithAnchor.slice(0, 2),
+      "........................",
+      ...rowsWithAnchor.slice(3)
+    ];
+
+    expect(isFinishReachable(rowsWithAnchor).reachable).toBe(true);
+    expect(isFinishReachable(withoutAnchor).reachable).toBe(false);
+  });
 });
