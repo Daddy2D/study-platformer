@@ -6,9 +6,13 @@
 // Не импортирует player.js / canvas / input — физику игрока
 // вызывает игровой слой и передаёт прямоугольник игрока.
 
+import { saveProfile } from "../core/profile.js";
 import { SETTINGS } from "../core/settings.js";
 import { state } from "../core/state.js";
 import { playSound } from "../core/sound.js";
+import { spawnFloatingText } from "../core/effects.js";
+import { ABILITIES } from "../data/abilities.js";
+import { grantAbility, grantRelic } from "./big-world.js";
 
 function centerOf(rect) {
   return {
@@ -245,4 +249,82 @@ export function resetMechanicsOnRespawn() {
   }
 
   state.gateOpen = { gold: false, blue: false };
+}
+
+// ---------- кристаллы способностей, реликвии, летун ----------
+
+export function updateFlyingEnemy(enemy) {
+  enemy.phase += SETTINGS.flyingEnemyPhaseStep;
+  enemy.x = enemy.baseX + Math.sin(enemy.phase) * SETTINGS.flyingEnemyRange;
+  enemy.y = enemy.baseY + Math.sin(enemy.phase * 2) * SETTINGS.flyingEnemyBob;
+}
+
+export function updateAbilityPickups(playerRect) {
+  const events = [];
+
+  for (const pickup of state.abilityPickups) {
+    if (pickup.taken || !overlaps(playerRect, pickup)) {
+      continue;
+    }
+
+    pickup.taken = true;
+
+    const ability = pickup.ability;
+
+    if (ability) {
+      if (!state.abilities) {
+        state.abilities = {};
+      }
+
+      state.abilities[ability] = true;
+
+      if (state.bigWorld && state.profile) {
+        const result = grantAbility(state.profile, ability);
+
+        if (result.gained) {
+          state.profile = result.profile;
+          saveProfile(state.profile);
+        }
+      }
+
+      const name = ABILITIES[ability]?.name || "Способность";
+      playSound("ability");
+      spawnFloatingText(
+        pickup.x + pickup.w / 2,
+        pickup.y,
+        `${name}!`,
+        "#9fe8ff"
+      );
+      events.push({ type: "ability", ability });
+    }
+  }
+
+  return events;
+}
+
+export function updateRelics(playerRect) {
+  const events = [];
+
+  for (const relic of state.relics) {
+    if (relic.taken || !overlaps(playerRect, relic)) {
+      continue;
+    }
+
+    relic.taken = true;
+
+    if (state.bigWorld && state.profile) {
+      const result = grantRelic(state.profile, state.bigWorld.worldId);
+
+      if (result.gained) {
+        state.profile = result.profile;
+        saveProfile(state.profile);
+      }
+    }
+
+    playSound("relic");
+    spawnFloatingText(relic.x + relic.w / 2, relic.y, "Реликвия!", "#ffd75e");
+    events.push({ type: "relic" });
+  }
+
+  return events;
 }

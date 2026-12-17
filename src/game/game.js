@@ -44,7 +44,12 @@ import {
   checkSaws
 } from "./player.js";
 import { updateEnemy, updateBullets } from "./enemies.js";
-import { handleInteract, updatePushBlocks } from "./mechanics.js";
+import {
+  handleInteract,
+  updateAbilityPickups,
+  updatePushBlocks,
+  updateRelics
+} from "./mechanics.js";
 import { intersects, clamp } from "./collision.js";
 import { updateBoss } from "./boss.js";
 import {
@@ -938,6 +943,8 @@ function updateGame() {
   handleInteract(player);
   updatePlayer();
   updatePushBlocks(player);
+  updateAbilityPickups(player);
+  updateRelics(player);
   updateFallingPlatforms();
   updateEffects();
 

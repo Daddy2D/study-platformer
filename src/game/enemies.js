@@ -6,6 +6,7 @@ import {
   spawnBulletImpact,
   spawnMuzzleFlash
 } from "../core/effects.js";
+import { updateFlyingEnemy } from "./mechanics.js";
 
 function bulletColor(bullet) {
   if (bullet.boss) {
@@ -37,6 +38,11 @@ function impactBullet(bullet) {
 
 export function updateEnemy(enemy) {
   if (enemy.dead) {
+    return;
+  }
+
+  if (enemy.flying) {
+    updateFlyingEnemy(enemy);
     return;
   }
 

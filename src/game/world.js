@@ -6,6 +6,7 @@ import {
   getLevelSettings
 } from "../core/storage.js";
 import { TILE_CHARS, validateLevelRows } from "../core/level-format.js";
+import { ABILITY_BY_SYMBOL } from "../data/abilities.js";
 import { playSound } from "../core/sound.js";
 import { resetEffects, spawnMuzzleFlash } from "../core/effects.js";
 import { resetMechanics } from "./mechanics.js";
@@ -604,6 +605,60 @@ export function loadLevel(index) {
           startY: py,
           vy: 0,
           onGround: false
+        });
+      }
+
+      if (ABILITY_BY_SYMBOL[char]) {
+        const ability = ABILITY_BY_SYMBOL[char];
+        const alreadyOwned = Boolean(
+          state.bigWorld && state.profile?.abilities?.[ability]
+        );
+
+        if (!alreadyOwned) {
+          state.abilityPickups.push({
+            x: px,
+            y: py,
+            w: TILE,
+            h: TILE,
+            ability,
+            taken: false
+          });
+        }
+      }
+
+      if (char === "*") {
+        const alreadyFound = Boolean(
+          state.bigWorld &&
+            state.bigWorld.worldId &&
+            state.profile?.worlds?.[state.bigWorld.worldId]?.relic
+        );
+
+        if (!alreadyFound) {
+          state.relics.push({
+            x: px,
+            y: py,
+            w: TILE,
+            h: TILE,
+            taken: false
+          });
+        }
+      }
+
+      if (char === "^") {
+        state.enemies.push({
+          x: px + 4,
+          y: py,
+          w: SETTINGS.enemyWidth,
+          h: SETTINGS.enemyHeight,
+          baseX: px + 4,
+          baseY: py,
+          phase: 0,
+          dir: 1,
+          speed: 0,
+          onGround: false,
+          dead: false,
+          shooter: false,
+          flying: true
         });
       }
     }

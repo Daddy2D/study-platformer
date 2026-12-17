@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { SETTINGS } from "../src/core/settings.js";
 import { state } from "../src/core/state.js";
+import { createAbilityFlags } from "../src/data/abilities.js";
+import { PROFILE_KEY, createEmptyProfile } from "../src/core/profile.js";
 import {
   findNearbySwitch,
   handleInteract,
@@ -8,7 +10,10 @@ import {
   resetMechanicsOnRespawn,
   toggleGateGroup,
   tryPushBlock,
-  updatePushBlocks
+  updateAbilityPickups,
+  updateFlyingEnemy,
+  updatePushBlocks,
+  updateRelics
 } from "../src/game/mechanics.js";
 
 const PLAYER = { x: 100, y: 100, w: 40, h: 40 };
@@ -232,5 +237,108 @@ describe("толкаемые блоки", () => {
     expect(state.gateOpen.gold).toBe(false);
     expect(state.abilityPickups).toEqual([pickup]);
     expect(state.relics).toEqual([relic]);
+  });
+});
+
+describe("подборы и летун", () => {
+  const PLAYER_RECT = { x: 100, y: 100, w: 40, h: 40 };
+  let store;
+
+  beforeEach(() => {
+    store = new Map();
+    globalThis.localStorage = {
+      getItem: key => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => store.set(key, String(value))
+    };
+    state.bigWorld = null;
+    state.profile = createEmptyProfile();
+    state.abilities = createAbilityFlags(false);
+    state.abilityPickups = [];
+    state.relics = [];
+  });
+
+  it("летун летит по синусоиде детерминированно", () => {
+    const enemy = {
+      flying: true,
+      x: 0,
+      y: 0,
+      baseX: 100,
+      baseY: 200,
+      phase: 0,
+      w: 40,
+      h: 40,
+      dead: false
+    };
+
+    updateFlyingEnemy(enemy);
+    const firstPhase = SETTINGS.flyingEnemyPhaseStep;
+    expect(enemy.x).toBeCloseTo(100 + Math.sin(firstPhase) * SETTINGS.flyingEnemyRange, 8);
+    expect(enemy.y).toBeCloseTo(200 + Math.sin(firstPhase * 2) * SETTINGS.flyingEnemyBob, 8);
+    expect(enemy.vy).toBeUndefined();
+
+    for (let index = 0; index < 10; index++) {
+      updateFlyingEnemy(enemy);
+    }
+
+    const phase = firstPhase * 11;
+    expect(enemy.x).toBeCloseTo(100 + Math.sin(phase) * SETTINGS.flyingEnemyRange, 8);
+    expect(enemy.y).toBeCloseTo(200 + Math.sin(phase * 2) * SETTINGS.flyingEnemyBob, 8);
+  });
+
+  it("кристалл в Большом мире выдаёт способность и сохраняет профиль", () => {
+    state.bigWorld = { worldId: "forest", levelId: "forest-2" };
+    state.abilityPickups = [
+      { x: 100, y: 100, w: 48, h: 48, ability: "push", taken: false }
+    ];
+
+    const events = updateAbilityPickups(PLAYER_RECT);
+
+    expect(events).toEqual([{ type: "ability", ability: "push" }]);
+    expect(state.abilities.push).toBe(true);
+    expect(state.profile.abilities.push).toBe(true);
+    expect(state.abilityPickups[0].taken).toBe(true);
+
+    const saved = JSON.parse(store.get(PROFILE_KEY));
+    expect(saved.abilities.push).toBe(true);
+
+    expect(updateAbilityPickups(PLAYER_RECT)).toEqual([]);
+  });
+
+  it("без Большого мира кристалл не меняет профиль", () => {
+    state.abilityPickups = [
+      { x: 100, y: 100, w: 48, h: 48, ability: "push", taken: false }
+    ];
+
+    const events = updateAbilityPickups(PLAYER_RECT);
+
+    expect(events).toHaveLength(1);
+    expect(state.abilities.push).toBe(true);
+    expect(state.profile.abilities.push).toBe(false);
+    expect(state.abilityPickups[0].taken).toBe(true);
+    expect(store.has(PROFILE_KEY)).toBe(false);
+  });
+
+  it("реликвия в Большом мире открывает секрет и сохраняется", () => {
+    state.bigWorld = { worldId: "forest", levelId: "forest-3" };
+    state.relics = [{ x: 100, y: 100, w: 48, h: 48, taken: false }];
+
+    const events = updateRelics(PLAYER_RECT);
+
+    expect(events).toEqual([{ type: "relic" }]);
+    expect(state.profile.worlds.forest.relic).toBe(true);
+    expect(state.relics[0].taken).toBe(true);
+    expect(JSON.parse(store.get(PROFILE_KEY)).worlds.forest.relic).toBe(true);
+    expect(updateRelics(PLAYER_RECT)).toEqual([]);
+  });
+
+  it("без Большого мира реликвия только исчезает", () => {
+    state.relics = [{ x: 100, y: 100, w: 48, h: 48, taken: false }];
+
+    const events = updateRelics(PLAYER_RECT);
+
+    expect(events).toHaveLength(1);
+    expect(state.relics[0].taken).toBe(true);
+    expect(state.profile.worlds.forest).toBeUndefined();
+    expect(store.has(PROFILE_KEY)).toBe(false);
   });
 });
