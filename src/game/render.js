@@ -237,6 +237,44 @@ function drawBoss() {
     ctx.strokeRect(state.boss.x - 3, state.boss.y - 3, state.boss.w + 6, state.boss.h + 6);
   }
 
+  // Слабая точка на макушке и телеграф выстрела.
+  const reduced = prefersReducedMotion();
+  const bossCx = state.boss.x + state.boss.w / 2;
+  const bossCy = state.boss.y + state.boss.h / 2;
+  const weakY = state.boss.y + state.boss.h * 0.16;
+  const weakPulse = reduced ? 1 : 1 + 0.18 * Math.sin(Date.now() / 180);
+
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 244, 190, 0.9)";
+  ctx.strokeStyle = "rgba(90, 40, 20, 0.85)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(bossCx, weakY, 6.5 * weakPulse, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  if (state.boss.shootTimer > 0 && state.boss.shootTimer <= 20) {
+    const charge = 1 - state.boss.shootTimer / 20;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 200, 120, ${0.35 + charge * 0.45})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(bossCx, bossCy, state.boss.w * (0.55 + charge * 0.25), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (state.boss.phase >= 2) {
+    const hue = state.boss.type === "snow" ? "150, 220, 255" : state.boss.type === "sky" ? "255, 220, 130" : state.boss.type === "caves" ? "90, 220, 240" : "255, 150, 90";
+    ctx.save();
+    ctx.fillStyle = `rgba(${hue}, 0.16)`;
+    ctx.beginPath();
+    ctx.ellipse(bossCx, state.boss.y + state.boss.h + 2, state.boss.w * 0.7, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // Глаза смотрят в сторону игрока
   const eyeY = state.boss.y + state.boss.h * 0.3;
   const eyeX = state.boss.x + state.boss.w * 0.5;

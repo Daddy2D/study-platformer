@@ -25,7 +25,7 @@ const LADDER_RADIUS = 2;
 // Платформы, которые могут висеть над ямой
 const FLOATING_PLATFORMS = new Set(["M", "V", "L", "O", "+"]);
 
-export function isFinishReachable(rawRows, options = {}) {
+export function analyzeReachability(rawRows, options = {}) {
   const jumpRise = Number.isFinite(options.jumpRise)
     ? options.jumpRise
     : JUMP_RISE;
@@ -33,8 +33,18 @@ export function isFinishReachable(rawRows, options = {}) {
   // Большого мира передаёт glide: false, если планера на входе нет.
   const glide = options.glide !== false;
 
+  const visited = new Set();
+  const finish = (reachable, reason) => ({
+    reachable,
+    reason,
+    visited: [...visited].map(key => {
+      const [x, y] = key.split(",").map(Number);
+      return { x, y };
+    })
+  });
+
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
-    return { reachable: false, reason: "нет карты" };
+    return finish(false, "нет карты");
   }
 
   const height = rawRows.length;
@@ -125,26 +135,31 @@ export function isFinishReachable(rawRows, options = {}) {
   }
 
   if (!start) {
-    return { reachable: false, reason: "в карте нет старта P" };
+    return finish(false, "в карте нет старта P");
   }
 
   if (finishes.length === 0) {
-    return { reachable: false, reason: "в карте нет финиша X" };
+    return finish(false, "в карте нет финиша X");
   }
 
   const queue = [start];
-  const visited = new Set([cellKey(start.x, start.y)]);
+  visited.add(cellKey(start.x, start.y));
+  let reachedFinish = false;
 
   while (queue.length > 0) {
     const node = queue.shift();
 
     const nearFinish = finishes.some(
-      finish =>
-        Math.abs(finish.x - node.x) <= 1 && Math.abs(finish.y - node.y) <= 1
+      finishCell =>
+        Math.abs(finishCell.x - node.x) <= 1 &&
+        Math.abs(finishCell.y - node.y) <= 1
     );
 
     if (nearFinish) {
-      return { reachable: true, reason: "" };
+      reachedFinish = true;
+      if (!options.full) {
+        return finish(true, "");
+      }
     }
 
     const maxDx = glide ? GLIDE_MAX_DISTANCE : SPRING_DISTANCE;
@@ -181,10 +196,16 @@ export function isFinishReachable(rawRows, options = {}) {
     }
   }
 
-  return {
-    reachable: false,
-    reason: "финиш не найден по прыжкам, падениям и лестницам"
-  };
+  return finish(
+    reachedFinish,
+    reachedFinish ? "" : "финиш не найден по прыжкам, падениям и лестницам"
+  );
+}
+
+export function isFinishReachable(rawRows, options = {}) {
+  const result = analyzeReachability(rawRows, options);
+
+  return { reachable: result.reachable, reason: result.reason };
 }
 
 function canMove(from, to, dx, dy, jumpRise, glide = false) {

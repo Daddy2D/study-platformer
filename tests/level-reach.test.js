@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isFinishReachable } from "../src/core/level-reach.js";
+import {
+  analyzeReachability,
+  isFinishReachable
+} from "../src/core/level-reach.js";
 
 function reachable(rows) {
   return isFinishReachable(rows).reachable;
@@ -343,5 +346,23 @@ describe("isFinishReachable", () => {
     expect(
       isFinishReachable(rows, { jumpRise: 2, glide: true }).reachable
     ).toBe(false);
+  });
+
+  it("анализ достижимости отдаёт посещённые клетки для редактора", () => {
+    const rows = [
+      "..........",
+      ".P......X.",
+      "GGGG..GGGG",
+      "GGGG..GGGG"
+    ];
+    const result = analyzeReachability(rows, { full: true });
+
+    expect(result.reachable).toBe(true);
+    expect(result.visited).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ x: 1, y: 1 }),
+        expect.objectContaining({ x: 3, y: 1 })
+      ])
+    );
   });
 });

@@ -1,7 +1,7 @@
 import { FRAME_TIME, SETTINGS } from "../core/settings.js";
 import { canvas } from "../core/canvas.js";
 import { state } from "../core/state.js";
-import { isPointInRect } from "../core/input.js";
+import { isPointInRect, keys } from "../core/input.js";
 import {
   playSound,
   onSoundChange
@@ -160,6 +160,7 @@ function rebuildUi() {
 
     const specs = [
       { action: "bigworld", label: "Большой мир" },
+      { action: "bossTraining", label: "Тренировка боссов" },
       { action: "play", label: primaryLabel },
       { action: "levels", label: "Уровни" },
       { action: "custom", label: "Мои уровни" },
@@ -500,6 +501,55 @@ function resetBigWorldState() {
   state.lastBigWorldReward = null;
 }
 
+
+const BOSS_TRAINING_TYPES = [
+  { type: "default", name: "БОСС", biome: "grass" },
+  { type: "snow", name: "ЛЕДЯНОЙ СТРАЖ", biome: "snow" },
+  { type: "caves", name: "ХРАНИТЕЛЬ ГЛУБИН", biome: "caves" },
+  { type: "sky", name: "НЕБЕСНЫЙ СТРАЖ", biome: "sky" },
+  { type: "castle", name: "КАМЕННЫЙ СТРАЖ", biome: "castle" },
+  { type: "king", name: "КАМЕННЫЙ КОРОЛЬ", biome: "castle" }
+];
+
+function trainingRows() {
+  const rows = Array.from({ length: 14 }, () => ".".repeat(40).split(""));
+  for (let y = 11; y < 14; y++) {
+    for (let x = 0; x < 40; x++) rows[y][x] = "G";
+  }
+  rows[10][8] = "P";
+  rows[10][10] = "F";
+  rows[10][21] = "Z";
+  rows[10][37] = "X";
+  return rows.map(row => row.join(""));
+}
+
+function startBossTraining(index = 0) {
+  const entry = BOSS_TRAINING_TYPES[index] || BOSS_TRAINING_TYPES[0];
+  resetBigWorldState();
+  state.abilities = createAbilityFlags(true);
+  state.gameLevels = [{
+    id: null,
+    name: `Тренировка: ${entry.name}`,
+    rows: trainingRows(),
+    water: null,
+    settingsKey: null,
+    biome: entry.biome,
+    bossType: entry.type,
+    bossName: entry.name,
+    author: "",
+    note: "1–6 — сменить босса, Esc — меню",
+    trainingIndex: index
+  }];
+  state.levelSource = "training";
+  state.score = 0;
+  state.gameState = "playing";
+  state.paused = false;
+  state.gameOver = false;
+  state.gameFinished = false;
+  loadLevel(0);
+  rebuildUi();
+}
+
 function startBuiltinGame(levelIndex) {
   resetBigWorldState();
   state.abilities = createAbilityFlags(false);
@@ -650,6 +700,11 @@ function activateButton(button) {
   if (button.action === "bigworld") {
     enterHub();
     rebuildUi();
+    return;
+  }
+
+  if (button.action === "bossTraining") {
+    startBossTraining(0);
     return;
   }
 
@@ -1112,6 +1167,15 @@ function updateHubFlow() {
 }
 
 function updateGame() {
+  if (state.gameState === "playing" && state.levelSource === "training") {
+    for (let index = 0; index < BOSS_TRAINING_TYPES.length; index++) {
+      if (keys[`Digit${index + 1}`]) {
+        startBossTraining(index);
+        return;
+      }
+    }
+  }
+
   // ------ ХАБ «ПЕРЕКРЁСТОК» ------
   if (state.gameState === "hub") {
     updateHubFlow();

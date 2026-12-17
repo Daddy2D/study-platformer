@@ -10,6 +10,7 @@ import {
 import { buildPack, parsePack, sortLevelsByPack } from "../core/level-pack.js";
 import { installChallengePack } from "../game/challenge-pack.js";
 import { sanitizeSettingsOverrides } from "../core/settings.js";
+import { analyzeReachability } from "../core/level-reach.js";
 import {
   sanitizeLevel,
   getCustomLevels,
@@ -394,6 +395,8 @@ const rectTool = document.getElementById("rectTool");
 const selectTool = document.getElementById("selectTool");
 const copyBtn = document.getElementById("copyBtn");
 const pasteBtn = document.getElementById("pasteBtn");
+const reachBtn = document.getElementById("reachBtn");
+const reachInfo = document.getElementById("reachInfo");
 const undoBtn = document.getElementById("undoBtn");
 const redoBtn = document.getElementById("redoBtn");
 
@@ -449,6 +452,8 @@ let rectStart = null;
 let rectEnd = null;
 let rectErase = false;
 let clipboard = null;
+let showReach = false;
+let reachCache = { key: "", cells: null, unreachable: [] };
 
 // ============================================
 // СОЗДАНИЕ И ГЕОМЕТРИЯ КАРТЫ
@@ -698,6 +703,47 @@ function createBossTemplate() {
   return template;
 }
 
+function createLabyrinthTemplate() {
+  const template = createTemplateGrid(64, 18);
+
+  fillGridRect(template, 2, 15, 16, 15, "G");
+  fillGridRect(template, 20, 15, 38, 15, "G");
+  fillGridRect(template, 42, 15, 61, 15, "G");
+  fillGridRect(template, 8, 10, 16, 10, "G");
+  fillGridRect(template, 22, 10, 30, 10, "G");
+  fillGridRect(template, 34, 8, 46, 8, "G");
+  fillGridRect(template, 48, 10, 58, 10, "G");
+  fillGridRect(template, 50, 5, 60, 5, "G");
+  fillGridRect(template, 26, 15, 27, 15, "=");
+  fillGridRect(template, 32, 15, 33, 15, "=");
+
+  for (const y of [11, 12, 13, 14, 15]) template[y][18] = "&";
+  template[14][24] = "+";
+  template[14][25] = "+";
+  template[12][8] = "H";
+  template[11][8] = "H";
+  template[13][44] = "?";
+  template[13][47] = "!";
+  template[8][47] = "G";
+  template[7][47] = "G";
+  template[13][54] = ">";
+  template[7][34] = "H";
+  template[6][34] = "H";
+
+  template[15][3] = "P";
+  template[13][10] = "C";
+  template[12][13] = "C";
+  template[8][24] = "C";
+  template[7][40] = "C";
+  template[10][52] = "C";
+  template[6][56] = "C";
+  template[15][58] = "X";
+  template[14][12] = "F";
+  template[13][30] = "E";
+  template[7][44] = "E";
+  return template;
+}
+
 const TEMPLATES = {
   empty: {
     label: "Пустой уровень",
@@ -732,6 +778,10 @@ const TEMPLATES = {
   boss: {
     label: "Арена босса",
     build: createBossTemplate
+  },
+  labyrinth: {
+    label: "Лабиринт-развилка",
+    build: createLabyrinthTemplate
   }
 };
 
@@ -865,6 +915,47 @@ function drawMiniMap() {
 // ============================================
 // РИСОВАНИЕ КАРТЫ
 // ============================================
+
+function getReachInfo() {
+  const key = snapshotKey(snapshotGrid());
+  if (reachCache.key === key) {
+    return reachCache;
+  }
+
+  const analysis = analyzeReachability(rowsToStrings(grid), {
+    full: true,
+    jumpRise: 4
+  });
+  const visited = analysis.visited || [];
+  const unreachable = [];
+
+  for (let y = 0; y < grid.length; y++) {
+    for (let x = 0; x < grid[y].length; x++) {
+      if (!"CK*1234".includes(grid[y][x])) continue;
+      const near = visited.some(
+        cell => Math.abs(cell.x - x) <= 2 && Math.abs(cell.y - y) <= 2
+      );
+      if (!near) unreachable.push({ x, y, char: grid[y][x] });
+    }
+  }
+
+  reachCache = { key, cells: visited, unreachable, reachable: analysis.reachable };
+  return reachCache;
+}
+
+function updateReachInfo() {
+  if (!reachInfo) return;
+  if (!showReach) {
+    reachInfo.textContent = "";
+    return;
+  }
+  const info = getReachInfo();
+  reachInfo.textContent = info.reachable
+    ? info.unreachable.length > 0
+      ? ` · недостижимых объектов: ${info.unreachable.length}`
+      : " · все объекты достижимы"
+    : " · финиш недостижим";
+}
 
 function drawMap() {
   const width = mapCanvas.width;
@@ -1014,6 +1105,27 @@ function drawMap() {
       clipboard.w * CELL_SIZE - 2,
       clipboard.h * CELL_SIZE - 2
     );
+  }
+
+  if (showReach) {
+    const info = getReachInfo();
+    ctx.save();
+    for (const cell of info.unreachable) {
+      const px = cell.x * CELL_SIZE;
+      const py = cell.y * CELL_SIZE;
+      ctx.fillStyle = "rgba(229, 72, 77, 0.3)";
+      ctx.fillRect(px + 1, py + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+      ctx.strokeStyle = "#e5484d";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px + 6, py + 6);
+      ctx.lineTo(px + CELL_SIZE - 6, py + CELL_SIZE - 6);
+      ctx.moveTo(px + CELL_SIZE - 6, py + 6);
+      ctx.lineTo(px + 6, py + CELL_SIZE - 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+    updateReachInfo();
   }
 
   if (hoverCell) {
@@ -1612,6 +1724,13 @@ paintTool.addEventListener("click", () => setTool("paint"));
 eraseTool.addEventListener("click", () => setTool("erase"));
 rectTool.addEventListener("click", () => setTool("rect"));
 selectTool.addEventListener("click", () => setTool("select"));
+
+reachBtn?.addEventListener("click", () => {
+  showReach = !showReach;
+  reachBtn.classList.toggle("active", showReach);
+  if (!showReach && reachInfo) reachInfo.textContent = "";
+  drawMap();
+});
 
 copyBtn.addEventListener("click", copySelection);
 pasteBtn.addEventListener("click", enterPasteMode);

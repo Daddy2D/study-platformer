@@ -8,9 +8,10 @@ import {
   spawnBossPhaseBurst,
   spawnMuzzleFlash
 } from "../core/effects.js";
-import { intersects, forSolidRects, clamp } from "./collision.js";
+import { intersects, forSolidRects } from "./collision.js";
 import { player, hurtPlayer } from "./player.js";
 import { getBossPhaseStats, resolveBossPhase } from "./boss-phase.js";
+import { buildBossPhaseRing, buildBossVolley } from "./boss-patterns.js";
 
 // ============================================
 // БОСС
@@ -281,43 +282,38 @@ export function updateBoss() {
   return hurtPlayer();
 }
 
-function shootBossBullets() {
-  const stats = getBossPhaseStats(state.boss);
-  const speed = stats.bulletSpeed;
+function spawnBossPhaseRing() {
+  if (!state.boss) return;
+  const size = state.boss.bulletSize;
+  const cx = state.boss.x + state.boss.w / 2;
+  const cy = state.boss.y + state.boss.h * 0.45;
 
+  for (const shot of buildBossPhaseRing(state.boss)) {
+    state.bullets.push({
+      x: cx - size / 2,
+      y: cy - size / 2,
+      w: size,
+      h: size,
+      vx: shot.vx,
+      vy: shot.vy,
+      life: SETTINGS.bossBulletLife,
+      boss: true,
+      bossType: state.boss.type,
+      dead: false
+    });
+  }
+}
+
+function shootBossBullets() {
   const startX = state.boss.x + state.boss.w / 2;
   const startY = state.boss.y + state.boss.h * 0.32;
 
   const dx = player.x + player.w / 2 - startX;
   const dy = player.y + player.h / 2 - startY;
 
-  const dir = dx >= 0 ? 1 : -1;
-  const angle = Math.atan2(
-    clamp(dy * 0.012, -2.2, 2.2),
-    Math.abs(dx) + 1
-  );
+  const volley = buildBossVolley(state.boss, dx, dy);
 
-  const baseX = dir * Math.cos(angle);
-  const baseY = Math.sin(angle);
-
-  const count = stats.bulletCount;
-  const spread = stats.bulletSpread;
-
-  const offsets =
-    count <= 1
-      ? [0]
-      : Array.from(
-          { length: count },
-          (_, index) => (index - (count - 1) / 2) * spread
-        );
-
-  for (const offset of offsets) {
-    const cosOffset = Math.cos(offset);
-    const sinOffset = Math.sin(offset);
-
-    const vx = (baseX * cosOffset - baseY * sinOffset) * speed;
-    const vy = (baseX * sinOffset + baseY * cosOffset) * speed;
-
+  for (const shot of volley) {
     const size = state.boss.bulletSize;
 
     state.bullets.push({
@@ -325,8 +321,8 @@ function shootBossBullets() {
       y: startY - size / 2,
       w: size,
       h: size,
-      vx: vx,
-      vy: vy,
+      vx: shot.vx,
+      vy: shot.vy,
       life: SETTINGS.bossBulletLife,
       boss: true,
       bossType: state.boss.type,
@@ -403,6 +399,7 @@ function damageBoss() {
       state.boss.x + state.boss.w / 2,
       state.boss.y + state.boss.h / 2
     );
+    spawnBossPhaseRing();
     playSound("bossphase");
     return;
   }
