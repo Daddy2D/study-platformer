@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import pack from "../src/data/worlds-pack.json";
-import { getLevelRows } from "../src/data/world-rows.js";
+import { getLevelData, getLevelRows } from "../src/data/world-rows.js";
 import { validateLevelRows } from "../src/core/level-format.js";
 import { isFinishReachable } from "../src/core/level-reach.js";
 
@@ -19,6 +19,14 @@ const CAVES_IDS = [
   "caves-secret"
 ];
 const LEVEL_IDS = [...FOREST_IDS, ...CAVES_IDS];
+
+function levelRows(id) {
+  return pack.levels[id].rows;
+}
+
+function levelWater(id) {
+  return pack.levels[id].water;
+}
 
 function count(rows, char) {
   return rows.join("").split(char).length - 1;
@@ -59,17 +67,25 @@ function supportTops(rows) {
   return topRows;
 }
 
-describe("пак миров: лес", () => {
-  it("содержит пять уровней леса", () => {
+describe("пак миров: лес и пещеры", () => {
+  it("содержит десять уровней с картой и слоем воды", () => {
     expect(LEVEL_IDS).toHaveLength(10);
     expect(Object.keys(pack.levels)).toEqual(LEVEL_IDS);
     expect(Object.keys(pack.levels).slice(0, 5)).toEqual(FOREST_IDS);
     expect(pack.version).toBe(1);
+
+    for (const id of LEVEL_IDS) {
+      const entry = pack.levels[id];
+
+      expect(Array.isArray(entry.rows), id).toBe(true);
+      expect(Array.isArray(entry.water), id).toBe(true);
+    }
   });
 
-  it("все карты прямоугольные, в границах 90–120 × 18–24", () => {
+  it("карты и слои воды прямоугольные, в границах 90–120 × 18–24", () => {
     for (const id of LEVEL_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
+      const water = levelWater(id);
       const width = rows[0].length;
 
       expect(rows.every(row => row.length === width), id).toBe(true);
@@ -77,25 +93,35 @@ describe("пак миров: лес", () => {
       expect(width, id).toBeLessThanOrEqual(120);
       expect(rows.length, id).toBeGreaterThanOrEqual(18);
       expect(rows.length, id).toBeLessThanOrEqual(24);
+
+      expect(water, id).toHaveLength(rows.length);
+      expect(water.every(row => row.length === width), id).toBe(true);
+      expect(/^[.~]+$/.test(water.join("")), id).toBe(true);
+      expect(count(rows, "~"), `${id}: легаси-вода в rows`).toBe(0);
+    }
+
+    for (const id of FOREST_IDS) {
+      expect(count(levelWater(id), "~"), id).toBe(0);
     }
   });
 
   it("карты валидны и финиш достижим", () => {
     for (const id of LEVEL_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
+      const water = levelWater(id);
 
-      expect(validateLevelRows(rows).errors, id).toEqual([]);
-      expect(validateLevelRows(rows).warnings, id).toEqual([]);
+      expect(validateLevelRows(rows, water).errors, id).toEqual([]);
+      expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
       expect(isFinishReachable(rows).reachable, id).toBe(true);
     }
   });
 
   it("контракт уровня лес соблюдён", () => {
-    const first = pack.levels["forest-1"];
-    const second = pack.levels["forest-2"];
-    const third = pack.levels["forest-3"];
-    const fourth = pack.levels["forest-4"];
-    const secret = pack.levels["forest-secret"];
+    const first = levelRows("forest-1");
+    const second = levelRows("forest-2");
+    const third = levelRows("forest-3");
+    const fourth = levelRows("forest-4");
+    const secret = levelRows("forest-secret");
 
     expect(count(first, "Y")).toBe(0);
     expect(count(first, "U")).toBeGreaterThanOrEqual(1);
@@ -112,43 +138,55 @@ describe("пак миров: лес", () => {
     expect(count(fourth, "X")).toBe(1);
 
     expect(count(secret, "C")).toBeGreaterThanOrEqual(20);
-    expect(count(secret, "Y") + count(secret, "J") + count(secret, "I")).toBeGreaterThan(0);
+    expect(
+      count(secret, "Y") + count(secret, "J") + count(secret, "I")
+    ).toBeGreaterThan(0);
   });
 
-  it("getLevelRows отдаёт строки и null для неизвестного", () => {
+  it("getLevelRows и getLevelData отдают карту, воду и null для неизвестного", () => {
     expect(Array.isArray(getLevelRows("forest-1"))).toBe(true);
     expect(getLevelRows("forest-1")).toHaveLength(20);
     expect(getLevelRows("caves-1")).toHaveLength(24);
+
+    const data = getLevelData("caves-1");
+    expect(data.rows).toEqual(levelRows("caves-1"));
+    expect(data.water).toEqual(levelWater("caves-1"));
+
     expect(getLevelRows("nope")).toBeNull();
+    expect(getLevelData("nope")).toBeNull();
   });
 });
 
 describe("пак миров: Хрустальные пещеры", () => {
   it("все пещерные карты 120×24 и валидны", () => {
     for (const id of CAVES_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
+      const water = levelWater(id);
 
       expect(rows, id).toBeTruthy();
       expect(rows.length, id).toBe(24);
       expect(rows[0].length, id).toBeGreaterThanOrEqual(116);
       expect(rows[0].length, id).toBeLessThanOrEqual(120);
-      expect(validateLevelRows(rows).errors, id).toEqual([]);
-      expect(validateLevelRows(rows).warnings, id).toEqual([]);
+      expect(validateLevelRows(rows, water).errors, id).toEqual([]);
+      expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
       expect(isFinishReachable(rows).reachable, id).toBe(true);
     }
   });
 
   it("контракт способностей, воды и врагов пещер", () => {
-    expect(count(pack.levels["caves-1"], "~")).toBeGreaterThanOrEqual(12);
-    expect(count(pack.levels["caves-2"], "~")).toBeGreaterThanOrEqual(24);
-    expect(count(pack.levels["caves-3"], "~")).toBeGreaterThanOrEqual(28);
-    expect(count(pack.levels["caves-4"], "~")).toBeGreaterThanOrEqual(18);
-    expect(count(pack.levels["caves-secret"], "~")).toBeGreaterThanOrEqual(24);
+    expect(count(levelWater("caves-1"), "~")).toBeGreaterThanOrEqual(12);
+    expect(count(levelWater("caves-2"), "~")).toBeGreaterThanOrEqual(24);
+    expect(count(levelWater("caves-3"), "~")).toBeGreaterThanOrEqual(28);
+    expect(count(levelWater("caves-4"), "~")).toBeGreaterThanOrEqual(18);
+    expect(count(levelWater("caves-secret"), "~")).toBeGreaterThanOrEqual(24);
 
     for (const id of CAVES_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
       const enemies =
-        count(rows, "E") + count(rows, "T") + count(rows, "^") + count(rows, "%");
+        count(rows, "E") +
+        count(rows, "T") +
+        count(rows, "^") +
+        count(rows, "%");
       const coins = count(rows, "C");
       const checkpoints = count(rows, "F");
 
@@ -171,34 +209,34 @@ describe("пак миров: Хрустальные пещеры", () => {
       }
     }
 
-    expect(count(pack.levels["caves-1"], "2")).toBe(0);
-    expect(count(pack.levels["caves-2"], "2")).toBe(1);
-    expect(count(pack.levels["caves-3"], "2")).toBe(0);
-    expect(count(pack.levels["caves-4"], "2")).toBe(0);
-    expect(count(pack.levels["caves-secret"], "2")).toBe(0);
+    expect(count(levelRows("caves-1"), "2")).toBe(0);
+    expect(count(levelRows("caves-2"), "2")).toBe(1);
+    expect(count(levelRows("caves-3"), "2")).toBe(0);
+    expect(count(levelRows("caves-4"), "2")).toBe(0);
+    expect(count(levelRows("caves-secret"), "2")).toBe(0);
 
-    expect(count(pack.levels["caves-3"], "*")).toBe(1);
-    expect(count(pack.levels["caves-1"], "*")).toBe(0);
-    expect(count(pack.levels["caves-2"], "*")).toBe(0);
-    expect(count(pack.levels["caves-4"], "*")).toBe(0);
-    expect(count(pack.levels["caves-secret"], "*")).toBe(0);
+    expect(count(levelRows("caves-3"), "*")).toBe(1);
+    expect(count(levelRows("caves-1"), "*")).toBe(0);
+    expect(count(levelRows("caves-2"), "*")).toBe(0);
+    expect(count(levelRows("caves-4"), "*")).toBe(0);
+    expect(count(levelRows("caves-secret"), "*")).toBe(0);
 
-    expect(count(pack.levels["caves-4"], "Z")).toBe(1);
-    expect(count(pack.levels["caves-1"], "Z")).toBe(0);
-    expect(count(pack.levels["caves-2"], "Z")).toBe(0);
-    expect(count(pack.levels["caves-3"], "Z")).toBe(0);
-    expect(count(pack.levels["caves-secret"], "Z")).toBe(0);
+    expect(count(levelRows("caves-4"), "Z")).toBe(1);
+    expect(count(levelRows("caves-1"), "Z")).toBe(0);
+    expect(count(levelRows("caves-2"), "Z")).toBe(0);
+    expect(count(levelRows("caves-3"), "Z")).toBe(0);
+    expect(count(levelRows("caves-secret"), "Z")).toBe(0);
 
-    const boss = positions(pack.levels["caves-4"], "Z")[0];
-    const exit = positions(pack.levels["caves-4"], "X")[0];
+    const boss = positions(levelRows("caves-4"), "Z")[0];
+    const exit = positions(levelRows("caves-4"), "X")[0];
     expect(exit.x).toBeGreaterThan(boss.x);
   });
 
-  it("старт, чекпоинты, босс и кристалл стоят на земле", () => {
+  it("старт, чекпоинты, босс, кристалл и реликвия стоят на земле", () => {
     for (const id of CAVES_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
 
-      for (const char of ["P", "F", "X", "Z", "2"]) {
+      for (const char of ["P", "F", "X", "Z", "2", "*"]) {
         for (const cell of positions(rows, char)) {
           expect(
             rows[cell.y + 1]?.[cell.x],
@@ -211,7 +249,7 @@ describe("пак миров: Хрустальные пещеры", () => {
 
   it("пещеры высокие и многоярусные, с вертикальными связками", () => {
     for (const id of CAVES_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
       const tops = supportTops(rows);
       const heights = [...tops].sort((a, b) => a - b);
       const connectors = count(rows, "H") + count(rows, "V") + count(rows, "M");
@@ -225,32 +263,28 @@ describe("пак миров: Хрустальные пещеры", () => {
     }
   });
 
-  it("в воде нет монет, реликвий и чужих клеток-дыр", () => {
+  it("под водой есть монеты и реликвия", () => {
+    const relic = positions(levelRows("caves-3"), "*")[0];
+    expect(levelWater("caves-3")[relic.y][relic.x]).toBe("~");
+
     for (const id of CAVES_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
+      const water = levelWater(id);
+      let underwater = 0;
 
-      for (let y = 0; y < rows.length; y++) {
-        for (let x = 0; x < rows[y].length; x++) {
-          const char = rows[y][x];
-
-          if (char === "~" || char === "G" || char === ".") {
-            continue;
-          }
-
-          const near =
-            rows[y]?.[x - 1] === "~" ||
-            rows[y]?.[x + 1] === "~" ||
-            rows[y - 1]?.[x] === "~";
-
-          expect(near, `${id}: ${char} на (${x},${y}) внутри воды`).toBe(false);
+      for (const cell of positions(rows, "C")) {
+        if (water[cell.y]?.[cell.x] === "~") {
+          underwater += 1;
         }
       }
+
+      expect(underwater, `${id}: нет монет под водой`).toBeGreaterThan(0);
     }
   });
 
   it("вертикальные платформы V достижимы снизу", () => {
     for (const id of CAVES_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
 
       for (const cell of positions(rows, "V")) {
         let supportY = -1;
@@ -267,15 +301,21 @@ describe("пак миров: Хрустальные пещеры", () => {
         const lowestTop = cell.y * 48 + 96;
         const gap = supportY * 48 - lowestTop;
 
-        expect(gap, `${id}: V на (${cell.x},${cell.y}) недосягаема`).toBeGreaterThanOrEqual(0);
-        expect(gap, `${id}: V на (${cell.x},${cell.y}) слишком высоко`).toBeLessThanOrEqual(140);
+        expect(
+          gap,
+          `${id}: V на (${cell.x},${cell.y}) недосягаема`
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          gap,
+          `${id}: V на (${cell.x},${cell.y}) слишком высоко`
+        ).toBeLessThanOrEqual(140);
       }
     }
   });
 
   it("решётки не обходятся платформами сверху", () => {
     for (const id of CAVES_IDS) {
-      const rows = pack.levels[id];
+      const rows = levelRows(id);
       const gateColumns = new Set();
 
       for (const char of ["J", "I"]) {
@@ -294,7 +334,11 @@ describe("пак миров: Хрустальные пещеры", () => {
         }
 
         for (let y = 0; y < topY; y++) {
-          for (let cx = Math.max(0, x - 5); cx <= Math.min(rows[y].length - 1, x + 5); cx++) {
+          for (
+            let cx = Math.max(0, x - 5);
+            cx <= Math.min(rows[y].length - 1, x + 5);
+            cx++
+          ) {
             expect(
               ["G", "O", "M", "V"].includes(rows[y][cx]),
               `${id}: платформа (${cx},${y}) над решёткой x=${x}`
@@ -306,7 +350,7 @@ describe("пак миров: Хрустальные пещеры", () => {
   });
 
   it("над боссом caves-4 есть запас высоты", () => {
-    const rows = pack.levels["caves-4"];
+    const rows = levelRows("caves-4");
     const boss = positions(rows, "Z")[0];
 
     for (let y = boss.y - 4; y < boss.y; y++) {

@@ -370,12 +370,35 @@ function caveMap() {
   return createMap(CAVE_WIDTH, CAVE_HEIGHT);
 }
 
+function createWaterMap(width = CAVE_WIDTH, height = CAVE_HEIGHT) {
+  return createMap(width, height);
+}
+
 function caveGround(grid, x0, x1, top = CAVE_GROUND) {
   rect(grid, x0, top, x1, CAVE_HEIGHT - 1, "G");
 }
 
-function caveWater(grid, x0, x1, y0 = CAVE_GROUND, y1 = CAVE_HEIGHT - 2) {
-  rect(grid, x0, y0, x1, y1, "~");
+// Вода живёт в отдельном слое waterGrid: очищаем клетки карты под ней,
+// чтобы поверх воды можно было класть монеты, ключи, реликвии и врагов.
+function caveWater(
+  mapGrid,
+  waterGrid,
+  x0,
+  x1,
+  y0 = CAVE_GROUND,
+  y1 = CAVE_HEIGHT - 2
+) {
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      if (mapGrid[y]?.[x] === "G") {
+        mapGrid[y][x] = ".";
+      }
+
+      if (waterGrid[y]?.[x] !== undefined) {
+        waterGrid[y][x] = "~";
+      }
+    }
+  }
 }
 
 function caveLadder(grid, x, y0, y1) {
@@ -384,8 +407,8 @@ function caveLadder(grid, x, y0, y1) {
 
 function caveCoins(grid, x0, x1, y, step = 1) {
   for (let x = x0; x <= x1; x += step) {
-    // Монеты кладём только в воздух: клетки воды "~" не трогаем,
-    // иначе в воде появляются «сухие» дыры.
+    // Монеты кладём в пустые клетки карты; вода теперь в отдельном слое,
+    // поэтому монеты свободно лежат под водой.
     if (grid[y]?.[x] === ".") {
       grid[y][x] = "C";
     }
@@ -394,11 +417,12 @@ function caveCoins(grid, x0, x1, y, step = 1) {
 
 function buildCaves1() {
   const g = caveMap();
+  const w = createWaterMap();
   caveGround(g, 0, 119);
-  caveWater(g, 14, 16);
-  caveWater(g, 44, 46);
-  caveWater(g, 74, 76);
-  caveWater(g, 104, 106);
+  caveWater(g, w, 14, 16);
+  caveWater(g, w, 44, 46);
+  caveWater(g, w, 74, 76);
+  caveWater(g, w, 104, 106);
 
   // Центральный колодец на четыре яруса.
   rect(g, 22, 16, 34, 16, "G");
@@ -465,17 +489,19 @@ function buildCaves1() {
   caveCoins(g, 58, 62, 3, 2);
   caveCoins(g, 86, 100, 15, 2);
   caveCoins(g, 90, 102, 9, 2);
+  caveCoins(g, 14, 16, 21, 1);
 
-  return toRows(g);
+  return { rows: toRows(g), water: toRows(w) };
 }
 
 function buildCaves2() {
   const g = caveMap();
+  const w = createWaterMap();
   caveGround(g, 0, 119);
-  caveWater(g, 10, 12);
-  caveWater(g, 28, 52);
+  caveWater(g, w, 10, 12);
+  caveWater(g, w, 28, 52);
   rect(g, 34, 17, 47, 19, "G");
-  caveWater(g, 60, 92);
+  caveWater(g, w, 60, 92);
   rect(g, 68, 16, 84, 19, "G");
 
   // Старт и кристалл плавания на основном пути.
@@ -527,21 +553,21 @@ function buildCaves2() {
   caveCoins(g, 104, 114, 11, 2);
   caveCoins(g, 94, 106, 7, 2);
   caveCoins(g, 106, 118, 3, 2);
+  caveCoins(g, 36, 45, 21, 2);
 
-  return toRows(g);
+  return { rows: toRows(g), water: toRows(w) };
 }
 
 function buildCaves3() {
   const g = caveMap();
+  const w = createWaterMap();
   caveGround(g, 0, 119);
-  caveWater(g, 8, 44);
-  // Островок-сокровищница посреди озера.
-  rect(g, 20, 20, 22, 23, "G");
+  caveWater(g, w, 8, 44);
 
-  // Старт на левом берегу, реликвия — на островке в озере.
+  // Старт на левом берегу, реликвия — на дне озера под водой.
   put(g, 2, CAVE_WALK, "P");
   put(g, 4, CAVE_WALK, "F");
-  put(g, 21, CAVE_WALK, "*");
+  put(g, 21, 22, "*");
 
   // Золотая пара перед башней.
   put(g, 48, CAVE_WALK, "U");
@@ -575,8 +601,9 @@ function buildCaves3() {
   put(g, 24, 10, "^");
   put(g, 36, 14, "^");
 
-  // Монеты: берега, островок и ярусы башни.
-  caveCoins(g, 9, 42, 18, 4);
+  // Монеты: подводная тропа, берега и ярусы башни.
+  caveCoins(g, 10, 24, 21, 2);
+  caveCoins(g, 26, 42, 21, 3);
   caveCoins(g, 56, 66, CAVE_WALK, 2);
   caveCoins(g, 80, 96, CAVE_WALK, 2);
   caveCoins(g, 64, 74, 15, 2);
@@ -584,13 +611,14 @@ function buildCaves3() {
   caveCoins(g, 72, 86, 7, 2);
   caveCoins(g, 80, 116, 3, 3);
 
-  return toRows(g);
+  return { rows: toRows(g), water: toRows(w) };
 }
 
 function buildCaves4() {
   const g = caveMap();
+  const w = createWaterMap();
   caveGround(g, 0, 119);
-  caveWater(g, 15, 34);
+  caveWater(g, w, 15, 34);
   rect(g, 21, 17, 30, 19, "G");
 
   put(g, 3, CAVE_WALK, "P");
@@ -642,15 +670,17 @@ function buildCaves4() {
   caveCoins(g, 53, 68, 11, 2);
   caveCoins(g, 81, 88, 15, 2);
   caveCoins(g, 89, 101, 7, 2);
+  caveCoins(g, 22, 29, 21, 2);
 
-  return toRows(g);
+  return { rows: toRows(g), water: toRows(w) };
 }
 
 function buildCavesSecret() {
   const g = caveMap();
+  const w = createWaterMap();
   caveGround(g, 0, 119);
-  caveWater(g, 6, 18);
-  caveWater(g, 40, 58);
+  caveWater(g, w, 6, 18);
+  caveWater(g, w, 40, 58);
   rect(g, 44, 17, 54, 19, "G");
 
   put(g, 3, CAVE_WALK, "P");
@@ -702,8 +732,9 @@ function buildCavesSecret() {
   caveCoins(g, 69, 82, 11, 2);
   caveCoins(g, 77, 90, 7, 2);
   caveCoins(g, 88, 114, 3, 3);
+  caveCoins(g, 42, 57, 21, 2);
 
-  return toRows(g);
+  return { rows: toRows(g), water: toRows(w) };
 }
 
 const BUILDERS = {
@@ -760,14 +791,26 @@ function topSurfaceRows(rows) {
   return [...result];
 }
 
-function validateLevel(levelMeta, rows) {
+function validateLevel(levelMeta, rows, water) {
   const problems = [];
   const width = rows[0]?.length ?? 0;
   const height = rows.length;
   const isCaves = levelMeta.id.startsWith("caves-");
+  const waterRows = Array.isArray(water) ? water : [];
 
   if (rows.some(row => row.length !== width)) {
     problems.push("строки разной длины");
+  }
+
+  if (
+    waterRows.length !== height ||
+    waterRows.some(row => typeof row !== "string" || row.length !== width)
+  ) {
+    problems.push("слой воды должен быть той же высоты и ширины, что и карта");
+  }
+
+  if (countChar(rows, "~") > 0) {
+    problems.push("в rows осталась легаси-вода ~ (нужен слой water)");
   }
 
   if (isCaves) {
@@ -778,7 +821,7 @@ function validateLevel(levelMeta, rows) {
     problems.push(`размер ${width}×${height} вне 90–120 × 18–24`);
   }
 
-  const check = validateLevelRows(rows);
+  const check = validateLevelRows(rows, waterRows);
 
   for (const error of check.errors) {
     problems.push(`ошибка: ${error}`);
@@ -812,7 +855,7 @@ function validateLevel(levelMeta, rows) {
   const swimCrystals = countChar(rows, "2");
   const relics = countChar(rows, "*");
   const bosses = countChar(rows, "Z");
-  const waters = countChar(rows, "~");
+  const waters = countChar(waterRows, "~");
 
   if (isCaves) {
     if (checkpoints < 4 || checkpoints > 5) {
@@ -1105,8 +1148,12 @@ for (const world of packWorlds) {
       process.exit(1);
     }
 
-    const rows = builder();
-    const { problems, stats } = validateLevel(levelMeta, rows);
+    const built = builder();
+    const rows = Array.isArray(built) ? built : built.rows;
+    const water = Array.isArray(built)
+      ? rows.map(row => ".".repeat(row.length))
+      : built.water;
+    const { problems, stats } = validateLevel(levelMeta, rows, water);
 
     summary.push(
       `${levelMeta.id} «${levelMeta.name}»: ${stats.width}×${stats.height}, ` +
@@ -1125,7 +1172,7 @@ for (const world of packWorlds) {
       }
     }
 
-    levels[levelMeta.id] = rows;
+    levels[levelMeta.id] = { rows, water };
   }
 }
 
