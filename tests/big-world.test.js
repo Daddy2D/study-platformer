@@ -67,11 +67,13 @@ describe("данные миров", () => {
     expect(WORLDS.filter(world => world.ready).map(world => world.id)).toEqual([
       "forest",
       "caves",
-      "snow"
+      "snow",
+      "sky"
     ]);
     expect(findWorld("forest").name).toBe("Шёпот леса");
     expect(findWorld("caves").name).toBe("Хрустальные пещеры");
     expect(findWorld("snow").name).toBe("Снежные шпили");
+    expect(findWorld("sky").name).toBe("Небесные сады");
     expect(findWorld("nope")).toBeNull();
   });
 
@@ -118,6 +120,21 @@ describe("данные миров", () => {
     expect(getWorldLevel("snow", "snow-4").bossName).toBe("Ледяной страж");
     expect(getWorldLevel("snow", "nope")).toBeNull();
   });
+
+  it("у небес 4 основных уровня и секретный", () => {
+    expect(getMainLevels("sky").map(level => level.id)).toEqual([
+      "sky-1",
+      "sky-2",
+      "sky-3",
+      "sky-4"
+    ]);
+    expect(getWorldLevel("sky", "sky-secret").kind).toBe("secret");
+    expect(getWorldLevel("sky", "sky-2").grantsAbility).toBe("glide");
+    expect(getWorldLevel("sky", "sky-3").hasRelic).toBe(true);
+    expect(getWorldLevel("sky", "sky-4").bossType).toBe("sky");
+    expect(getWorldLevel("sky", "sky-4").bossName).toBe("Небесный страж");
+    expect(getWorldLevel("sky", "nope")).toBeNull();
+  });
 });
 
 describe("правила Большого мира", () => {
@@ -150,6 +167,9 @@ describe("правила Большого мира", () => {
     expect(isLevelUnlocked(empty, "snow", "snow-1")).toBe(false);
     expect(isLevelUnlocked(withBeams(2), "snow", "snow-1")).toBe(true);
     expect(isLevelUnlocked(withBeams(2), "snow", "snow-2")).toBe(false);
+    expect(isLevelUnlocked(withBeams(2), "sky", "sky-1")).toBe(false);
+    expect(isLevelUnlocked(withBeams(3), "sky", "sky-1")).toBe(true);
+    expect(isLevelUnlocked(withBeams(3), "sky", "sky-2")).toBe(false);
     expect(isLevelUnlocked(empty, "forest", "nope")).toBe(false);
 
     const afterFirst = applyLevelResult(empty, "forest", "forest-1", {
@@ -360,6 +380,59 @@ describe("правила Большого мира", () => {
 
     const withRelic = grantRelic(afterFirst, "snow").profile;
     expect(getWorldMapView(withRelic, "snow").levels[4].unlocked).toBe(true);
+  });
+
+  it("способность glide выдаётся в sky-2 и без кристалла", () => {
+    const result = applyLevelResult(createEmptyProfile(), "sky", "sky-2", {
+      coins: 0,
+      stars: 0
+    });
+
+    expect(result.gains.abilityGained).toBe("glide");
+    expect(result.profile.abilities.glide).toBe(true);
+    expect(result.profile.abilities.push).toBe(false);
+  });
+
+  it("четыре основных небесных уровня дают луч, секрет — за реликвией", () => {
+    let profile = withBeams(3);
+
+    for (const levelId of ["sky-1", "sky-2", "sky-3"]) {
+      const result = applyLevelResult(profile, "sky", levelId, {
+        coins: 0,
+        stars: 0
+      });
+      profile = result.profile;
+      expect(result.gains.beamGained).toBe(false);
+    }
+
+    const fourth = applyLevelResult(profile, "sky", "sky-4", {
+      coins: 0,
+      stars: 0
+    });
+    expect(fourth.gains.beamGained).toBe(true);
+    expect(fourth.profile.worlds.sky.beam).toBe(true);
+
+    const view = getWorldMapView(withBeams(3), "sky");
+    expect(view.world.biome).toBe("sky");
+    expect(view.levels.map(level => level.id)).toEqual([
+      "sky-1",
+      "sky-2",
+      "sky-3",
+      "sky-4",
+      "sky-secret"
+    ]);
+    expect(view.levels[0].unlocked).toBe(true);
+    expect(view.levels[1].unlocked).toBe(false);
+    expect(view.levels[4].unlocked).toBe(false);
+    const afterFirst = applyLevelResult(withBeams(3), "sky", "sky-1", {
+      coins: 0,
+      stars: 1
+    }).profile;
+    expect(getWorldMapView(afterFirst, "sky").levels[1].unlocked).toBe(true);
+    expect(
+      getWorldMapView(grantRelic(afterFirst, "sky").profile, "sky").levels[4]
+        .unlocked
+    ).toBe(true);
   });
 
   it("grantAbility и grantRelic не мутируют вход", () => {

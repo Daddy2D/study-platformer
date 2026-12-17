@@ -239,9 +239,70 @@ export const WORLDS = [
     tagline: "Острова над облаками и тёплый рассвет",
     biome: "sky",
     unlockBeams: 3,
-    ready: false,
+    ready: true,
     ability: "glide",
-    levels: []
+    levels: [
+      {
+        id: "sky-1",
+        name: "Парящие террасы",
+        order: 0,
+        kind: "main",
+        note: "Знакомство с небесными островами и платформами",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: [],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "sky-2",
+        name: "Мосты над бездной",
+        order: 1,
+        kind: "main",
+        note: "Кристалл планера и длинные пролёты",
+        grantsAbility: "glide",
+        hasRelic: false,
+        requiredAbilities: [],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "sky-3",
+        name: "Сады на ветру",
+        order: 2,
+        kind: "main",
+        note: "Планирование, развилка и тайник с реликвией",
+        grantsAbility: null,
+        hasRelic: true,
+        requiredAbilities: ["glide"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "sky-4",
+        name: "Солнечный шпиль",
+        order: 3,
+        kind: "main",
+        note: "Финал небес и Небесный страж",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["glide"],
+        bossType: "sky",
+        bossName: "Небесный страж"
+      },
+      {
+        id: "sky-secret",
+        name: "Заоблачный тайник",
+        order: 4,
+        kind: "secret",
+        note: "Секретный уровень за реликвию",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["glide"],
+        bossType: null,
+        bossName: ""
+      }
+    ]
   },
   {
     id: "castle",

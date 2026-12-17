@@ -132,7 +132,16 @@ describe("данные хаба", () => {
       "Войти: «Снежные шпили»"
     );
     expect(getHubPrompt(object("sky"), empty)).toBe(
-      "«Небесные сады»: мир ещё спит"
+      "«Небесные сады»: нужно лучей 3"
+    );
+    expect(getHubPrompt(object("sky"), profileWithBeams(2))).toBe(
+      "«Небесные сады»: нужно лучей 3"
+    );
+    expect(getHubPrompt(object("sky"), profileWithBeams(3))).toBe(
+      "Войти: «Небесные сады»"
+    );
+    expect(getHubPrompt(object("castle"), empty)).toBe(
+      "«Каменный замок»: мир ещё спит"
     );
     expect(getHubPrompt(object("classic"), empty)).toBe("Классика: 8 уровней");
     expect(getHubPrompt(objectOfType("keeper"), empty)).toBe(
@@ -162,6 +171,15 @@ describe("данные хаба", () => {
       worldId: "caves"
     });
     expect(activateHubObject(object("sky"), empty)).toEqual({
+      kind: "message",
+      speaker: "Смотритель",
+      lines: ["Нужно лучей: 3, а у тебя 0."]
+    });
+    expect(activateHubObject(object("sky"), profileWithBeams(3))).toEqual({
+      kind: "world",
+      worldId: "sky"
+    });
+    expect(activateHubObject(object("castle"), empty)).toEqual({
       kind: "message",
       speaker: "Смотритель",
       lines: [KEEPER_LINES.sleeping]
