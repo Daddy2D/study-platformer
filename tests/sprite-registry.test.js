@@ -19,7 +19,11 @@ describe("реестр спрайтов", () => {
       "pushBlock",
       "moth",
       "relic",
-      "abilityPush"
+      "abilityPush",
+      "keeper",
+      "stall",
+      "lanternHub",
+      "enemyForest"
     ]) {
       expect(SPRITES[key], key).toBeTruthy();
     }

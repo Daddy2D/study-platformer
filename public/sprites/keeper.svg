@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#fff2b0" stop-opacity="0.95"/>
+      <stop offset="0.6" stop-color="#ffd166" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffd166" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4c5fa8"/>
+      <stop offset="1" stop-color="#2c3768"/>
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="22" r="23" fill="url(#glow)"/>
+  <path d="M11 44c0-11 5-19 13-19s13 8 13 19z" fill="url(#cloak)" stroke="#1c2347" stroke-width="2"/>
+  <circle cx="24" cy="21" r="10" fill="#f3e3c3" stroke="#3a3020" stroke-width="2"/>
+  <path d="M14 18c2-8 18-8 20 0-4-3-16-3-20 0z" fill="#6b4f2a"/>
+  <circle cx="20.5" cy="22" r="1.6" fill="#2b2318"/>
+  <circle cx="27.5" cy="22" r="1.6" fill="#2b2318"/>
+  <path d="M21 26c2 1.6 4 1.6 6 0" fill="none" stroke="#6b4f2a" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="24" cy="34" r="4" fill="#ffe08a" stroke="#a9771f" stroke-width="1.5"/>
+  <circle cx="24" cy="34" r="1.5" fill="#fffbe6"/>
+</svg>

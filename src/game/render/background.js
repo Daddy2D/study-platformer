@@ -447,6 +447,77 @@ function drawLayer(ctx, layer, camX, camY, width, height, timeMs, reducedMotion)
   }
 }
 
+function drawProps(ctx, kit, camX, camY, width, height) {
+  if (kit.id !== "grass" && kit.id !== "forest" && kit.id !== "hub") {
+    return;
+  }
+
+  const factor = 0.45;
+  const shift = camX * factor;
+  const baseY = height * 0.93 - camY * factor * 0.15;
+  const wrap = width + 420;
+  const t = kit.tiles;
+  const dark = kit.id === "hub";
+
+  for (let index = 0; index < 12; index++) {
+    const worldX = index * 150 + pseudo(index, 60) * 90;
+    const x = ((worldX - shift) % wrap + wrap) % wrap - 210;
+    const kind = Math.floor(pseudo(index, 61) * 5);
+    const scale = 0.8 + pseudo(index, 62) * 0.5;
+
+    if (kind === 0) {
+      // Куст
+      ctx.fillStyle = dark ? "#1b2440" : t.surface;
+
+      for (let blob = 0; blob < 3; blob++) {
+        ctx.beginPath();
+        ctx.arc(
+          x + blob * 18 * scale - 16,
+          baseY - (14 + (blob % 2) * 8) * scale,
+          (17 - blob * 2) * scale,
+          Math.PI,
+          0
+        );
+        ctx.fill();
+      }
+    } else if (kind === 1) {
+      // Камень
+      ctx.fillStyle = dark ? "#2a3355" : "rgba(128, 128, 118, 0.75)";
+      ctx.beginPath();
+      ctx.ellipse(x, baseY - 7 * scale, 16 * scale, 10 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 2) {
+      // Пень
+      ctx.fillStyle = dark ? "#1a2038" : t.dirtDark;
+      ctx.fillRect(x - 11 * scale, baseY - 18 * scale, 22 * scale, 20 * scale);
+      ctx.fillStyle = dark ? "#232b48" : t.dirt;
+      ctx.beginPath();
+      ctx.ellipse(x, baseY - 18 * scale, 12 * scale, 5 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 3) {
+      // Цветы
+      for (let flower = 0; flower < 3; flower++) {
+        const fx = x + (flower - 1) * 14 * scale;
+        const fy = baseY - 12 * scale - (flower % 2) * 5;
+        ctx.fillStyle = dark ? "#33406a" : t.surfaceEdge;
+        ctx.fillRect(fx - 1, fy, 2, 14 * scale);
+        ctx.fillStyle = dark ? "#ffd28a" : t.accent;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 3.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Грибы и папоротник
+      ctx.fillStyle = dark ? "#242e50" : t.dirtDark;
+      ctx.fillRect(x - 2, baseY - 11 * scale, 4, 12 * scale);
+      ctx.fillStyle = dark ? "#3d4b78" : "#d8654f";
+      ctx.beginPath();
+      ctx.ellipse(x, baseY - 11 * scale, 9 * scale, 6 * scale, 0, Math.PI, 0);
+      ctx.fill();
+    }
+  }
+}
+
 export function drawBackground(ctx, kit, camX, camY, timeMs, reducedMotion = false) {
   const width = ctx.canvas.width;
   const height = ctx.canvas.height;
@@ -458,6 +529,8 @@ export function drawBackground(ctx, kit, camX, camY, timeMs, reducedMotion = fal
   for (const layer of kit.layers) {
     drawLayer(ctx, layer, camX, camY, width, height, timeMs, reducedMotion);
   }
+
+  drawProps(ctx, kit, camX, camY, width, height);
 }
 
 function drawPollen(ctx, width, height, camX, timeMs) {

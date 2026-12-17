@@ -42,5 +42,9 @@ export const SPRITES = {
   pushBlock: "sprites/pushblock.svg",
   moth: "sprites/moth.svg",
   relic: "sprites/relic.svg",
-  abilityPush: "sprites/abilityPush.svg"
+  abilityPush: "sprites/abilityPush.svg",
+  keeper: "sprites/keeper.svg",
+  stall: "sprites/stall.svg",
+  lanternHub: "sprites/lantern-hub.svg",
+  enemyForest: "sprites/enemy-forest.svg"
 };

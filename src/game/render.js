@@ -318,9 +318,17 @@ function drawEnemy(enemy) {
     return;
   }
 
+  if (enemy.flying) {
+    const bob = Math.sin(Date.now() / 240 + enemy.x) * 4;
+    drawSprite("moth", "#f2b64a", enemy.x, enemy.y + bob, enemy.w, enemy.h);
+    return;
+  }
+
+  const forest = state.currentBiome === "forest";
+
   drawSprite(
-    "enemy",
-    enemy.shooter ? "#e67e22" : "#d94f4f",
+    forest ? "enemyForest" : "enemy",
+    enemy.shooter ? "#e67e22" : forest ? "#5a9d4f" : "#d94f4f",
     enemy.x,
     enemy.y,
     enemy.w,
@@ -344,6 +352,21 @@ function drawEnemy(enemy) {
         14,
         6
       );
+    }
+
+    // Телеграф выстрела: тёплый огонёк у ствола перед выстрелом.
+    if (
+      enemy.shootCooldown !== undefined &&
+      enemy.shootCooldown > 0 &&
+      enemy.shootCooldown < 18
+    ) {
+      const alpha = 0.45 + 0.35 * Math.sin(Date.now() / 60);
+      const glowX = enemy.dir > 0 ? enemy.x + enemy.w + 8 : enemy.x - 12;
+
+      ctx.fillStyle = `rgba(255, 196, 96, ${Math.max(0.15, alpha)})`;
+      ctx.beginPath();
+      ctx.arc(glowX, enemy.y + enemy.h / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 }
@@ -1288,6 +1311,110 @@ function drawOverlays() {
 // МИР
 // ============================================
 
+function drawGlow(x, y, radius, color) {
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawNewObjects(time) {
+  for (const pickup of state.abilityPickups) {
+    if (pickup.taken) {
+      continue;
+    }
+
+    const bob = Math.sin(time / 350 + pickup.x) * 4;
+    const cx = pickup.x + pickup.w / 2;
+    const cy = pickup.y + pickup.h / 2 + bob;
+
+    drawGlow(cx, cy, 34, "rgba(159, 232, 255, 0.35)");
+
+    if (pickup.ability === "push") {
+      drawSprite(
+        "abilityPush",
+        "#5fc7e8",
+        pickup.x + 4,
+        pickup.y + 4 + bob,
+        pickup.w - 8,
+        pickup.h - 8
+      );
+    } else {
+      ctx.fillStyle = "#9fe8ff";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  for (const relic of state.relics) {
+    if (relic.taken) {
+      continue;
+    }
+
+    const bob = Math.sin(time / 420 + relic.x) * 4;
+    const cx = relic.x + relic.w / 2;
+    const cy = relic.y + relic.h / 2 + bob;
+
+    drawGlow(cx, cy, 38, "rgba(255, 215, 94, 0.4)");
+    drawSprite(
+      "relic",
+      "#ffd75e",
+      relic.x + 2,
+      relic.y + 2 + bob,
+      relic.w - 4,
+      relic.h - 4
+    );
+  }
+
+  for (const block of state.pushBlocks) {
+    drawSprite("pushBlock", "#9a9284", block.x, block.y, block.w, block.h);
+  }
+
+  for (const gate of state.gates) {
+    const gold = gate.group === "gold";
+    const name = gold ? "gateGold" : "gateBlue";
+
+    ctx.save();
+
+    if (gate.open) {
+      ctx.globalAlpha = 0.22;
+    }
+
+    drawSprite(name, gold ? "#d99a2b" : "#5a9de0", gate.x, gate.y, gate.w, gate.h);
+    ctx.restore();
+  }
+
+  for (const sw of state.switches) {
+    const gold = sw.group === "gold";
+    const name = gold ? "switchGold" : "switchBlue";
+    const pressed = sw.on ? 4 : 0;
+
+    if (sw.on) {
+      drawGlow(
+        sw.x + sw.w / 2,
+        sw.y + sw.h / 2,
+        30,
+        gold ? "rgba(255, 220, 120, 0.35)" : "rgba(140, 200, 255, 0.35)"
+      );
+    }
+
+    drawSprite(
+      name,
+      gold ? "#f1c40f" : "#3b82f6",
+      sw.x,
+      sw.y + pressed,
+      sw.w,
+      sw.h
+    );
+  }
+}
+
 function drawWorld() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -1488,6 +1615,8 @@ function drawWorld() {
     drawCannon(cannon);
   }
 
+  drawNewObjects(Date.now());
+
   for (const coin of state.coins) {
     if (!inView(coin)) continue;
     const bob =
@@ -1495,6 +1624,14 @@ function drawWorld() {
       SETTINGS.coinBobAmount;
 
     drawSprite("coin", "#ffd23d", coin.x, coin.y + bob, coin.w, coin.h);
+
+    // Блик на монете пробегает время от времени.
+    if (Math.floor(Date.now() / 160 + coin.x) % 6 === 0) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.beginPath();
+      ctx.arc(coin.x + coin.w * 0.32, coin.y + bob + coin.h * 0.3, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   for (const enemy of state.enemies) {
@@ -1519,20 +1656,52 @@ function drawWorld() {
   const blinking =
     state.invulnerableTimer > 0 && Math.floor(state.invulnerableTimer / 5) % 2 === 0;
 
-  const walkingBob =
-    player.onGround && Math.abs(player.vx) > 0.5
-      ? Math.sin(Date.now() / 90) * 1.5
-      : 0;
-
   if (!blinking) {
+    const now = Date.now();
+    const walking = player.onGround && Math.abs(player.vx) > 0.5;
+    let scaleX = 1;
+    let scaleY = 1;
+    let rotation = 0;
+    let offsetY = 0;
+
+    if (state.levelComplete) {
+      // Победный подскок на финише.
+      offsetY = -Math.abs(Math.sin(now / 150)) * 5;
+    } else if (!player.onGround) {
+      const stretch = Math.min(0.14, Math.abs(player.vy) * 0.008);
+      scaleY = 1 + stretch;
+      scaleX = 1 - stretch * 0.5;
+      rotation = clamp(player.vx * 0.012, -0.1, 0.1);
+    } else if (walking) {
+      const bob = Math.sin(now / 90);
+      offsetY = Math.abs(bob) * -1.2;
+      scaleY = 1 - Math.abs(bob) * 0.035;
+      scaleX = 1 + Math.abs(bob) * 0.025;
+      rotation = clamp(player.vx * 0.018, -0.12, 0.12);
+    } else {
+      const breathe = Math.sin(now / 600);
+      scaleY = 1 + breathe * 0.015;
+      scaleX = 1 - breathe * 0.01;
+
+      // Редкое «моргание» лёгким приседанием.
+      if (Math.floor(now / 130) % 40 === 0) {
+        scaleY *= 0.9;
+      }
+    }
+
+    ctx.save();
+    ctx.translate(player.x + player.w / 2, player.y + player.h / 2 + offsetY);
+    ctx.rotate(rotation);
+    ctx.scale(scaleX, scaleY);
     drawSprite(
       "player",
       "#3aa6ff",
-      player.x,
-      player.y + walkingBob,
+      -player.w / 2,
+      -player.h / 2,
       player.w,
       player.h
     );
+    ctx.restore();
   }
 
   drawEffectOverlay(ctx);

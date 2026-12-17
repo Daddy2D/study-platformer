@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 144">
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#fff8c9" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#ffd166" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffd166" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8a6a3a"/>
+      <stop offset="0.5" stop-color="#d9a94a"/>
+      <stop offset="1" stop-color="#7a5a2e"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbe0"/>
+      <stop offset="1" stop-color="#ffc25c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="58" r="46" fill="url(#glow)"/>
+  <rect x="41" y="92" width="14" height="44" rx="4" fill="url(#metal)" stroke="#4f3a1c" stroke-width="2"/>
+  <rect x="30" y="130" width="36" height="10" rx="4" fill="#6b5230" stroke="#3f2e18" stroke-width="2"/>
+  <path d="M48 12l9 12H39z" fill="url(#metal)" stroke="#4f3a1c" stroke-width="2"/>
+  <rect x="28" y="24" width="40" height="8" rx="3" fill="url(#metal)" stroke="#4f3a1c" stroke-width="2"/>
+  <rect x="26" y="34" width="44" height="54" rx="10" fill="url(#glass)" stroke="#a9771f" stroke-width="3" opacity="0.96"/>
+  <rect x="34" y="42" width="10" height="18" rx="5" fill="#ffffff" opacity="0.55"/>
+  <rect x="30" y="60" width="36" height="5" rx="2" fill="#a9771f" opacity="0.65"/>
+  <rect x="30" y="84" width="36" height="8" rx="3" fill="url(#metal)" stroke="#4f3a1c" stroke-width="2"/>
+  <circle cx="48" cy="61" r="9" fill="#fff6c8" opacity="0.85"/>
+</svg>
