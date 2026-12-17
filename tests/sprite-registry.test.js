@@ -27,7 +27,9 @@ describe("реестр спрайтов", () => {
       "water",
       "jumper",
       "abilitySwim",
-      "caveBoss"
+      "caveBoss",
+      "anchor",
+      "abilityHook"
     ]) {
       expect(SPRITES[key], key).toBeTruthy();
     }

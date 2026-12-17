@@ -24,13 +24,13 @@ function has(list, pattern) {
 }
 
 describe("константы формата", () => {
-  it("знает все тридцать один символ карты", () => {
-    expect(TILE_CHARS.size).toBe(31);
+  it("знает все тридцать три символа карты", () => {
+    expect(TILE_CHARS.size).toBe(33);
     expect(TILE_CHARS.has("Z")).toBe(true);
     expect(TILE_CHARS.has("X")).toBe(true);
     expect(TILE_CHARS.has(".")).toBe(false);
 
-    for (const char of ["U", "J", "Q", "I", "Y", "^", "%", "~", "*", "1", "2"]) {
+    for (const char of ["U", "J", "Q", "I", "Y", "^", "%", "~", "*", "1", "2", "3", "A"]) {
       expect(TILE_CHARS.has(char)).toBe(true);
     }
   });

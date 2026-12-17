@@ -32,5 +32,7 @@ export const PALETTE_ICONS = {
   "~": { src: "sprites/water.svg" },
   "*": { src: "sprites/relic.svg" },
   "1": { src: "sprites/abilityPush.svg" },
-  "2": { src: "sprites/abilitySwim.svg" }
+  "2": { src: "sprites/abilitySwim.svg" },
+  "3": { src: "sprites/abilityHook.svg" },
+  "A": { src: "sprites/anchor.svg" }
 };
