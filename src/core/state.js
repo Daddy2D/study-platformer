@@ -37,6 +37,12 @@ export const state = {
   ladders: [],
   saws: [],
   cannons: [],
+  gates: [],
+  switches: [],
+  gateOpen: { gold: false, blue: false },
+  pushBlocks: [],
+  abilityPickups: [],
+  relics: [],
 
   keyCount: 0,
   coinsTaken: 0,
@@ -74,6 +80,16 @@ export const state = {
   gameFinished: false,
   paused: false,
 
+  // Большой мир
+  profile: null,
+  bigWorld: null,
+  tuning: null,
+  worldMapWorldId: null,
+  dialogue: null,
+  shopOpen: false,
+  shopIndex: 0,
+  lastBigWorldReward: null,
+
   // Босс
   boss: null,
   bossDefeated: false,
@@ -94,6 +110,8 @@ export const state = {
   downPressed: false,
   leftPressed: false,
   rightPressed: false,
+  interactPressed: false,
+  abilities: { push: false, swim: false, hook: false, glide: false },
 
   // Мышь в координатах игрового холста
   mouseX: -1000,

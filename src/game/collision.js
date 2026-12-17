@@ -24,6 +24,16 @@ export function forSolidRects(callback) {
       callback(door);
     }
   }
+
+  for (const gate of state.gates) {
+    if (!gate.open) {
+      callback(gate);
+    }
+  }
+
+  for (const block of state.pushBlocks) {
+    callback(block);
+  }
 }
 
 // Проверка точки: есть ли в ней твёрдая клетка.
@@ -52,6 +62,29 @@ export function solidAt(x, y) {
     }
   }
 
+  for (const gate of state.gates) {
+    if (
+      !gate.open &&
+      x >= gate.x &&
+      x < gate.x + gate.w &&
+      y >= gate.y &&
+      y < gate.y + gate.h
+    ) {
+      return true;
+    }
+  }
+
+  for (const block of state.pushBlocks) {
+    if (
+      x >= block.x &&
+      x < block.x + block.w &&
+      y >= block.y &&
+      y < block.y + block.h
+    ) {
+      return true;
+    }
+  }
+
   return false;
 }
 
@@ -65,6 +98,18 @@ export function blockedAt(rect) {
 
   for (const door of state.doors) {
     if (!door.open && intersects(rect, door)) {
+      return true;
+    }
+  }
+
+  for (const gate of state.gates) {
+    if (!gate.open && intersects(rect, gate)) {
+      return true;
+    }
+  }
+
+  for (const block of state.pushBlocks) {
+    if (intersects(rect, block)) {
       return true;
     }
   }
