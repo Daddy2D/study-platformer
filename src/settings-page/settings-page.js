@@ -7,7 +7,7 @@ import {
 } from "../core/settings.js";
 import {
   getBossProfile,
-  getCustomLevels,
+  getVisibleCustomLevels,
   getCustomLevel,
   getLevelSettings,
   saveBossProfile,
@@ -375,7 +375,7 @@ function populateLevels() {
 
   levelSelect.appendChild(builtinGroup);
 
-  const customLevels = getCustomLevels();
+  const customLevels = getVisibleCustomLevels();
   const customGroup = document.createElement("optgroup");
   customGroup.label = "Мои уровни";
 

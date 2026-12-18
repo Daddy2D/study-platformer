@@ -5,6 +5,7 @@ import {
   getEffectStats,
   resetEffects,
   spawnAbilityBurst,
+  spawnAbilityCelebration,
   spawnBurst,
   spawnBulletImpact,
   spawnConfetti,
@@ -124,6 +125,16 @@ describe("эффекты", () => {
 
     spawnPushDust(0, 0);
     expect(getEffectStats().particles).toBeGreaterThan(0);
+  });
+
+  it("получение способности даёт крупный фейерверк и конфетти", () => {
+    spawnAbilityCelebration(100, 100, 960, 540);
+
+    const stats = getEffectStats();
+    expect(stats.uiConfetti).toBeGreaterThan(0);
+    expect(stats.screenFlashes).toBe(1);
+    expect(stats.rings).toBeGreaterThan(0);
+    expect(stats.particles).toBeGreaterThan(0);
   });
 
   it("способность, реликвия и портал дают вспышки и кольца", () => {

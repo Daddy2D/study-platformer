@@ -62,6 +62,14 @@ describe("buildPack", () => {
     expect(raw.levels[0].order).toBe(3);
   });
 
+  it("переносит флаги способностей через пак", () => {
+    const abilities = { push: false, swim: true, hook: false, glide: false };
+    const raw = buildPack([level({ abilities })], "Пак");
+
+    expect(raw.levels[0].abilities).toEqual(abilities);
+    expect(parsePack(raw).pack.levels[0].abilities).toEqual(abilities);
+  });
+
   it("переносит слой воды, если он есть, и не ломает старые паки", () => {
     const water = ["~.........", "..........", "..........", ".........."];
     const pack = buildPack([level({ water })], "Пак");

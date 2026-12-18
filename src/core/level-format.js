@@ -7,6 +7,7 @@
 
 import { isFinishReachable } from "./level-reach.js";
 import { hasSupportBelow, tileAt } from "./level-tiles.js";
+import { normalizeAbilityFlags } from "../data/abilities.js";
 
 // Какие символы можно использовать в карте уровня
 export const TILE_CHARS = new Set([
@@ -204,6 +205,7 @@ export function parseLevel(raw) {
       biome: LEVEL_BIOMES.includes(raw.biome) ? raw.biome : "grass",
       author: cleanText(raw.author, LEVEL_LIMITS.maxAuthor),
       note: cleanText(raw.note, LEVEL_LIMITS.maxNote),
+      abilities: normalizeAbilityFlags(raw.abilities, true),
       rows: data.rows,
       water: data.water,
       updatedAt: Number(raw.updatedAt) || Date.now()

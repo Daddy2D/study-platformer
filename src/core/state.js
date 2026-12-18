@@ -88,6 +88,7 @@ export const state = {
   lastLevelResult: null,
   gameFinished: false,
   paused: false,
+  abilityCelebration: null,
 
   // Большой мир
   profile: null,

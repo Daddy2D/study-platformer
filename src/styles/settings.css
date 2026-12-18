@@ -302,7 +302,7 @@ button.wide {
   background: var(--bg);
   border: 2px solid var(--border);
   border-radius: var(--radius-sm);
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 .boss-preview button {

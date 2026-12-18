@@ -8,6 +8,7 @@ import {
 } from "./level-format.js";
 import { sanitizeSettingsOverrides } from "./settings.js";
 import { MUSIC_MOODS } from "./music.js";
+import { normalizeAbilityFlags } from "../data/abilities.js";
 
 // ============================================
 // ХРАНИЛИЩЕ ДАННЫХ
@@ -89,6 +90,7 @@ export function sanitizeLevel(level) {
     biome: clean.biome,
     author: clean.author,
     note: clean.note,
+    abilities: clean.abilities,
     pack: typeof level.pack === "string"
       ? level.pack.trim().slice(0, MAX_PACK_NAME)
       : "",
@@ -116,6 +118,18 @@ export function saveCustomLevels(levels) {
 
 export function getCustomLevel(id) {
   return getCustomLevels().find(level => level.id === id) || null;
+}
+
+// Паки, которые временно убраны из игры: их уровни не показываем
+// в списках, но не удаляем из localStorage.
+const HIDDEN_PACK_NAMES = new Set(["Испытания"]);
+
+export function isHiddenCustomLevel(level) {
+  return Boolean(level && HIDDEN_PACK_NAMES.has(level.pack));
+}
+
+export function getVisibleCustomLevels() {
+  return getCustomLevels().filter(level => !isHiddenCustomLevel(level));
 }
 
 export function saveCustomLevel(level) {
@@ -470,6 +484,7 @@ export function saveEditorDraft(draft) {
     pack: typeof draft.pack === "string"
       ? draft.pack.trim().slice(0, MAX_PACK_NAME)
       : "",
+    abilities: normalizeAbilityFlags(draft.abilities, true),
     rows: data.rows,
     water: data.water,
     biome: CUSTOM_LEVEL_BIOMES.includes(draft.biome)
@@ -506,6 +521,7 @@ export function getEditorDraft() {
     pack: typeof raw.pack === "string"
       ? raw.pack.trim().slice(0, MAX_PACK_NAME)
       : "",
+    abilities: normalizeAbilityFlags(raw.abilities, true),
     rows: data.rows,
     water: data.water,
     biome: CUSTOM_LEVEL_BIOMES.includes(raw.biome)

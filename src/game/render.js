@@ -679,15 +679,15 @@ function drawMenuScreen() {
   ctx.font = uiFont(52, "800", "display");
   ctx.lineWidth = 10;
   ctx.strokeStyle = withAlpha(C.bg, 0.92);
-  ctx.strokeText(state.uiTitle, canvas.width / 2, 98);
+  ctx.strokeText(state.uiTitle, canvas.width / 2, 90);
 
   ctx.fillStyle = C.fg;
-  ctx.fillText(state.uiTitle, canvas.width / 2, 98);
+  ctx.fillText(state.uiTitle, canvas.width / 2, 90);
 
   drawCenteredText(
     state.uiSubtitle,
     canvas.width / 2,
-    138,
+    130,
     uiFont(20, "600"),
     C.fg2,
     canvas.width - 80
@@ -697,8 +697,8 @@ function drawMenuScreen() {
     drawCenteredText(
       state.uiMessage,
       canvas.width / 2,
-      firstButtonY - 22,
-      uiFont(17, "600"),
+      firstButtonY - 16,
+      uiFont(16, "600"),
       C.fg,
       canvas.width - 80
     );
@@ -1371,8 +1371,91 @@ function drawOverlayTitle(title, subtitle, color) {
   }
 }
 
+function drawAbilityCelebration() {
+  const C = getUiPalette();
+  const celebration = state.abilityCelebration;
+  const info = ABILITIES[celebration.ability] || {
+    name: "Способность",
+    description: "",
+    symbol: "★"
+  };
+  const reduced = prefersReducedMotion();
+  const elapsed = Math.max(
+    0,
+    (celebration.duration || 80) - celebration.timer
+  );
+  const pop = reduced ? 1 : Math.min(1, 0.82 + (elapsed / 10) * 0.18);
+  const pulse = reduced ? 1 : 1 + 0.04 * Math.sin(Date.now() / 120);
+
+  ctx.save();
+  ctx.fillStyle = withAlpha(C.bg, 0.58);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawUiEffects(ctx);
+
+  const panelW = 640;
+  const panelH = 270;
+  const x = (canvas.width - panelW) / 2;
+  const y = (canvas.height - panelH) / 2;
+
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(pop, pop);
+  ctx.translate(-canvas.width / 2, -canvas.height / 2);
+
+  drawGlow(canvas.width / 2, canvas.height / 2, 320, "rgba(255, 230, 150, 0.4)");
+
+  ctx.fillStyle = withAlpha(C.surface, 0.97);
+  ctx.fillRect(x, y, panelW, panelH);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = C.accent;
+  ctx.strokeRect(x, y, panelW, panelH);
+
+  const badgeX = x + 88;
+  const badgeY = y + panelH / 2;
+
+  ctx.fillStyle = "rgba(159, 232, 255, 0.38)";
+  ctx.beginPath();
+  ctx.arc(badgeX, badgeY, 46 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = C.fg;
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = uiFont(34, "800", "display");
+  ctx.fillStyle = C.fg;
+  ctx.fillText(info.symbol || "★", badgeX, badgeY + 2);
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.font = uiFont(16, "800");
+  ctx.fillStyle = C.accent;
+  ctx.fillText("НОВАЯ СПОСОБНОСТЬ!", x + 160, y + 68);
+
+  ctx.font = uiFont(40, "800", "display");
+  ctx.fillStyle = C.fg;
+  ctx.fillText(info.name, x + 158, y + 124, panelW - 190);
+
+  ctx.font = uiFont(16, "600");
+  ctx.fillStyle = C.fg2;
+  ctx.fillText(info.description || "", x + 160, y + 172, panelW - 190);
+
+  ctx.font = uiFont(14, "600");
+  ctx.fillStyle = C.muted;
+  ctx.fillText("Продолжаем через мгновение…", x + 160, y + 220);
+
+  ctx.restore();
+  ctx.restore();
+}
+
 function drawOverlays() {
   const C = getUiPalette();
+
+  if (state.abilityCelebration) {
+    drawAbilityCelebration();
+    return;
+  }
 
   if (state.paused) {
     ctx.fillStyle = withAlpha(C.bg, 0.9);

@@ -308,7 +308,9 @@ describe("подборы и летун", () => {
 
     const events = updateAbilityPickups(PLAYER_RECT);
 
-    expect(events).toEqual([{ type: "ability", ability: "push" }]);
+    expect(events).toEqual([
+      { type: "ability", ability: "push", name: "Толчок", x: 124, y: 124 }
+    ]);
     expect(state.abilities.push).toBe(true);
     expect(state.profile.abilities.push).toBe(true);
     expect(state.abilityPickups[0].taken).toBe(true);

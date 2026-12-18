@@ -4,7 +4,7 @@ import { getBubbleCount, stepOxygen } from "../src/game/oxygen.js";
 
 describe("кислород под водой", () => {
   it("тратится под водой и не уходит в минус", () => {
-    expect(SETTINGS.oxygenMax).toBeGreaterThan(0);
+    expect(SETTINGS.oxygenMax).toBe(300);
     const max = SETTINGS.oxygenMax;
     expect(stepOxygen(max, { inWater: true, swimming: true, max })).toBe(max - 1);
     expect(stepOxygen(1, { inWater: true, swimming: true, max })).toBe(0);

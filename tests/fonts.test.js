@@ -31,4 +31,13 @@ describe("шрифты проекта", () => {
     expect(tokens).toContain('--font-body: "Nunito"');
     expect(tokens).toContain('--font-display: "Unbounded"');
   });
+
+  it("игровой канвас масштабируется плавно, а не пиксельно", () => {
+    const html = fs.readFileSync("index.html", "utf8");
+    const canvasJs = fs.readFileSync("src/core/canvas.js", "utf8");
+
+    expect(html).not.toContain("image-rendering: pixelated");
+    expect(html).toContain("image-rendering: auto");
+    expect(canvasJs).toContain("imageSmoothingEnabled = true");
+  });
 });

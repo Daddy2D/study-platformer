@@ -51,3 +51,21 @@ export function createAbilityFlags(value = false) {
     glide: flag
   };
 }
+
+// Флаги способностей из JSON уровня: старые уровни без поля
+// получают fallback, мусорные значения игнорируются.
+export function normalizeAbilityFlags(value, fallback = true) {
+  const flags = createAbilityFlags(fallback);
+
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return flags;
+  }
+
+  for (const id of ABILITY_IDS) {
+    if (typeof value[id] === "boolean") {
+      flags[id] = value[id];
+    }
+  }
+
+  return flags;
+}

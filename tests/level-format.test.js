@@ -227,6 +227,26 @@ describe("parseLevel", () => {
     expect(parseLevel({ rows: SIMPLE.slice(0, 2) }).errors.length).toBeGreaterThan(0);
   });
 
+  it("сохраняет отключённые способности, а старым уровням включает все", () => {
+    const { level } = parseLevel({
+      rows: SIMPLE,
+      abilities: { push: false, glide: false }
+    });
+
+    expect(level.abilities).toEqual({
+      push: false,
+      swim: true,
+      hook: true,
+      glide: false
+    });
+    expect(parseLevel({ rows: SIMPLE }).level.abilities).toEqual({
+      push: true,
+      swim: true,
+      hook: true,
+      glide: true
+    });
+  });
+
   it("обрезает слишком длинное имя", () => {
     const { level } = parseLevel({ rows: SIMPLE, name: "я".repeat(60) });
 

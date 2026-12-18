@@ -8,13 +8,14 @@ import {
 } from "../core/sound.js";
 import { openSoundPanel } from "../ui/sound-panel.js";
 import {
+  spawnAbilityCelebration,
   spawnCoinBurst,
   spawnLevelCompleteBurst,
   spawnStompBurst,
   updateEffects
 } from "../core/effects.js";
 import {
-  getCustomLevels,
+  getVisibleCustomLevels,
   getCustomLevel,
   getTestLevel,
   getCustomResults,
@@ -25,7 +26,6 @@ import { findWorld, getWorldLevel } from "../data/worlds.js";
 import { getLevelData } from "../data/world-rows.js";
 import { paginateLevels, sortLevelsByPack } from "../core/level-pack.js";
 import { getTaskProgress } from "./tasks.js";
-import { installChallengePack } from "./challenge-pack.js";
 import { installSeriousPack } from "./serious-pack.js";
 import {
   BUILTIN_LEVELS,
@@ -66,7 +66,10 @@ import {
 } from "./progress.js";
 import { drawGame } from "./render.js";
 import { getShopLayout } from "./render/shop.js";
-import { createAbilityFlags } from "../data/abilities.js";
+import {
+  createAbilityFlags,
+  normalizeAbilityFlags
+} from "../data/abilities.js";
 import { loadProfile, saveProfile } from "../core/profile.js";
 import {
   applyLevelResult,
@@ -80,6 +83,10 @@ import {
 import { enterHub, updateHub } from "./hub.js";
 import { activateHubObject } from "./hub-data.js";
 import { advanceDialogue, isDialogueOpen, openDialogue } from "./dialogue.js";
+import {
+  startAbilityCelebration,
+  stepAbilityCelebration
+} from "./celebration.js";
 
 // ============================================
 // ПРАВИЛА ИГРЫ, ЭКРАНЫ И ГЛАВНЫЙ ЦИКЛ
@@ -154,7 +161,7 @@ function rebuildUi() {
           : "Продолжить";
 
     state.uiMessage =
-      `Своих уровней: ${getCustomLevels().length}` +
+      `Своих уровней: ${getVisibleCustomLevels().length}` +
       ` · готовых: ${overview.completed}/${overview.totalLevels}` +
       ` · ★ ${overview.stars}/${overview.maxStars}`;
 
@@ -171,7 +178,7 @@ function rebuildUi() {
       { action: "sound", label: "Звук" }
     ];
 
-    state.uiButtons = layoutButtons(specs, 150, 380, 34, 4);
+    state.uiButtons = layoutButtons(specs, 170, 380, 30, 2);
     return;
   }
 
@@ -246,7 +253,7 @@ function rebuildUi() {
   }
 
   if (state.gameState === "tasks") {
-    const levels = sortLevelsByPack(getCustomLevels());
+    const levels = sortLevelsByPack(getVisibleCustomLevels());
     const tasks = getTaskProgress(levels, getCustomResults());
     const done = tasks.filter(task => task.done).length;
 
@@ -481,7 +488,7 @@ function layoutLevelMapButtons(specs) {
 }
 
 function openCustomScreen() {
-  customLevelsCache = sortLevelsByPack(getCustomLevels());
+  customLevelsCache = sortLevelsByPack(getVisibleCustomLevels());
   customPage = 0;
   setState("custom");
 }
@@ -491,6 +498,7 @@ function openCustomScreen() {
 // ============================================
 
 function resetBigWorldState() {
+  state.abilityCelebration = null;
   state.bigWorld = null;
   state.tuning = null;
   state.worldMapWorldId = null;
@@ -589,7 +597,7 @@ function startTestGame() {
 
 function startSingleLevel(level, source, settingsKey) {
   resetBigWorldState();
-  state.abilities = createAbilityFlags(true);
+  state.abilities = normalizeAbilityFlags(level.abilities, true);
   state.gameLevels = [{
     id: level.id || null,
     name: level.name,
@@ -1207,6 +1215,15 @@ function updateGame() {
     return;
   }
 
+  // ------ ПРАЗДНИК СПОСОБНОСТИ ------
+  if (state.abilityCelebration) {
+    stepAbilityCelebration();
+    updateEffects();
+    state.jumpPressed = false;
+    clearOneShotInput();
+    return;
+  }
+
   // ------ ПАУЗА ------
   if (
     (state.pausePressed || state.backPressed) &&
@@ -1358,7 +1375,15 @@ function updateGame() {
   handleInteract(player);
   updatePlayer();
   updatePushBlocks(player);
-  updateAbilityPickups(player);
+
+  const pickupEvents = updateAbilityPickups(player);
+
+  if (pickupEvents.length > 0) {
+    const event = pickupEvents[0];
+    startAbilityCelebration(event.ability);
+    spawnAbilityCelebration(event.x, event.y, canvas.width, canvas.height);
+  }
+
   updateRelics(player);
   updateFallingPlatforms();
   updateEffects();
@@ -1467,8 +1492,7 @@ function updateGame() {
 // ГЛАВНЫЙ ЦИКЛ
 // ============================================
 
-// Пак испытаний ставится при первом запуске: 50 уровней в «Моих уровнях»
-installChallengePack();
+// Пак «Серьёзные» ставится при первом запуске. «Испытания» временно убраны.
 installSeriousPack();
 
 state.profile = loadProfile();

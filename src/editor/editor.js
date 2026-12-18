@@ -8,12 +8,17 @@ import {
   validateLevelRows
 } from "../core/level-format.js";
 import { buildPack, parsePack, sortLevelsByPack } from "../core/level-pack.js";
-import { installChallengePack } from "../game/challenge-pack.js";
 import { sanitizeSettingsOverrides } from "../core/settings.js";
+import {
+  ABILITY_IDS,
+  createAbilityFlags,
+  normalizeAbilityFlags
+} from "../data/abilities.js";
 import { analyzeReachability } from "../core/level-reach.js";
 import {
   sanitizeLevel,
   getCustomLevels,
+  getVisibleCustomLevels,
   getCustomLevel,
   saveCustomLevel,
   deleteCustomLevel,
@@ -386,6 +391,12 @@ const biomeSelect = document.getElementById("biomeSelect");
 const levelAuthorInput = document.getElementById("levelAuthor");
 const levelNoteInput = document.getElementById("levelNote");
 const levelPackInput = document.getElementById("levelPack");
+const abilityInputs = {
+  push: document.getElementById("abilityPush"),
+  swim: document.getElementById("abilitySwim"),
+  hook: document.getElementById("abilityHook"),
+  glide: document.getElementById("abilityGlide")
+};
 const tileHintElement = document.getElementById("tileHint");
 
 const paletteElement = document.getElementById("palette");
@@ -429,6 +440,7 @@ let levelBiome = "grass";
 let levelAuthor = "";
 let levelNote = "";
 let levelPack = "";
+let levelAbilities = createAbilityFlags(true);
 let currentTool = "paint";
 let selectedTile = "G";
 
@@ -517,6 +529,26 @@ function fillGridRect(target, x1, y1, x2, y2, char) {
   }
 }
 
+function readAbilityInputs() {
+  const flags = {};
+
+  for (const id of ABILITY_IDS) {
+    flags[id] = abilityInputs[id] ? abilityInputs[id].checked : true;
+  }
+
+  return normalizeAbilityFlags(flags, true);
+}
+
+function syncAbilityInputs(abilities) {
+  levelAbilities = normalizeAbilityFlags(abilities, true);
+
+  for (const id of ABILITY_IDS) {
+    if (abilityInputs[id]) {
+      abilityInputs[id].checked = levelAbilities[id] === true;
+    }
+  }
+}
+
 function scheduleDraftSave() {
   clearTimeout(draftTimer);
 
@@ -529,6 +561,7 @@ function scheduleDraftSave() {
       author: levelAuthor,
       note: levelNote,
       pack: levelPack,
+      abilities: levelAbilities,
       levelId: levelId
     });
   }, 500);
@@ -1856,7 +1889,7 @@ function updateValidation() {
 // ЗАГРУЗКА, СОХРАНЕНИЕ, ТЕСТ
 // ============================================
 
-function applyGrid(rows, name, id, markDirty, biome, author, note, pack, water = null) {
+function applyGrid(rows, name, id, markDirty, biome, author, note, pack, water = null, abilities = null) {
   const data = normalizeLevelData(rows, water);
 
   if (!data.rows || !data.water) {
@@ -1872,6 +1905,7 @@ function applyGrid(rows, name, id, markDirty, biome, author, note, pack, water =
   levelAuthor = typeof author === "string" ? author : "";
   levelNote = typeof note === "string" ? note : "";
   levelPack = typeof pack === "string" ? pack : "";
+  syncAbilityInputs(abilities);
 
   levelAuthorInput.value = levelAuthor;
   levelNoteInput.value = levelNote;
@@ -1947,7 +1981,7 @@ function refreshLoadOptions(selectedValue) {
 
   loadSelect.appendChild(builtinGroup);
 
-  const customLevels = getCustomLevels();
+  const customLevels = getVisibleCustomLevels();
   const customGroup = document.createElement("optgroup");
   customGroup.label = "Мои уровни";
 
@@ -2043,7 +2077,8 @@ function loadSelectedLevel() {
       level.author,
       level.note,
       level.pack,
-      level.water
+      level.water,
+      level.abilities
     );
     showToast(`Загружен уровень «${level.name}».`);
   }
@@ -2069,7 +2104,8 @@ function saveCurrentLevel() {
     biome: levelBiome,
     author: levelAuthor,
     note: levelNote,
-    pack: levelPack
+    pack: levelPack,
+    abilities: readAbilityInputs()
   });
 
   if (!saved) {
@@ -2082,6 +2118,7 @@ function saveCurrentLevel() {
   levelAuthor = saved.author;
   levelNote = saved.note;
   levelPack = saved.pack;
+  syncAbilityInputs(saved.abilities);
   levelAuthorInput.value = saved.author;
   levelNoteInput.value = saved.note;
   levelPackInput.value = saved.pack;
@@ -2129,7 +2166,7 @@ function testCurrentLevel() {
   const name = levelNameInput.value.trim() || "Проверка уровня";
   const rows = rowsToStrings(grid);
 
-  if (!saveTestLevel({ name: name, rows: rows, water: rowsToStrings(waterGrid), biome: levelBiome, author: levelAuthor, note: levelNote, pack: levelPack })) {
+  if (!saveTestLevel({ name: name, rows: rows, water: rowsToStrings(waterGrid), biome: levelBiome, author: levelAuthor, note: levelNote, pack: levelPack, abilities: readAbilityInputs() })) {
     showToast("Не удалось подготовить уровень к проверке.", "error");
     return;
   }
@@ -2174,7 +2211,8 @@ function undo() {
     levelAuthor,
     levelNote,
     levelPack,
-    previous.water
+    previous.water,
+    levelAbilities
   );
   showToast("Действие отменено");
 }
@@ -2197,7 +2235,8 @@ function redo() {
     levelAuthor,
     levelNote,
     levelPack,
-    next.water
+    next.water,
+    levelAbilities
   );
   showToast("Действие возвращено");
 }
@@ -2330,6 +2369,7 @@ function exportCurrentLevel() {
     author: levelAuthor,
     note: levelNote,
     pack: levelPack,
+    abilities: readAbilityInputs(),
     rows: rowsToStrings(grid),
     ...(hasWaterRows(water) ? { water } : {}),
     updatedAt: Date.now()
@@ -2362,7 +2402,7 @@ function exportCurrentLevel() {
 }
 
 function exportPack() {
-  const levels = sortLevelsByPack(getCustomLevels());
+  const levels = sortLevelsByPack(getVisibleCustomLevels());
 
   if (levels.length === 0) {
     showToast("Своих уровней пока нет — пак будет пустым.", "error");
@@ -2457,7 +2497,8 @@ function importFromFile(file) {
           note: item.note,
           pack: item.pack || pack.name,
           order: Number.isInteger(item.order) ? item.order : index,
-          imported: true
+          imported: true,
+          abilities: item.abilities
         });
 
         if (!level) {
@@ -2494,7 +2535,8 @@ function importFromFile(file) {
         saved[0].author,
         saved[0].note,
         saved[0].pack,
-        saved[0].water
+        saved[0].water,
+        saved[0].abilities
       );
       loadSelect.value = `custom:${saved[0].id}`;
       updateUndoButtons();
@@ -2530,7 +2572,8 @@ function importFromFile(file) {
       clean.author,
       clean.note,
       clean.pack,
-      clean.water
+      clean.water,
+      clean.abilities
     );
     importedSettings = sanitizeSettingsOverrides(data && data.settings);
     loadSelect.value = "";
@@ -2644,6 +2687,14 @@ biomeSelect.addEventListener("change", () => {
 
   showToast(biomeNames[levelBiome], "success");
 });
+
+for (const id of ABILITY_IDS) {
+  abilityInputs[id]?.addEventListener("change", () => {
+    levelAbilities = readAbilityInputs();
+    dirty = true;
+    scheduleDraftSave();
+  });
+}
 
 window.addEventListener("keydown", event => {
   if (event.code === "F1") {
@@ -2778,7 +2829,6 @@ window.addEventListener("beforeunload", event => {
 
 buildPalette();
 buildTemplateOptions();
-installChallengePack();
 refreshLoadOptions();
 
 const restoredDraft = getEditorDraft();
@@ -2795,7 +2845,8 @@ if (restoredDraft) {
     restoredDraft.author,
     restoredDraft.note,
     restoredDraft.pack,
-    restoredDraft.water
+    restoredDraft.water,
+    restoredDraft.abilities
   );
   loadSelect.value = "";
   showToast(

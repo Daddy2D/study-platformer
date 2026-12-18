@@ -538,6 +538,32 @@ export function spawnAbilityBurst(x, y) {
   });
 }
 
+export function spawnAbilityCelebration(x, y, width = 0, height = 0) {
+  if (width > 0 && height > 0) {
+    spawnUiConfetti(width, height, 140);
+  }
+
+  spawnScreenFlash("#fff3b0", 0.3, 24);
+  spawnRing(x, y, "#9fe8ff", { radius: 12, speed: 4.8, width: 4, life: 30 });
+  spawnRing(x, y, "#ffffff", { radius: 6, speed: 3.2, width: 2, life: 24 });
+  spawnFlash(x, y, "#eafcff", { radius: 56, life: 24 });
+
+  const colors = ["#9fe8ff", "#fff3b0", "#ffd23d", "#ff8a3d", "#ffffff"];
+
+  for (const [dx, dy] of [[0, 0], [-56, -18], [56, -18], [0, -46]]) {
+    spawnBurst(x + dx, y + dy, {
+      colors,
+      count: scaledCount(12),
+      speed: 4.2,
+      gravity: 0.05,
+      life: [26, 52],
+      size: [2, 6],
+      shape: "star",
+      lift: 0.6
+    });
+  }
+}
+
 export function spawnRelicBurst(x, y) {
   spawnRing(x, y, "#ffd75e", { radius: 8, speed: 3.6, width: 3, life: 24 });
   spawnFlash(x, y, "#fff6c8", { radius: 40, life: 18 });

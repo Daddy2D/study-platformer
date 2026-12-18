@@ -63,6 +63,30 @@ describe("черновик редактора со слоем воды", () => {
     expect(draft.water.every(row => /^\.+$/.test(row))).toBe(true);
   });
 
+  it("сохраняет флаги способностей в черновике", () => {
+    saveEditorDraft({
+      name: "Без крюка",
+      rows: GOOD_ROWS,
+      abilities: { push: false, hook: false }
+    });
+
+    expect(getEditorDraft().abilities).toEqual({
+      push: false,
+      swim: true,
+      hook: false,
+      glide: true
+    });
+
+    clearEditorDraft();
+    saveEditorDraft({ name: "Обычный", rows: GOOD_ROWS });
+    expect(getEditorDraft().abilities).toEqual({
+      push: true,
+      swim: true,
+      hook: true,
+      glide: true
+    });
+  });
+
   it("очищает черновик", () => {
     saveEditorDraft({ rows: GOOD_ROWS });
     expect(getEditorDraft()).not.toBeNull();

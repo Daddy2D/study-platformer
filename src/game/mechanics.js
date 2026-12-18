@@ -491,7 +491,13 @@ export function updateAbilityPickups(playerRect) {
         `${name}!`,
         "#9fe8ff"
       );
-      events.push({ type: "ability", ability });
+      events.push({
+        type: "ability",
+        ability,
+        name,
+        x: pickup.x + pickup.w / 2,
+        y: pickup.y + pickup.h / 2
+      });
     }
   }
 

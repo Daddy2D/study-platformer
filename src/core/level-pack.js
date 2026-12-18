@@ -7,6 +7,7 @@
 
 import { LEVEL_LIMITS, parseLevel, validateLevelRows } from "./level-format.js";
 import { sanitizeSettingsOverrides } from "./settings.js";
+import { normalizeAbilityFlags } from "../data/abilities.js";
 
 export const PACK_TYPE = "pack";
 export const PACK_VERSION = 1;
@@ -27,6 +28,7 @@ export function buildPack(levels, name, author) {
       note: entry.note || "",
       pack: entry.pack || "",
       order: Number.isInteger(entry.order) ? entry.order : index,
+      abilities: normalizeAbilityFlags(entry.abilities, true),
       rows: entry.rows,
       ...(Array.isArray(entry.water) ? { water: entry.water } : {}),
       updatedAt: entry.updatedAt,

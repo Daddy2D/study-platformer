@@ -370,6 +370,7 @@ export function loadLevel(index) {
   resetMechanics();
   state.waters = buildWaterRectsFromLevel(rows, level.water, TILE);
 
+  state.abilityCelebration = null;
   state.boss = null;
   state.bossDefeated = false;
   state.bossMessageTimer = 0;
