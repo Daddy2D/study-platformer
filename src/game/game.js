@@ -78,7 +78,8 @@ import {
   getShopView,
   getWorldMapView,
   isLevelUnlocked,
-  talkToKeeper
+  talkToKeeper,
+  unlockShopFeature
 } from "./big-world.js";
 import { enterHub, updateHub } from "./hub.js";
 import { activateHubObject } from "./hub-data.js";
@@ -679,8 +680,17 @@ function startBigWorldLevel(worldId, levelId) {
   }
 
   resetBigWorldState();
-  state.profile = profile;
-  state.abilities = { ...profile.abilities };
+
+  const unlocked = world.biome === "storm"
+    ? unlockShopFeature(profile, "darkLevel")
+    : { profile, gained: false };
+
+  if (unlocked.gained) {
+    saveProfile(unlocked.profile);
+  }
+
+  state.profile = unlocked.profile;
+  state.abilities = { ...unlocked.profile.abilities };
   state.gameLevels = [{
     id: levelId,
     name: levelMeta.name,

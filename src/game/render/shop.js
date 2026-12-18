@@ -102,13 +102,18 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
     const midY = rowY + rect.h / 2;
 
     ctx.textAlign = "left";
-    ctx.fillStyle = C.fg;
+    ctx.fillStyle = row.locked ? C.muted : C.fg;
     ctx.font = uiFont(17, "800");
     ctx.fillText(row.name, x + 40, midY - 3, rowW * 0.34);
 
     ctx.font = uiFont(12, "600");
     ctx.fillStyle = C.fg2;
-    ctx.fillText(row.description, x + 40, midY + 17, rowW * 0.45);
+    ctx.fillText(
+      row.locked ? row.unlockHint : row.description,
+      x + 40,
+      midY + 17,
+      rowW * 0.52
+    );
 
     // Пипсы уровней
     ctx.font = uiFont(16, "800");
@@ -120,7 +125,10 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
     ctx.textAlign = "right";
     ctx.font = uiFont(16, "800");
 
-    if (row.isMax) {
+    if (row.locked) {
+      ctx.fillStyle = C.muted;
+      ctx.fillText("Закрыто", x + panelW - 40, midY + 6);
+    } else if (row.isMax) {
       ctx.fillStyle = C.muted;
       ctx.fillText("Максимум", x + panelW - 40, midY + 6);
     } else {

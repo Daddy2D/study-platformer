@@ -101,6 +101,7 @@ export function createEmptyProfile() {
     bank: 0,
     abilities: defaultAbilities(),
     upgrades: defaultUpgrades(),
+    unlocks: { darkLevel: false },
     worlds: {},
     story: { keeperStage: 0, seen: [] }
   };
@@ -129,11 +130,14 @@ export function sanitizeProfile(raw) {
     );
   }
 
+  const rawUnlocks = isPlainObject(raw.unlocks) ? raw.unlocks : {};
+
   return {
     version: 1,
     bank: Math.max(0, toInt(raw.bank, 0)),
     abilities,
     upgrades,
+    unlocks: { darkLevel: rawUnlocks.darkLevel === true },
     worlds: sanitizeWorlds(raw.worlds),
     story: sanitizeStory(raw.story)
   };

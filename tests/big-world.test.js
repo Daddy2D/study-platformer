@@ -25,7 +25,8 @@ import {
   grantRelic,
   isLevelUnlocked,
   isWorldUnlocked,
-  talkToKeeper
+  talkToKeeper,
+  unlockShopFeature
 } from "../src/game/big-world.js";
 
 function withBeams(count) {
@@ -616,13 +617,13 @@ describe("правила Большого мира", () => {
 describe("магазин и тюнинг", () => {
   it("покупка списывает монеты и повышает уровень", () => {
     const profile = createEmptyProfile();
-    profile.bank = 50;
+    profile.bank = 80;
     const before = JSON.stringify(profile);
 
     const first = buyUpgrade(profile, "magnet");
     expect(first.ok).toBe(true);
     expect(first.reason).toBeNull();
-    expect(first.profile.bank).toBe(30);
+    expect(first.profile.bank).toBe(40);
     expect(first.profile.upgrades.magnet).toBe(1);
     expect(JSON.stringify(profile)).toBe(before);
 
@@ -632,11 +633,11 @@ describe("магазин и тюнинг", () => {
     expect(poor.profile).toEqual(first.profile);
 
     const rich = createEmptyProfile();
-    rich.bank = 100;
+    rich.bank = 200;
     const one = buyUpgrade(rich, "magnet");
     const two = buyUpgrade(one.profile, "magnet");
     expect(two.ok).toBe(true);
-    expect(two.profile.bank).toBe(100 - 20 - 45);
+    expect(two.profile.bank).toBe(200 - 40 - 90);
     expect(two.profile.upgrades.magnet).toBe(2);
 
     const maxed = buyUpgrade(two.profile, "magnet");
@@ -696,14 +697,23 @@ describe("магазин и тюнинг", () => {
       expect(row.description.length).toBeGreaterThan(2);
     }
 
-    const twenty = createEmptyProfile();
-    twenty.bank = 20;
-    const cheap = getShopView(twenty);
+    const forty = createEmptyProfile();
+    forty.bank = 40;
+    const cheap = getShopView(forty);
     expect(cheap.filter(row => row.canBuy).map(row => row.id)).toEqual(["magnet"]);
 
-    const thirty = createEmptyProfile();
-    thirty.bank = 30;
-    expect(getShopView(thirty).every(row => row.canBuy)).toBe(true);
+    const sixty = createEmptyProfile();
+    sixty.bank = 60;
+    expect(
+      getShopView(sixty)
+        .filter(row => !row.locked)
+        .every(row => row.canBuy)
+    ).toBe(true);
+
+    const lanternRow = view.find(row => row.id === "lantern");
+    expect(lanternRow.locked).toBe(true);
+    expect(lanternRow.canBuy).toBe(false);
+    expect(lanternRow.unlockHint.length).toBeGreaterThan(5);
 
     const maxed = createEmptyProfile();
 
@@ -715,11 +725,11 @@ describe("магазин и тюнинг", () => {
     expect(maxView.every(row => row.isMax && row.cost === null && !row.canBuy)).toBe(true);
 
     const rich = createEmptyProfile();
-    rich.bank = 100;
+    rich.bank = 200;
     const bought = buyUpgrade(rich, "magnet").profile;
     const afterOne = getShopView(bought).find(row => row.id === "magnet");
     expect(afterOne.level).toBe(1);
-    expect(afterOne.cost).toBe(45);
+    expect(afterOne.cost).toBe(90);
     expect(afterOne.canBuy).toBe(true);
 
     const twice = buyUpgrade(bought, "magnet").profile;
@@ -728,6 +738,36 @@ describe("магазин и тюнинг", () => {
     expect(afterTwo.isMax).toBe(true);
     expect(afterTwo.cost).toBeNull();
     expect(afterTwo.canBuy).toBe(false);
+  });
+
+  it("Фонарик закрыт до тёмного уровня и открывается после него", () => {
+    const profile = createEmptyProfile();
+    profile.bank = 500;
+
+    const lockedView = getShopView(profile);
+    const locked = lockedView.find(row => row.id === "lantern");
+    expect(locked.locked).toBe(true);
+    expect(locked.canBuy).toBe(false);
+    expect(buyUpgrade(profile, "lantern")).toEqual({
+      profile,
+      ok: false,
+      reason: "locked"
+    });
+
+    const unlocked = unlockShopFeature(profile, "darkLevel");
+    expect(unlocked.gained).toBe(true);
+    expect(unlocked.profile.unlocks.darkLevel).toBe(true);
+    expect(unlockShopFeature(unlocked.profile, "darkLevel").gained).toBe(false);
+
+    const open = getShopView(unlocked.profile).find(row => row.id === "lantern");
+    expect(open.locked).toBe(false);
+    expect(open.canBuy).toBe(true);
+    expect(open.cost).toBe(80);
+
+    const bought = buyUpgrade(unlocked.profile, "lantern");
+    expect(bought.ok).toBe(true);
+    expect(bought.profile.bank).toBe(420);
+    expect(bought.profile.upgrades.lantern).toBe(1);
   });
 
   it("карта мира показывает уровни, звёзды и замки", () => {

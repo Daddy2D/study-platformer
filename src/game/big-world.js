@@ -223,12 +223,39 @@ export function talkToKeeper(profile) {
   return { profile: next, line };
 }
 
+export function isUpgradeUnlocked(profile, upgrade) {
+  if (!upgrade || !upgrade.requires) {
+    return true;
+  }
+
+  return profile?.unlocks?.[upgrade.requires] === true;
+}
+
+export function unlockShopFeature(profile, feature) {
+  const next = cloneProfile(profile);
+
+  if (!next.unlocks || typeof next.unlocks !== "object") {
+    next.unlocks = {};
+  }
+
+  if (next.unlocks[feature] === true) {
+    return { profile: next, gained: false };
+  }
+
+  next.unlocks[feature] = true;
+  return { profile: next, gained: true };
+}
+
 export function buyUpgrade(profile, upgradeId) {
   const upgrade = UPGRADE_BY_ID[upgradeId];
   const next = cloneProfile(profile);
 
   if (!upgrade) {
     return { profile: next, ok: false, reason: "unknown" };
+  }
+
+  if (!isUpgradeUnlocked(profile, upgrade)) {
+    return { profile: next, ok: false, reason: "locked" };
   }
 
   const level = Math.max(0, Math.trunc(Number(next.upgrades?.[upgradeId]) || 0));
@@ -278,6 +305,7 @@ export function getShopView(profile) {
     const level = Math.max(0, Math.min(upgrade.maxLevel, rawLevel));
     const isMax = level >= upgrade.maxLevel;
     const cost = isMax ? null : upgrade.costs[level];
+    const unlocked = isUpgradeUnlocked(profile, upgrade);
 
     return {
       id: upgrade.id,
@@ -287,7 +315,9 @@ export function getShopView(profile) {
       maxLevel: upgrade.maxLevel,
       cost,
       isMax,
-      canBuy: !isMax && bank >= cost
+      locked: !unlocked,
+      unlockHint: unlocked ? "" : upgrade.lockedHint || "",
+      canBuy: unlocked && !isMax && bank >= cost
     };
   });
 }

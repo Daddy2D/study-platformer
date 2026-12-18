@@ -30,6 +30,7 @@ describe("профиль Большого мира", () => {
       bank: 0,
       abilities: { push: false, swim: false, hook: false, glide: false },
       upgrades: { hearts: 0, boots: 0, spring: 0, magnet: 0, lantern: 0 },
+      unlocks: { darkLevel: false },
       worlds: {},
       story: { keeperStage: 0, seen: [] }
     });
@@ -88,6 +89,7 @@ describe("профиль Большого мира", () => {
         }
       },
       story: { keeperStage: -1, seen: ["intro", 5, "intro"] },
+      unlocks: { darkLevel: true, extra: true },
       extraField: 123
     });
 
@@ -112,6 +114,7 @@ describe("профиль Большого мира", () => {
     expect(clean.worlds.outer).toBeUndefined();
     expect(clean.story.keeperStage).toBe(0);
     expect(clean.story.seen).toEqual(["intro"]);
+    expect(clean.unlocks).toEqual({ darkLevel: true });
     expect(clean.extraField).toBeUndefined();
   });
 
