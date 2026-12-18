@@ -150,7 +150,7 @@ function rebuildUi() {
   if (state.gameState === "menu") {
     state.uiTitle = "StudyPlatformer";
     state.uiSubtitle = "Играем и учимся делать уровни";
-    state.uiHint = "↑ ↓ — выбор    Enter или клик — ОК    M — звук";
+    state.uiHint = "← → ↑ ↓ — выбор    Enter или клик — ОК    M — звук";
 
     const overview = getProgressOverview();
     const primaryLabel =
@@ -175,10 +175,11 @@ function rebuildUi() {
       { action: "stats", label: "Достижения" },
       { action: "settings", label: "Настройки уровней" },
       { action: "editor", label: "Редактор уровней" },
+      { action: "skins", label: "Скины героя" },
       { action: "sound", label: "Звук" }
     ];
 
-    state.uiButtons = layoutButtons(specs, 170, 380, 30, 2);
+    state.uiButtons = layoutMenuButtons(specs);
     return;
   }
 
@@ -389,6 +390,32 @@ function rebuildUi() {
       state.uiButtons = layoutButtons(specs, 300, 360, 48, 12);
     }
   }
+}
+
+function layoutMenuButtons(specs) {
+  const columns = 2;
+  const width = 330;
+  const height = 40;
+  const gapX = 16;
+  const gapY = 8;
+  const top = 184;
+  const left = (canvas.width - width * columns - gapX) / 2;
+
+  return specs.map((spec, index) => ({
+    action: spec.action,
+    label: spec.label,
+    sub: spec.sub || "",
+    levelIndex: spec.levelIndex,
+    levelId: spec.levelId,
+    author: spec.author || "",
+    note: spec.note || "",
+    rect: {
+      x: left + (index % columns) * (width + gapX),
+      y: top + Math.floor(index / columns) * (height + gapY),
+      w: width,
+      h: height
+    }
+  }));
 }
 
 function layoutButtons(specs, top, width, height, gap) {
@@ -746,6 +773,11 @@ function activateButton(button) {
     return;
   }
 
+  if (button.action === "skins") {
+    window.location.href = "skin.html";
+    return;
+  }
+
   if (button.action === "settings") {
     window.location.href = "settings.html";
     return;
@@ -875,6 +907,34 @@ function updateUiInput() {
 
     if (state.rightPressed || state.downPressed) {
       state.uiIndex = (state.uiIndex + 1) % count;
+    }
+  } else if (state.gameState === "menu") {
+    const columns = 2;
+    const row = Math.floor(state.uiIndex / columns);
+    const column = state.uiIndex % columns;
+
+    if (state.leftPressed && column > 0) {
+      state.uiIndex -= 1;
+    }
+
+    if (
+      state.rightPressed &&
+      column < columns - 1 &&
+      state.uiIndex + 1 < count
+    ) {
+      state.uiIndex += 1;
+    }
+
+    if (state.upPressed && row > 0) {
+      state.uiIndex -= columns;
+    }
+
+    if (state.downPressed) {
+      const next = state.uiIndex + columns;
+
+      if (next < count) {
+        state.uiIndex = next;
+      }
     }
   } else if (state.gameState === "tasks") {
     const columns = 2;

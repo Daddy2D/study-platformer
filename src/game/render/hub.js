@@ -25,6 +25,7 @@ import {
   getTileVariant
 } from "./tiles.js";
 import { drawLighting, MAX_LIGHTS } from "./lighting.js";
+import { getActiveSkinCanvas } from "../skin-render.js";
 
 const PORTAL_COLORS = {
   classic: "#c9b79c",
@@ -432,8 +433,17 @@ export function drawHub(ctx, width, height, profile, nearby, nowMs, reducedMotio
     );
   }
 
-  // Игрок
-  drawImage(ctx, "player", "#3aa6ff", player.x, player.y, player.w, player.h);
+  // Игрок: свой скин или обычный player.svg
+  const customSkin = getActiveSkinCanvas();
+
+  if (customSkin) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(customSkin, player.x, player.y, player.w, player.h);
+    ctx.restore();
+  } else {
+    drawImage(ctx, "player", "#3aa6ff", player.x, player.y, player.w, player.h);
+  }
 
   ctx.restore();
 

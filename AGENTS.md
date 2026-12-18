@@ -9,13 +9,16 @@ Vite, ES-модули, общее состояние игры — в `src/core/s
 index.html            игра
 editor.html           редактор уровней
 settings.html         настройки уровней
+skin.html             скины героя (пиксельная сетка 16×16 и вкладка кода)
 src/core/             settings (физика, жизни, скорость, размеры, задержки — источник
                       правды), storage, sound, input, canvas, sprites, sprite-list,
                       effects, state, profile
 src/game/             world, collision, player, enemies, boss, render, game, progress,
-                      big-world, hub, hub-data, mechanics, hook, glide, boss-phase, water, dialogue
+                      big-world, hub, hub-data, mechanics, hook, glide, boss-phase, water, dialogue,
+                      skin-render
 src/game/render/      biomes, background, tiles, water, lighting, hub, dialogue, shop
 src/editor/           логика редактора
+src/skins/            логика редактора скинов
 src/settings-page/    логика страницы настроек
 src/data/levels/      level1..8.js (генерируются scripts/build-classic.mjs, 120×24 лабиринты), index.js — реестр уровней,
                       авторы и строки «чем интересен»
@@ -25,7 +28,9 @@ src/data/challenge-pack.json — пак «Испытания» (50 уровне�
 src/data/serious-pack.json — пак «Серьёзные» (пилот длинного уровня), встроен
 src/game/serious-pack.js — установка пака «Серьёзные» в «Мои уровни»
 scripts/              сборка комплекта, паков «Испытания»/«Серьёзные», классики (build-classic) и миров (build-worlds)
-src/styles/           стили редактора и настроек
+src/core/skins.js     палитра 12 цветов, шаблоны 16×16, localStorage скинов
+src/core/skin-code.js команды рисования, примеры и Worker-исходник кода скинов
+src/styles/           стили редактора, настроек и скинов
 public/sprites/       50 изображений
 Пак_уровней(20.11.26)/ 10 JSON из редактора — работы детей, источник для переноса
 _backup_original/     исходная версия проекта, не трогать
@@ -85,6 +90,7 @@ JSON уровня: `{ version, name, rows: string[], water?: string[], abilities
 - Замок и финал (M5): мир `castle` — `ready: true`, `unlockBeams: 4`, 5 уровней `castle-1..4`, `castle-secret`, `requiredAbilities: ["push","swim","hook","glide"]`; `castle-3` — реликвия, `castle-4` — `bossType: "king"`, «Каменный король»; `talkToKeeper` выбирает реплику по лучам (0 — intro, 1–3 — forestDone, 4 — castleOpen, 5 — finale, стадии 0–3); при 5 лучах вход в хаб один раз открывает финальный диалог Смотрителя и рисует сияние Фонаря. Босс `king`: HP 6, `maxPhase: 3`, `phase2At: 4`, `phase3At: 2`; `src/game/boss-phase.js` (`resolveBossPhase`, `getBossPhaseStats`) — чистые переходы и параметры фаз; параметры фазы 3 — `speedPhase3`, `jumpCooldown3`, `shootCooldown3`, `bulletCount3 = bossBulletCount2 + 1`, `bulletSpread3`, `bulletSpeed3`; старые типы боссов остаются двухфазными. Кит `castle`: `ambient 0.5`, слои `towers/banners/mist/clouds`, `particles: "sparks"`, декор `stone/torch/banner/window`, музыка `castle` «Замок»; спрайт `finalBoss` (`finalboss.svg`).
 - Вода `~` живёт отдельным слоем `water` (в `rows` — только легаси, мигрирует при разборе). Без `swim` — опасность (урон и респаун), со `swim` — плавание (`↑`/`↓`, ×0.8, подъёмная сила, `Space` — толчок); физика в `src/game/water.js` (`buildWaterRectsFromLevel`) и `settings.js`. Вода рисуется под тайлами и объектами; в редакторе «Вода» мажет только водный слой, правый клик/ластик при выбранной воде убирает воду; undo/redo, черновик, свои уровни, паки и импорт/экспорт хранят оба слоя. Прыгун `%` — в `mechanics.js` (`updateJumperEnemy`); босс пещер — тип `"caves"`. Кислород под водой: `SETTINGS.oxygenMax = 300`, `swimSinkAccel = 0.42`, `state.oxygen`, `src/game/oxygen.js` (`stepOxygen`, `getBubbleCount`), `water.stepSwimVelocity(..., outOfBreath)`; в `player.updatePlayer` под водой кислород тратится, на воздухе восстанавливается, при 0 герой тонет (гребок вверх не спасает, `Space`-толчок поднимает), полоска пузырей в `drawHud`; сбрасывается в `placePlayer`/`loadLevel`/`loadHub`. Толкаемый блок `Y` (`mechanics.tryPushBlock`) не проезжает сквозь живых врагов.
 - Новый арт (биом-киты, фоны, тайлы, свет, погода) добавлять в `src/game/render/`, а не в `render.js`.
+- Скины героя: локальные, только в `localStorage` (`platformer.skins.v1`, активный — `platformer.activeSkin.v1`), без импорта/экспорта и сети. Скин — сетка 16×16 из палитры `SKIN_COLORS` (12 цветов); оригинальный `player.svg` — fallback, когда активен `original` или данные битые. Код скина исполняется только в Blob-Worker (`src/core/skin-code.js`, таймаут 1.5 с), не в основном потоке. В игре и хабе активный скин рисует `src/game/skin-render.js` без сглаживания. Главное меню — две колонки (стрелки 2D), пункт «Скины героя» ведёт на `skin.html`; офлайн-сборка включает `skin.html`.
 - Пак «Испытания» временно не ставится: вызовы `installChallengePack` убраны из игры и редактора, `getVisibleCustomLevels()` скрывает уже сохранённые уровни пака без удаления из localStorage, `build-offline` не кладёт `Испытания.json`. Пак «Серьёзные» остаётся.
 - Механики (улучшение 5): `&` ветер (`src/game/wind.js`, `state.winds`), `=` лёд (`src/game/ice.js`, твёрдый `slippery`), `+` хрупкий мост (падающая платформа `fragile`), `?`/`!` таймерная пара (`state.timedGateTimer`, `updateTimedGates`), `>` движущиеся шипы (`state.movingSpikes`, `updateMovingSpikes`, `checkSpikes`); символы в `TILE_CHARS` (40), палитре, `TILES` и рендере. Боссы (улучшение 6): паттерны залпов в `src/game/boss-patterns.js` (`buildBossVolley`, `buildBossPhaseRing`), телеграф/слабая точка/аура в `drawBoss`, кольцо при смене фазы, тренировка в главном меню (`levelSource: "training"`, 1–6 — босс). Редактор (улучшение 4): `analyzeReachability(..., { full: true })` в `level-reach.js`, кнопка «Достижимость» в `editor.html` подсвечивает недостижимые объекты, шаблон «Лабиринт-развилка».
 - Физику, баланс и настройки менять только по просьбе; правка цифр — отдельным коммитом с пояснением.

@@ -37,6 +37,7 @@ import { isDialogueOpen } from "./dialogue.js";
 import { findNearbySwitch } from "./mechanics.js";
 import { findNearbyAnchor } from "./hook.js";
 import { getShopView } from "./big-world.js";
+import { getActiveSkinCanvas } from "./skin-render.js";
 import { ABILITIES, ABILITY_IDS } from "../data/abilities.js";
 
 // ============================================
@@ -2135,14 +2136,29 @@ function drawWorld() {
       }
     }
 
-    drawSprite(
-      "player",
-      "#3aa6ff",
-      -player.w / 2,
-      -player.h / 2,
-      player.w,
-      player.h
-    );
+    const customSkin = getActiveSkinCanvas();
+
+    if (customSkin) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        customSkin,
+        -player.w / 2,
+        -player.h / 2,
+        player.w,
+        player.h
+      );
+      ctx.restore();
+    } else {
+      drawSprite(
+        "player",
+        "#3aa6ff",
+        -player.w / 2,
+        -player.h / 2,
+        player.w,
+        player.h
+      );
+    }
     ctx.restore();
   }
 
