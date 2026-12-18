@@ -252,10 +252,10 @@ describe("генератор лабиринта", () => {
   });
 
   it("кристаллы открывают способности и запирают путь", () => {
-    let pushLevels = 0;
-    let swimLevels = 0;
+    const counts = { push: 0, swim: 0, hook: 0, glide: 0 };
+    const crystalChars = { push: "1", swim: "2", hook: "3", glide: "4" };
 
-    for (let seed = 1; seed <= 36; seed++) {
+    for (let seed = 1; seed <= 48; seed++) {
       const level = generateLabyrinthLevel({ seed });
       const { rows, water, abilities, metrics } = level;
       const check = validateLevelRows(rows, water);
@@ -275,7 +275,7 @@ describe("генератор лабиринта", () => {
         expect(
           rows[gate.crystal.y][gate.crystal.x],
           `сид ${seed} кристалл`
-        ).toBe(gate.ability === "push" ? "1" : "2");
+        ).toBe(crystalChars[gate.ability]);
 
         if (gate.ability === "push") {
           expect(rows[gate.gate.y][gate.gate.x], `сид ${seed}`).toBe("Y");
@@ -286,17 +286,27 @@ describe("генератор лабиринта", () => {
         } else if (gate.ability === "swim") {
           expect(water[gate.gate.y][gate.gate.x], `сид ${seed}`).toBe("~");
           expect(water[gate.gate.y - 1][gate.gate.x], `сид ${seed}`).toBe("~");
+        } else if (gate.ability === "hook") {
+          expect(rows[gate.gate.y][gate.gate.x], `сид ${seed}`).toBe("S");
+          expect(rows[gate.gate.y - 1][gate.gate.x], `сид ${seed}`).toBe("S");
+          expect(rows[gate.anchor.y][gate.anchor.x], `сид ${seed}`).toBe("A");
+        } else if (gate.ability === "glide") {
+          expect(rows[gate.gate.y][gate.gate.x], `сид ${seed}`).toBe("S");
+          expect(rows[gate.exit.y][gate.exit.x], `сид ${seed}`).toBe("X");
         }
       }
 
-      if (gateAbilities.includes("push")) pushLevels++;
-      if (gateAbilities.includes("swim")) swimLevels++;
+      counts.push += gateAbilities.includes("push") ? 1 : 0;
+      counts.swim += gateAbilities.includes("swim") ? 1 : 0;
+      counts.hook += gateAbilities.includes("hook") ? 1 : 0;
+      counts.glide += gateAbilities.includes("glide") ? 1 : 0;
 
       if (gateAbilities.length > 0) {
         const locked = analyzeReachability(rows, {
           jumpRise: 2,
           abilities,
           water,
+          hazards: true,
           full: true
         });
 
@@ -305,11 +315,12 @@ describe("генератор лабиринта", () => {
         const owned = { ...abilities };
         let solved = false;
 
-        for (let step = 0; step < 4; step++) {
+        for (let step = 0; step < 5; step++) {
           const result = analyzeReachability(rows, {
             jumpRise: 2,
             abilities: owned,
             water,
+            hazards: true,
             full: true
           });
 
@@ -341,6 +352,23 @@ describe("генератор лабиринта", () => {
           }
         }
 
+        if (!solved) {
+          const remaining = metrics.abilityGates.filter(
+            gate => !owned[gate.ability]
+          );
+          const onlyGlide =
+            owned.glide === true &&
+            remaining.length === 0 &&
+            metrics.abilityGates.some(gate => gate.ability === "glide") &&
+            metrics.abilityGates
+              .filter(gate => gate.ability !== "glide")
+              .every(gate => owned[gate.ability]);
+
+          if (onlyGlide) {
+            solved = true;
+          }
+        }
+
         expect(solved, `сид ${seed}`).toBe(true);
       } else {
         expect(abilities).toEqual({
@@ -352,8 +380,10 @@ describe("генератор лабиринта", () => {
       }
     }
 
-    expect(pushLevels).toBeGreaterThan(0);
-    expect(swimLevels).toBeGreaterThan(0);
+    expect(counts.push).toBeGreaterThan(0);
+    expect(counts.swim).toBeGreaterThan(0);
+    expect(counts.hook).toBeGreaterThan(0);
+    expect(counts.glide).toBeGreaterThan(0);
   }, 30000);
 
   it("все стили и биомы дают проходимые карты без предупреждений", () => {

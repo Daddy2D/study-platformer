@@ -757,6 +757,49 @@ export function generateLabyrinthLevel(options = {}) {
     }
   }
 
+  // Планы замков на критических горизонтальных рёбрах: дверь с ключом,
+  // туннель с Толчком, вода с Плаваньем, шипы с Крюком или Планером.
+  const abilities = { push: true, swim: true, hook: true, glide: true };
+  const lockPlans = [];
+  const lockKinds = shuffle(
+    ["key", "push", "swim", "hook", "glide"],
+    random
+  );
+  const reservedOpenRooms = new Set();
+
+  for (const edge of mandatoryHorizontalEdges) {
+    if (lockPlans.length >= 2 || lockKinds.length === 0) {
+      break;
+    }
+
+    if (lockPlans.length > 0 && random() >= 0.55) {
+      break;
+    }
+
+    const kindIndex = lockKinds.findIndex(kind => {
+      if (kind === "glide") {
+        return (
+          edge.b === finishRoom && roomLadders[finishRoom].length === 0
+        );
+      }
+
+      return true;
+    });
+
+    if (kindIndex === -1) {
+      continue;
+    }
+
+    const [kind] = lockKinds.splice(kindIndex, 1);
+    const plan = { kind, edge };
+
+    if (kind === "glide") {
+      reservedOpenRooms.add(finishRoom);
+    }
+
+    lockPlans.push(plan);
+  }
+
   // Комнатные шаблоны, лёд и факелы-ориентиры.
   const features = {
     open: 0,
@@ -769,6 +812,11 @@ export function generateLabyrinthLevel(options = {}) {
   };
 
   for (let index = 0; index < graph.nodes; index++) {
+    if (reservedOpenRooms.has(index)) {
+      features.open++;
+      continue;
+    }
+
     const { floor, column } = roomOf(index, columns);
     const floorY = floorYAt(height, floor);
     const range = roomInteriorRange(column);
@@ -797,6 +845,52 @@ export function generateLabyrinthLevel(options = {}) {
     if (torchCount > 0) {
       addRoomTorches(grid, floorY, range, random, torchCount, features);
     }
+  }
+
+  // Замок «Планер»: в комнате финиша — полоса шипов между входом и финишем.
+  for (const plan of lockPlans) {
+    if (plan.kind !== "glide") {
+      continue;
+    }
+
+    const edge = plan.edge;
+    const columnA = roomOf(edge.a, columns).column;
+    const columnB = roomOf(edge.b, columns).column;
+    const floorY = floorYAt(height, roomOf(edge.b, columns).floor);
+    const rangeB = roomInteriorRange(columnB);
+    const spikeY = floorY - 1;
+    const entryLocal = columnA < columnB ? 0 : 8;
+    const direction = entryLocal === 0 ? 1 : -1;
+    const spikeLocals = [1, 2, 3, 4, 5].map(
+      step => entryLocal + direction * step
+    );
+    let canPlace = true;
+
+    for (const local of spikeLocals) {
+      if (!cellIsFree(grid, rangeB.start + local, spikeY)) {
+        canPlace = false;
+        break;
+      }
+    }
+
+    if (!canPlace) {
+      continue;
+    }
+
+    for (const local of spikeLocals) {
+      grid[spikeY][rangeB.start + local] = "S";
+    }
+
+    const exitLocal = entryLocal + direction * 8;
+
+    plan.glide = {
+      entryCell: { x: rangeB.start + entryLocal, y: spikeY },
+      exitCell: { x: rangeB.start + exitLocal, y: spikeY },
+      centerCell: {
+        x: rangeB.start + entryLocal + direction * 3,
+        y: spikeY
+      }
+    };
   }
 
   // Расстановка объектов на свободных клетках у пола.
@@ -829,7 +923,23 @@ export function generateLabyrinthLevel(options = {}) {
   };
 
   const startCell = takeCell(startRoom, "P");
-  const finishCell = takeCell(finishRoom, "X");
+  let finishCell = null;
+
+  for (const plan of lockPlans) {
+    if (plan.kind === "glide" && plan.glide) {
+      const exit = plan.glide.exitCell;
+
+      if (cellIsFree(grid, exit.x, exit.y)) {
+        occupyCell(grid, exit.x, exit.y, "X");
+        finishCell = { x: exit.x, y: exit.y };
+      }
+      break;
+    }
+  }
+
+  if (!finishCell) {
+    finishCell = takeCell(finishRoom, "X");
+  }
 
   if (!startCell || !finishCell) {
     throw new Error("Генератор лабиринта: не нашлось места для старта или финиша.");
@@ -840,24 +950,7 @@ export function generateLabyrinthLevel(options = {}) {
     takeCell(path[index], "F");
   }
 
-  // Замки на критических горизонтальных рёбрах: дверь с ключом,
-  // туннель с Толчком (Y) или водный проход с Плаваньем.
-  const abilities = { push: true, swim: true, hook: true, glide: true };
-  const lockPlans = [];
-  const lockKinds = shuffle(["key", "push", "swim"], random);
-
-  for (const edge of mandatoryHorizontalEdges) {
-    if (lockPlans.length >= 2 || lockKinds.length === 0) {
-      break;
-    }
-
-    if (lockPlans.length > 0 && random() >= 0.55) {
-      break;
-    }
-
-    lockPlans.push({ kind: lockKinds.shift(), edge });
-  }
-
+  // Расстановка дверей, замков способностей и кристаллов.
   const waterGrid = createGrid(width, height);
   let lockInfo = null;
   const abilityGates = [];
@@ -874,6 +967,37 @@ export function generateLabyrinthLevel(options = {}) {
       room => room !== startRoom && room !== finishRoom
     );
     const deadEnds = sideRooms.filter(room => degrees[room] === 1);
+
+    if (plan.kind === "glide") {
+      if (!plan.glide) {
+        continue;
+      }
+
+      const roomPool = shuffle(
+        deadEnds.length > 0 && random() < 0.4 ? deadEnds : sideRooms,
+        random
+      );
+
+      for (const crystalRoom of roomPool) {
+        const crystalCell = takeCell(crystalRoom, "4");
+
+        if (!crystalCell) {
+          continue;
+        }
+
+        abilities.glide = false;
+        abilityGates.push({
+          ability: "glide",
+          gate: plan.glide.centerCell,
+          exit: plan.glide.exitCell,
+          crystal: crystalCell,
+          crystalRoom
+        });
+        break;
+      }
+      continue;
+    }
+
     const roomPool =
       plan.kind === "key"
         ? shuffle(deadEnds.length > 0 ? deadEnds : sideRooms, random)
@@ -881,12 +1005,11 @@ export function generateLabyrinthLevel(options = {}) {
             deadEnds.length > 0 && random() < 0.4 ? deadEnds : sideRooms,
             random
           );
-    const leftColumn = Math.min(
-      roomOf(edge.a, columns).column,
-      roomOf(edge.b, columns).column
-    );
+    const roomA = roomOf(edge.a, columns);
+    const roomB = roomOf(edge.b, columns);
+    const leftColumn = Math.min(roomA.column, roomB.column);
     const wallX = wallXFor(leftColumn);
-    const floorY = floorYAt(height, roomOf(edge.a, columns).floor);
+    const floorY = floorYAt(height, roomA.floor);
     const gateCell = { x: wallX, y: floorY - 1 };
     const topCell = { x: wallX, y: floorY - 2 };
 
@@ -914,7 +1037,57 @@ export function generateLabyrinthLevel(options = {}) {
       continue;
     }
 
-    const ability = plan.kind === "push" ? "push" : "swim";
+    if (plan.kind === "hook") {
+      // Якорь в комнате по ту сторону проёма, ближе к двери.
+      const rangeB = roomInteriorRange(roomB.column);
+      const enteringFromLeft = roomA.column < roomB.column;
+      const anchorLocals = enteringFromLeft ? [1, 2, 3] : [7, 6, 5];
+      const anchorRows = [floorY - 2, floorY - 3, floorY - 4];
+      let anchorCell = null;
+
+      for (const local of anchorLocals) {
+        for (const anchorY of anchorRows) {
+          const anchorX = rangeB.start + local;
+
+          if (anchorY >= 0 && cellIsFree(grid, anchorX, anchorY)) {
+            anchorCell = { x: anchorX, y: anchorY };
+            break;
+          }
+        }
+
+        if (anchorCell) {
+          break;
+        }
+      }
+
+      if (!anchorCell) {
+        continue;
+      }
+
+      for (const crystalRoom of roomPool) {
+        const crystalCell = takeCell(crystalRoom, "3");
+
+        if (!crystalCell) {
+          continue;
+        }
+
+        grid[topCell.y][topCell.x] = "S";
+        grid[gateCell.y][gateCell.x] = "S";
+        grid[anchorCell.y][anchorCell.x] = "A";
+        abilities.hook = false;
+        abilityGates.push({
+          ability: "hook",
+          gate: gateCell,
+          anchor: anchorCell,
+          crystal: crystalCell,
+          crystalRoom
+        });
+        break;
+      }
+      continue;
+    }
+
+    const ability = plan.kind;
     const crystalChar = ability === "push" ? "1" : "2";
 
     for (const crystalRoom of roomPool) {
@@ -1045,23 +1218,41 @@ export function generateLabyrinthLevel(options = {}) {
           }
         }
       : null,
-    abilityGates: abilityGates.map(gate => ({
-      ability: gate.ability,
-      gate: {
-        x: mirrored ? width - 1 - gate.gate.x : gate.gate.x,
-        y: gate.gate.y
-      },
-      crystal: {
-        x: mirrored ? width - 1 - gate.crystal.x : gate.crystal.x,
-        y: gate.crystal.y
-      },
-      crystalRoom: {
-        column: mirrorColumn(
-          roomOf(gate.crystalRoom, columns).column
-        ),
-        floor: roomOf(gate.crystalRoom, columns).floor
+    abilityGates: abilityGates.map(gate => {
+      const result = {
+        ability: gate.ability,
+        gate: {
+          x: mirrored ? width - 1 - gate.gate.x : gate.gate.x,
+          y: gate.gate.y
+        },
+        crystal: {
+          x: mirrored ? width - 1 - gate.crystal.x : gate.crystal.x,
+          y: gate.crystal.y
+        },
+        crystalRoom: {
+          column: mirrorColumn(
+            roomOf(gate.crystalRoom, columns).column
+          ),
+          floor: roomOf(gate.crystalRoom, columns).floor
+        }
+      };
+
+      if (gate.anchor) {
+        result.anchor = {
+          x: mirrored ? width - 1 - gate.anchor.x : gate.anchor.x,
+          y: gate.anchor.y
+        };
       }
-    })),
+
+      if (gate.exit) {
+        result.exit = {
+          x: mirrored ? width - 1 - gate.exit.x : gate.exit.x,
+          y: gate.exit.y
+        };
+      }
+
+      return result;
+    }),
     mirrored,
     reachable,
     validationErrors: check.errors,

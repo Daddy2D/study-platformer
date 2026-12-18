@@ -1513,13 +1513,15 @@ function updateGame() {
   updateKeys();
   updateDoors();
 
-  if (checkSpikes()) {
+  // Крюк проносит игрока над шипами и пилами — не наказываем за них,
+  // пока идёт подтягивание к якорю.
+  if (!state.hookPull && checkSpikes()) {
     rebuildUi();
     clearOneShotInput();
     return;
   }
 
-  if (checkSaws()) {
+  if (!state.hookPull && checkSaws()) {
     rebuildUi();
     clearOneShotInput();
     return;

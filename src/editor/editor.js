@@ -955,9 +955,20 @@ function generateLabyrinthFromEditor() {
   const styleLabel = LABYRINTH_STYLE_LABELS[generated.style] || generated.style;
   const complexityLabel =
     LABYRINTH_COMPLEXITY_LABELS[generated.complexity] || generated.complexity;
-  const gateNames = generated.metrics.abilityGates.map(gate =>
-    gate.ability === "push" ? "Толчок" : "Плавание"
-  );
+  const gateNames = generated.metrics.abilityGates.map(gate => {
+    switch (gate.ability) {
+      case "push":
+        return "Толчок";
+      case "swim":
+        return "Плавание";
+      case "hook":
+        return "Крюк";
+      case "glide":
+        return "Планер";
+      default:
+        return gate.ability;
+    }
+  });
   const gateNote = gateNames.length > 0
     ? ` Замки: ${gateNames.join(", ")}.`
     : "";

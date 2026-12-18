@@ -31,3 +31,15 @@
 - [x] Браузер: реальное прохождение замков «Толчок» (seed 35) и «Плавание» (seed 22),
   снятие галочек способностей и сохранение в уровне.
 - [x] lint, тесты (485), build, build:offline, коммит/push, `plat_reliz.zip`.
+
+## Итерация 4 — выполнено
+
+- [x] RED→GREEN: `hazards` в `level-reach`; тесты на Крюк и Планер в генераторе.
+- [x] `src/core/labyrinth-generator.js`: замки `hook` (шипы в проёме + якорь) и `glide`
+  (5 шипов в комнате финиша + X в дальнем кармане), раннее планирование замков,
+  `metrics.abilityGates` с `anchor`/`exit`.
+- [x] `src/core/level-reach.js`: `options.hazards`, `lineBlocks` для крюка.
+- [x] `src/game/game.js`: крюк проносит над шипами/пилами во время подтягивания.
+- [x] `src/editor/editor.js`: подписи замков Толчок/Плавание/Крюк/Планер.
+- [x] Браузер: реальные прохождения замков «Крюк» (seed 5) и «Планер» (seed 12).
+- [x] lint, тесты (486), build, build:offline, коммит/push, `plat_reliz.zip`.

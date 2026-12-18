@@ -43,6 +43,7 @@ export function analyzeReachability(rawRows, options = {}) {
   const push = hasAbility("push");
   const swim = hasAbility("swim");
   const hook = hasAbility("hook");
+  const hazardsBlock = options.hazards === true;
   const waterRows = Array.isArray(options.water) ? options.water : null;
   const waterAt = (x, y) =>
     tileAt(rows, x, y) === "~" ||
@@ -82,6 +83,10 @@ export function analyzeReachability(rawRows, options = {}) {
       return !push;
     }
 
+    if (char === "S") {
+      return hazardsBlock;
+    }
+
     if (!swim && waterAt(x, y)) {
       return true;
     }
@@ -105,6 +110,10 @@ export function analyzeReachability(rawRows, options = {}) {
   };
   const isLadder = (x, y) => tileAt(rows, x, y) === "H";
   const cellKey = (x, y) => `${x},${y}`;
+  // Крюк перелетает шипы: для него они не преграда.
+  const lineBlocks = hazardsBlock
+    ? (x, y) => (tileAt(rows, x, y) === "S" ? false : blocks(x, y))
+    : blocks;
 
   const nodes = new Map();
   let start = null;
@@ -203,7 +212,7 @@ export function analyzeReachability(rawRows, options = {}) {
 
         if (
           viaHook
-            ? !lineClear(rows, node, next, blocks)
+            ? !lineClear(rows, node, next, lineBlocks)
             : !pathClear(rows, node, next, blocks)
         ) {
           continue;

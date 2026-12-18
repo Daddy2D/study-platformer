@@ -9,6 +9,29 @@ function reachable(rows) {
 }
 
 describe("isFinishReachable", () => {
+  it("шипы блокируют пеший путь, а крюк тянет через них", () => {
+    const rows = [
+      ".....A......",
+      ".P.S.....X..",
+      "GGGGGGGGGGGG",
+      "GGGGGGGGGGGG"
+    ];
+
+    expect(isFinishReachable(rows).reachable).toBe(true);
+    expect(
+      isFinishReachable(rows, {
+        hazards: true,
+        abilities: { hook: false, glide: false }
+      }).reachable
+    ).toBe(false);
+    expect(
+      isFinishReachable(rows, {
+        hazards: true,
+        abilities: { hook: true, glide: false }
+      }).reachable
+    ).toBe(true);
+  });
+
   it("толкаемый блок Y не пускает без Толчка", () => {
     const rows = [
       "..........",
