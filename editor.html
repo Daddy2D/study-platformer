@@ -130,6 +130,22 @@
       </section>
 
       <section class="card">
+        <h2>Генератор лабиринта</h2>
+
+        <label class="field">
+          <span>Сид</span>
+          <input id="labyrinthSeed" type="number" min="1" max="999999999" value="20261218">
+        </label>
+
+        <button id="labyrinthBtn" type="button" class="wide primary">Сгенерировать 64×40</button>
+
+        <p id="labyrinthInfo" class="hint">
+          Случайный лабиринт из комнат: старт и финиш в разных концах, петли,
+          тупики и этажи с лестницами. Один сид — одна и та же карта.
+        </p>
+      </section>
+
+      <section class="card">
         <h2>Мини-карта</h2>
         <canvas id="miniMap" width="240" height="140"></canvas>
         <div class="button-row">

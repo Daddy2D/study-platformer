@@ -15,6 +15,11 @@ import {
   normalizeAbilityFlags
 } from "../data/abilities.js";
 import { analyzeReachability } from "../core/level-reach.js";
+import {
+  DEMO_LABYRINTH_SEED,
+  describeLabyrinthMetrics,
+  generateLabyrinthLevel
+} from "../core/labyrinth-generator.js";
 import { ensureAccountSession } from "../core/account-session.js";
 import {
   sanitizeLevel,
@@ -423,6 +428,9 @@ const redoBtn = document.getElementById("redoBtn");
 
 const templateSelect = document.getElementById("templateSelect");
 const templateBtn = document.getElementById("templateBtn");
+const labyrinthSeedInput = document.getElementById("labyrinthSeed");
+const labyrinthBtn = document.getElementById("labyrinthBtn");
+const labyrinthInfo = document.getElementById("labyrinthInfo");
 const miniMap = document.getElementById("miniMap");
 const miniCtx = miniMap.getContext("2d");
 const jumpStartBtn = document.getElementById("jumpStartBtn");
@@ -798,6 +806,15 @@ function createLabyrinthTemplate() {
   return template;
 }
 
+function createDemoLabyrinthTemplate() {
+  const generated = generateLabyrinthLevel({
+    seed: DEMO_LABYRINTH_SEED,
+    name: "Демо-лабиринт 64×40"
+  });
+
+  return generated.rows.map(row => row.split(""));
+}
+
 const TEMPLATES = {
   empty: {
     label: "Пустой уровень",
@@ -836,6 +853,10 @@ const TEMPLATES = {
   labyrinth: {
     label: "Лабиринт-развилка",
     build: createLabyrinthTemplate
+  },
+  labyrinth64: {
+    label: "Демо-лабиринт 64×40",
+    build: createDemoLabyrinthTemplate
   }
 };
 
@@ -850,6 +871,66 @@ function buildTemplateOptions() {
   }
 
   templateSelect.value = "empty";
+}
+
+function generateLabyrinthFromEditor() {
+  const rawSeed = Number(labyrinthSeedInput.value);
+  const seed =
+    Number.isFinite(rawSeed) && rawSeed >= 1
+      ? Math.trunc(rawSeed)
+      : DEMO_LABYRINTH_SEED;
+
+  if (
+    dirty &&
+    !confirm(
+      "Сгенерировать новый лабиринт? Несохранённые изменения будут потеряны."
+    )
+  ) {
+    return;
+  }
+
+  let generated;
+
+  try {
+    generated = generateLabyrinthLevel({
+      seed,
+      name: `Лабиринт 64×40 (сид ${seed})`
+    });
+  } catch (error) {
+    showToast(`Не удалось сгенерировать: ${error.message}`, "error");
+    return;
+  }
+
+  undoStack = [];
+  redoStack = [];
+  levelId = null;
+
+  const ok = applyGrid(
+    generated.rows,
+    generated.name,
+    null,
+    true,
+    levelBiome,
+    levelAuthor,
+    levelNote,
+    levelPack,
+    generated.water,
+    null,
+    false
+  );
+
+  if (!ok) {
+    return;
+  }
+
+  labyrinthSeedInput.value = seed;
+  loadSelect.value = "";
+  updateUndoButtons();
+  updateDeleteButton();
+
+  const summary = describeLabyrinthMetrics(generated.metrics);
+  labyrinthInfo.textContent = `Готово: ${summary}.`;
+  showToast(`Лабиринт ${generated.width}×${generated.height} готов. ${summary}.`, "success");
 }
 
 function applyTemplate() {
@@ -1789,6 +1870,7 @@ reachBtn?.addEventListener("click", () => {
 copyBtn.addEventListener("click", copySelection);
 pasteBtn.addEventListener("click", enterPasteMode);
 templateBtn.addEventListener("click", applyTemplate);
+labyrinthBtn.addEventListener("click", generateLabyrinthFromEditor);
 
 miniMap.addEventListener("pointerdown", event => {
   if (!grid.length || !grid[0]) {
