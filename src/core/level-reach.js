@@ -30,8 +30,23 @@ export function analyzeReachability(rawRows, options = {}) {
     ? options.jumpRise
     : JUMP_RISE;
   // Общие проверки считают способности доступными; конкретный уровень
-  // Большого мира передаёт glide: false, если планера на входе нет.
-  const glide = options.glide !== false;
+  // Большого мира передаёт glide: false, если планера на входе нет,
+  // а генератор — options.abilities/options.water для проверки замков.
+  const abilityFlags =
+    options.abilities && typeof options.abilities === "object"
+      ? options.abilities
+      : null;
+  const hasAbility = id => (abilityFlags ? abilityFlags[id] !== false : true);
+  const glide = abilityFlags
+    ? hasAbility("glide")
+    : options.glide !== false;
+  const push = hasAbility("push");
+  const swim = hasAbility("swim");
+  const hook = hasAbility("hook");
+  const waterRows = Array.isArray(options.water) ? options.water : null;
+  const waterAt = (x, y) =>
+    tileAt(rows, x, y) === "~" ||
+    Boolean(waterRows && tileAt(waterRows, x, y) === "~");
 
   const visited = new Set();
   const finish = (reachable, reason) => ({
@@ -60,6 +75,14 @@ export function analyzeReachability(rawRows, options = {}) {
     const char = tileAt(rows, x, y);
 
     if (char === "G" || char === "=") {
+      return true;
+    }
+
+    if (char === "Y") {
+      return !push;
+    }
+
+    if (!swim && waterAt(x, y)) {
       return true;
     }
 
@@ -104,7 +127,7 @@ export function analyzeReachability(rawRows, options = {}) {
       // Платформы над ямой — тоже опора: на них можно стоять
       const isFloatingPlatform = FLOATING_PLATFORMS.has(char);
       // Якорь крюка висит в воздухе и соединяет берега пропасти
-      const isAnchor = char === "A";
+      const isAnchor = char === "A" && hook;
 
       if (
         !hasSupportBelow(rows, x, y) &&

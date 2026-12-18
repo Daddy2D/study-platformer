@@ -8,7 +8,10 @@ import {
   generateLabyrinthLevel
 } from "../src/core/labyrinth-generator.js";
 import { validateLevelRows } from "../src/core/level-format.js";
-import { isFinishReachable } from "../src/core/level-reach.js";
+import {
+  analyzeReachability,
+  isFinishReachable
+} from "../src/core/level-reach.js";
 
 function count(rows, char) {
   return rows.join("").split(char).length - 1;
@@ -247,6 +250,111 @@ describe("генератор лабиринта", () => {
 
     expect(lockedCount).toBeGreaterThan(0);
   });
+
+  it("кристаллы открывают способности и запирают путь", () => {
+    let pushLevels = 0;
+    let swimLevels = 0;
+
+    for (let seed = 1; seed <= 36; seed++) {
+      const level = generateLabyrinthLevel({ seed });
+      const { rows, water, abilities, metrics } = level;
+      const check = validateLevelRows(rows, water);
+
+      expect(check.errors, `сид ${seed}`).toEqual([]);
+      expect(check.warnings, `сид ${seed}`).toEqual([]);
+      expect(Array.isArray(metrics.abilityGates), `сид ${seed}`).toBe(true);
+      expect(abilities, `сид ${seed}`).toBeTruthy();
+
+      const gateAbilities = metrics.abilityGates.map(gate => gate.ability);
+      expect(new Set(gateAbilities).size, `сид ${seed}`).toBe(
+        gateAbilities.length
+      );
+
+      for (const gate of metrics.abilityGates) {
+        expect(abilities[gate.ability], `сид ${seed}`).toBe(false);
+        expect(
+          rows[gate.crystal.y][gate.crystal.x],
+          `сид ${seed} кристалл`
+        ).toBe(gate.ability === "push" ? "1" : "2");
+
+        if (gate.ability === "push") {
+          expect(rows[gate.gate.y][gate.gate.x], `сид ${seed}`).toBe("Y");
+          expect(
+            rows[gate.gate.y - 1][gate.gate.x],
+            `сид ${seed} потолок`
+          ).toBe("G");
+        } else if (gate.ability === "swim") {
+          expect(water[gate.gate.y][gate.gate.x], `сид ${seed}`).toBe("~");
+          expect(water[gate.gate.y - 1][gate.gate.x], `сид ${seed}`).toBe("~");
+        }
+      }
+
+      if (gateAbilities.includes("push")) pushLevels++;
+      if (gateAbilities.includes("swim")) swimLevels++;
+
+      if (gateAbilities.length > 0) {
+        const locked = analyzeReachability(rows, {
+          jumpRise: 2,
+          abilities,
+          water,
+          full: true
+        });
+
+        expect(locked.reachable, `сид ${seed}`).toBe(false);
+
+        const owned = { ...abilities };
+        let solved = false;
+
+        for (let step = 0; step < 4; step++) {
+          const result = analyzeReachability(rows, {
+            jumpRise: 2,
+            abilities: owned,
+            water,
+            full: true
+          });
+
+          if (result.reachable) {
+            solved = true;
+            break;
+          }
+
+          let gained = false;
+
+          for (const gate of metrics.abilityGates) {
+            if (owned[gate.ability]) {
+              continue;
+            }
+
+            const picked = result.visited.some(
+              cell =>
+                cell.x === gate.crystal.x && cell.y === gate.crystal.y
+            );
+
+            if (picked) {
+              owned[gate.ability] = true;
+              gained = true;
+            }
+          }
+
+          if (!gained) {
+            break;
+          }
+        }
+
+        expect(solved, `сид ${seed}`).toBe(true);
+      } else {
+        expect(abilities).toEqual({
+          push: true,
+          swim: true,
+          hook: true,
+          glide: true
+        });
+      }
+    }
+
+    expect(pushLevels).toBeGreaterThan(0);
+    expect(swimLevels).toBeGreaterThan(0);
+  }, 30000);
 
   it("все стили и биомы дают проходимые карты без предупреждений", () => {
     const pairs = [

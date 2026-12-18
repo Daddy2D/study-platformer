@@ -19,3 +19,15 @@
       исправлен выбор биома (`LEVEL_BIOMES` из `level-format.js`).
 - [x] Браузер: генерация 80×40 (лес, пещеры, сложный), проверка «всё хорошо», сохранение,
       «Другой сид», запуск в игре; lint/тесты (481) / build / build:offline.
+
+## Итерация 3 — выполнено
+
+- [x] RED→GREEN: `level-reach` — `options.abilities`/`options.water` (Y, вода, якорь);
+  `labyrinth-generator` — замки способностей с кристаллами и прогрессией.
+- [x] `src/core/labyrinth-generator.js`: `abilities` в результате, слой воды, замки
+  `key`/`push`/`swim` на критических горизонтальных рёбрах, `metrics.abilityGates`.
+- [x] `src/editor/editor.js`: передача `water`/`abilities` в `applyGrid` и шаблон
+  «Демо-лабиринт 64×40»; строка метрик показывает замки способностей.
+- [x] Браузер: реальное прохождение замков «Толчок» (seed 35) и «Плавание» (seed 22),
+  снятие галочек способностей и сохранение в уровне.
+- [x] lint, тесты (485), build, build:offline, коммит/push, `plat_reliz.zip`.

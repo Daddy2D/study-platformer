@@ -820,7 +820,11 @@ function createDemoLabyrinthTemplate() {
     name: "Демо-лабиринт 64×40"
   });
 
-  return generated.rows.map(row => row.split(""));
+  return {
+    rows: generated.rows.map(row => row.split("")),
+    water: generated.water,
+    abilities: generated.abilities
+  };
 }
 
 const TEMPLATES = {
@@ -934,7 +938,7 @@ function generateLabyrinthFromEditor() {
     levelNote,
     levelPack,
     generated.water,
-    null,
+    generated.abilities,
     false
   );
 
@@ -951,9 +955,15 @@ function generateLabyrinthFromEditor() {
   const styleLabel = LABYRINTH_STYLE_LABELS[generated.style] || generated.style;
   const complexityLabel =
     LABYRINTH_COMPLEXITY_LABELS[generated.complexity] || generated.complexity;
+  const gateNames = generated.metrics.abilityGates.map(gate =>
+    gate.ability === "push" ? "Толчок" : "Плавание"
+  );
+  const gateNote = gateNames.length > 0
+    ? ` Замки: ${gateNames.join(", ")}.`
+    : "";
 
   labyrinthInfo.textContent =
-    `Готово: ${summary}. Стиль: ${styleLabel}, сложность: ${complexityLabel}.`;
+    `Готово: ${summary}. Стиль: ${styleLabel}, сложность: ${complexityLabel}.${gateNote}`;
   showToast(
     `Лабиринт ${generated.width}×${generated.height} готов. ${summary}.`,
     "success"
@@ -984,15 +994,22 @@ function applyTemplate() {
   redoStack = [];
   levelId = null;
 
+  const built = template.build();
+  const isFull = built && !Array.isArray(built);
+  const builtGrid = isFull ? built.rows : built;
+
   applyGrid(
-    rowsToStrings(template.build()),
+    rowsToStrings(builtGrid),
     template.label,
     null,
     true,
     template.biome || "grass",
     levelAuthor,
     levelNote,
-    levelPack
+    levelPack,
+    isFull ? built.water || null : null,
+    isFull ? built.abilities || null : null,
+    false
   );
 
   loadSelect.value = "";

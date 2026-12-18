@@ -9,6 +9,65 @@ function reachable(rows) {
 }
 
 describe("isFinishReachable", () => {
+  it("толкаемый блок Y не пускает без Толчка", () => {
+    const rows = [
+      "..........",
+      ".P...Y..X.",
+      "GGGGGGGGGG",
+      "GGGGGGGGGG"
+    ];
+
+    expect(
+      isFinishReachable(rows, { abilities: { push: false } }).reachable
+    ).toBe(false);
+    expect(
+      isFinishReachable(rows, { abilities: { push: true } }).reachable
+    ).toBe(true);
+    expect(isFinishReachable(rows).reachable).toBe(true);
+  });
+
+  it("вода не пропускает без Плавания", () => {
+    const rows = [
+      "..........",
+      ".P.......X",
+      "GGGGGGGGGG",
+      "GGGGGGGGGG"
+    ];
+    const water = [
+      "..........",
+      "....~.....",
+      "..........",
+      ".........."
+    ];
+
+    expect(
+      isFinishReachable(rows, { water, abilities: { swim: false } }).reachable
+    ).toBe(false);
+    expect(
+      isFinishReachable(rows, { water, abilities: { swim: true } }).reachable
+    ).toBe(true);
+    expect(isFinishReachable(rows).reachable).toBe(true);
+  });
+
+  it("якорь крюка не работает без Крюка", () => {
+    const rows = [
+      "........................",
+      "........................",
+      "............A...........",
+      ".P....................X.",
+      "GGGGGGGG........GGGGGGGG",
+      "GGGGGGGG........GGGGGGGG"
+    ];
+
+    expect(isFinishReachable(rows).reachable).toBe(true);
+    expect(
+      isFinishReachable(rows, { abilities: { hook: false } }).reachable
+    ).toBe(false);
+    expect(
+      isFinishReachable(rows, { abilities: { hook: true } }).reachable
+    ).toBe(true);
+  });
+
   it("находит финиш на ровной земле", () => {
     const rows = [
       "..........",
