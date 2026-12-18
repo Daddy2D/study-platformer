@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кто играет? — StudyPlatformer</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Кто играет?</h1>
+    </div>
+    <div class="top-note">
+      Профили хранятся только в этом браузере
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <p id="introText" class="intro-text"></p>
+      <p id="legacyNote" class="notice" hidden>
+        На компьютере уже есть сохранения. Они перейдут первому созданному профилю.
+      </p>
+    </section>
+
+    <section id="profiles" class="profiles" aria-live="polite"></section>
+
+    <p class="footnote">
+      PIN — это простой замок от случайного входа. Он хранится на этом компьютере.
+      Не используй фамилию: достаточно ника или имени.
+    </p>
+  </main>
+
+  <dialog id="pinDialog" class="modal" aria-labelledby="pinTitle">
+    <div class="modal-card pin-card">
+      <button id="pinClose" type="button" class="modal-close" aria-label="Закрыть">×</button>
+      <div class="pin-head">
+        <canvas id="pinAvatar" class="avatar-large" width="96" height="96" aria-hidden="true"></canvas>
+        <div class="pin-titles">
+          <p id="pinEyebrow" class="eyebrow">Вход</p>
+          <h2 id="pinTitle">Имя</h2>
+          <p id="pinHint" class="hint">Введи PIN из 4 цифр.</p>
+        </div>
+      </div>
+
+      <div id="pinDots" class="pin-dots" aria-label="Введено цифр: 0">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <p id="pinError" class="form-error" role="alert"></p>
+
+      <div id="keypad" class="keypad">
+        <button type="button" data-digit="1">1</button>
+        <button type="button" data-digit="2">2</button>
+        <button type="button" data-digit="3">3</button>
+        <button type="button" data-digit="4">4</button>
+        <button type="button" data-digit="5">5</button>
+        <button type="button" data-digit="6">6</button>
+        <button type="button" data-digit="7">7</button>
+        <button type="button" data-digit="8">8</button>
+        <button type="button" data-digit="9">9</button>
+        <button type="button" data-action="backspace" class="keypad-small">Стереть</button>
+        <button type="button" data-digit="0">0</button>
+        <button type="button" data-action="clear" class="keypad-small">Сброс</button>
+      </div>
+
+      <button id="pinCancelBtn" type="button" class="wide">Отмена</button>
+    </div>
+  </dialog>
+
+  <dialog id="createDialog" class="modal" aria-labelledby="createTitle">
+    <form id="createForm" class="modal-card" novalidate>
+      <button id="createClose" type="button" class="modal-close" aria-label="Закрыть">×</button>
+      <h2 id="createTitle">Новый игрок</h2>
+      <p id="createLegacyNote" class="notice" hidden>
+        На компьютере есть старые сохранения — они перейдут в этот профиль.
+      </p>
+      <label class="field">
+        <span>Имя или ник</span>
+        <input id="createName" type="text" maxlength="20" autocomplete="off" placeholder="Например, Артём">
+      </label>
+      <label class="field">
+        <span>PIN — 4 цифры</span>
+        <input id="createPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+      </label>
+      <label class="field">
+        <span>Повтори PIN</span>
+        <input id="createPinRepeat" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+      </label>
+      <p id="createError" class="form-error" role="alert"></p>
+      <div class="modal-actions">
+        <button id="createCancelBtn" type="button">Отмена</button>
+        <button type="submit" class="primary">Создать</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="editDialog" class="modal" aria-labelledby="editTitle">
+    <form id="editForm" class="modal-card" novalidate>
+      <button id="editClose" type="button" class="modal-close" aria-label="Закрыть">×</button>
+      <h2 id="editTitle">Изменить профиль</h2>
+      <div class="edit-head">
+        <canvas id="editAvatar" class="avatar-large" width="96" height="96" aria-hidden="true"></canvas>
+        <p id="editSubtitle" class="hint"></p>
+      </div>
+      <label class="field">
+        <span>Новое имя</span>
+        <input id="editName" type="text" maxlength="20" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Новый PIN (можно не менять)</span>
+        <input id="editPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Оставь пустым">
+      </label>
+      <label class="field">
+        <span>Повтори новый PIN</span>
+        <input id="editPinRepeat" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Оставь пустым">
+      </label>
+      <p id="editError" class="form-error" role="alert"></p>
+      <div class="modal-actions">
+        <button id="editCancelBtn" type="button">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="deleteDialog" class="modal" aria-labelledby="deleteTitle">
+    <div class="modal-card">
+      <h2 id="deleteTitle">Удалить профиль?</h2>
+      <p id="deleteText" class="delete-text"></p>
+      <p class="hint">Это действие нельзя отменить.</p>
+      <div class="modal-actions">
+        <button id="deleteCancelBtn" type="button">Отмена</button>
+        <button id="deleteConfirmBtn" type="button" class="danger">Удалить</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/accounts-main.js"></script>
+</body>
+</html>

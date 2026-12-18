@@ -6,6 +6,7 @@
 // классика, паки и свои уровни жили по-прежнему.
 
 import { ABILITY_IDS } from "../data/abilities.js";
+import { readStorage, writeStorage } from "./storage.js";
 import { UPGRADE_BY_ID, UPGRADE_IDS } from "../data/shop.js";
 import { findWorld, getWorldLevel } from "../data/worlds.js";
 
@@ -139,26 +140,17 @@ export function sanitizeProfile(raw) {
 }
 
 export function loadProfile() {
-  try {
-    const raw = localStorage.getItem(PROFILE_KEY);
+  const raw = readStorage(PROFILE_KEY, null);
 
-    if (!raw) {
-      return createEmptyProfile();
-    }
-
-    return sanitizeProfile(JSON.parse(raw));
-  } catch {
+  if (!raw) {
     return createEmptyProfile();
   }
+
+  return sanitizeProfile(raw);
 }
 
 export function saveProfile(profile) {
-  try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(sanitizeProfile(profile)));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeStorage(PROFILE_KEY, sanitizeProfile(profile));
 }
 
 export function cloneProfile(profile) {

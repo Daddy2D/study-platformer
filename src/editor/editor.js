@@ -15,6 +15,7 @@ import {
   normalizeAbilityFlags
 } from "../data/abilities.js";
 import { analyzeReachability } from "../core/level-reach.js";
+import { ensureAccountSession } from "../core/account-session.js";
 import {
   sanitizeLevel,
   getCustomLevels,
@@ -2827,6 +2828,7 @@ window.addEventListener("beforeunload", event => {
 // ЗАПУСК
 // ============================================
 
+if (ensureAccountSession()) {
 buildPalette();
 buildTemplateOptions();
 refreshLoadOptions();
@@ -2861,3 +2863,4 @@ updateUndoButtons();
 updateSelectionButtons();
 updateSelectionInfo();
 drawMiniMap();
+}

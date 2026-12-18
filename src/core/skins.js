@@ -172,14 +172,18 @@ export function normalizeSkin(raw) {
   };
 }
 
-export function getSkins() {
-  const stored = readStorage(SKIN_STORAGE_KEY, []);
+export function getSkinsForAccount(accountId) {
+  const stored = readStorage(SKIN_STORAGE_KEY, [], accountId);
 
   if (!Array.isArray(stored)) {
     return [];
   }
 
   return stored.map(normalizeSkin);
+}
+
+export function getSkins() {
+  return getSkinsForAccount(undefined);
 }
 
 export function getSkin(id) {
@@ -249,4 +253,14 @@ export function setActiveSkinId(id) {
 export function getActiveSkin() {
   const id = getActiveSkinId();
   return id === ORIGINAL_SKIN_ID ? null : getSkin(id);
+}
+
+export function getActiveSkinForAccount(accountId) {
+  const raw = readStorage(ACTIVE_SKIN_STORAGE_KEY, ORIGINAL_SKIN_ID, accountId);
+
+  if (typeof raw !== "string" || raw === ORIGINAL_SKIN_ID) {
+    return null;
+  }
+
+  return getSkinsForAccount(accountId).find(skin => skin.id === raw) || null;
 }

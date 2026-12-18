@@ -83,6 +83,11 @@ import {
 import { enterHub, updateHub } from "./hub.js";
 import { activateHubObject } from "./hub-data.js";
 import { advanceDialogue, isDialogueOpen, openDialogue } from "./dialogue.js";
+import { getAccount, getActiveAccountId } from "../core/accounts.js";
+import {
+  ensureAccountSession,
+  switchPlayer
+} from "../core/account-session.js";
 import {
   startAbilityCelebration,
   stepAbilityCelebration
@@ -160,7 +165,11 @@ function rebuildUi() {
           ? "Начать заново"
           : "Продолжить";
 
+    const account = getAccount(getActiveAccountId());
+    const player = account ? `Игрок: ${account.name} · ` : "";
+
     state.uiMessage =
+      `${player}` +
       `Своих уровней: ${getVisibleCustomLevels().length}` +
       ` · готовых: ${overview.completed}/${overview.totalLevels}` +
       ` · ★ ${overview.stars}/${overview.maxStars}`;
@@ -176,6 +185,7 @@ function rebuildUi() {
       { action: "settings", label: "Настройки уровней" },
       { action: "editor", label: "Редактор уровней" },
       { action: "skins", label: "Скины героя" },
+      { action: "changeAccount", label: "Сменить игрока" },
       { action: "sound", label: "Звук" }
     ];
 
@@ -775,6 +785,11 @@ function activateButton(button) {
 
   if (button.action === "skins") {
     window.location.href = "skin.html";
+    return;
+  }
+
+  if (button.action === "changeAccount") {
+    switchPlayer("index.html");
     return;
   }
 
@@ -1553,6 +1568,7 @@ function updateGame() {
 // ============================================
 
 // Пак «Серьёзные» ставится при первом запуске. «Испытания» временно убраны.
+if (ensureAccountSession()) {
 installSeriousPack();
 
 state.profile = loadProfile();
@@ -1628,3 +1644,4 @@ function gameLoop(now) {
 }
 
 requestAnimationFrame(gameLoop);
+}

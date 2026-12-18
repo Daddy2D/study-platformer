@@ -25,6 +25,7 @@ import {
   SKIN_CODE_EXAMPLES,
   runSkinCode
 } from "../core/skin-code.js";
+import { ensureAccountSession } from "../core/account-session.js";
 
 const skinNameInput = document.getElementById("skinName");
 const activeInfo = document.getElementById("activeInfo");
@@ -1069,6 +1070,7 @@ function initEvents() {
 
 // ---------- Запуск ----------
 
+if (ensureAccountSession()) {
 renderPalette();
 initTemplates();
 initExampleSelect();
@@ -1094,3 +1096,4 @@ drawGrid();
 updateUndoButtons();
 renderSkinList();
 requestAnimationFrame(previewLoop);
+}

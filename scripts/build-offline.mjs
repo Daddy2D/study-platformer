@@ -1,7 +1,7 @@
 // ============================================
 // СБОРКА ДЛЯ РАЗДАЧИ (file://)
 // ============================================
-// Делает самодостаточные HTML-файлы: игра, редактор, настройки и скины.
+// Делает самодостаточные HTML-файлы: игра, редактор, настройки, скины и выбор игрока.
 // Скрипты собраны в один обычный (не модульный) файл, стили и картинки
 // вложены внутрь. Такой комплект открывается двойным щелчком по
 // index.html без сервера и без установки чего-либо.
@@ -26,7 +26,8 @@ const PAGES = [
   { html: "index.html", entry: "src/main.js", css: null, tokens: true },
   { html: "editor.html", entry: "src/editor-main.js", css: "src/styles/editor.css" },
   { html: "settings.html", entry: "src/settings-main.js", css: "src/styles/settings.css" },
-  { html: "skin.html", entry: "src/skin-main.js", css: "src/styles/skins.css" }
+  { html: "skin.html", entry: "src/skin-main.js", css: "src/styles/skins.css" },
+  { html: "accounts.html", entry: "src/accounts-main.js", css: "src/styles/accounts.css" }
 ];
 
 // Картинки превращаем в data URL: игра не зависит от папки sprites
@@ -110,7 +111,7 @@ async function main() {
 
     html = html.replace(
       /<script type="module" src="[^"]+"><\/script>/,
-      `<script>\n${script}\n</script>`
+      () => `<script>\n${script}\n</script>`
     );
 
     if (html === before) {
@@ -130,7 +131,7 @@ async function main() {
 
       html = html.replace(
         "</head>",
-        `  <style>\n${styles}\n</style>\n</head>`
+        () => `  <style>\n${styles}\n</style>\n</head>`
       );
     }
 
@@ -167,6 +168,7 @@ async function main() {
       "1. Распакуй папку целиком.",
       "2. Открой index.html двойным щелчком.",
       "3. Редактор уровней, настройки и скины героя открываются из меню игры.",
+      "4. При первом запуске игра попросит создать профиль и придумать PIN из 4 цифр.",
       "",
       "Рядом лежит Серьёзные.json — длинный уровень «Долина мостов»:",
       "он уже стоит в игре, в «Моих уровнях» группой «Серьёзные».",

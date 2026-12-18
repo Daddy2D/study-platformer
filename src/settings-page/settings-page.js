@@ -17,6 +17,7 @@ import {
 } from "../core/storage.js";
 import { LEVELS, LEVEL_NAMES, LEVEL_META, LEVEL_BOSS_TYPES } from "../data/levels/index.js";
 import { createBossPreview } from "./boss-preview.js";
+import { ensureAccountSession } from "../core/account-session.js";
 
 // ============================================
 // СТРАНИЦА НАСТРОЕК УРОВНЕЙ
@@ -581,9 +582,11 @@ window.addEventListener("beforeunload", event => {
   event.returnValue = "";
 });
 
+if (ensureAccountSession()) {
 buildFields();
 buildPresets();
 buildBossPresets();
 setupBossIdentity();
 populateLevels();
 loadSelectedLevel();
+}

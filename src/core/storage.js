@@ -9,6 +9,10 @@ import {
 import { sanitizeSettingsOverrides } from "./settings.js";
 import { MUSIC_MOODS } from "./music.js";
 import { normalizeAbilityFlags } from "../data/abilities.js";
+import {
+  getActiveAccountId,
+  scopedStorageKey
+} from "./accounts.js";
 
 // ============================================
 // ХРАНИЛИЩЕ ДАННЫХ
@@ -35,13 +39,18 @@ export const MAX_LEVEL_WIDTH = LEVEL_LIMITS.maxWidth;
 export const MAX_LEVEL_HEIGHT = LEVEL_LIMITS.maxHeight;
 export const CUSTOM_LEVEL_BIOMES = LEVEL_BIOMES;
 
-export function readStorage(key, fallback) {
+function resolveStorageKey(key, accountId) {
+  const id = accountId === undefined ? getActiveAccountId() : accountId;
+  return scopedStorageKey(key, id);
+}
+
+export function readStorage(key, fallback, accountId) {
   if (typeof localStorage === "undefined") {
     return fallback;
   }
 
   try {
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(resolveStorageKey(key, accountId));
 
     if (!raw) {
       return fallback;
@@ -54,16 +63,33 @@ export function readStorage(key, fallback) {
   }
 }
 
-export function writeStorage(key, value) {
+export function writeStorage(key, value, accountId) {
   if (typeof localStorage === "undefined") {
     return false;
   }
 
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(
+      resolveStorageKey(key, accountId),
+      JSON.stringify(value)
+    );
     return true;
   } catch (error) {
     console.warn("Не удалось сохранить в localStorage:", error);
+    return false;
+  }
+}
+
+export function removeStorage(key, accountId) {
+  if (typeof localStorage === "undefined") {
+    return false;
+  }
+
+  try {
+    localStorage.removeItem(resolveStorageKey(key, accountId));
+    return true;
+  } catch (error) {
+    console.warn("Не удалось удалить из localStorage:", error);
     return false;
   }
 }
@@ -533,11 +559,5 @@ export function getEditorDraft() {
 }
 
 export function clearEditorDraft() {
-  try {
-    localStorage.removeItem(STORAGE_KEYS.editorDraft);
-    return true;
-  } catch (error) {
-    console.warn("Не удалось удалить черновик редактора:", error);
-    return false;
-  }
+  return removeStorage(STORAGE_KEYS.editorDraft);
 }
