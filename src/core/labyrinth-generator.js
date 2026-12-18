@@ -1,10 +1,10 @@
 // ============================================
-// ГЕНЕРАТОР ЛАБИРИНТА 64×40
+// ГЕНЕРАТОР ЛАБИРИНТА 64×40 (и других размеров до 120×40)
 // ============================================
-// Строит граф комнат (6×5), добавляет петли, выбирает старт и финиш
+// Строит граф комнат, добавляет петли, выбирает старт и финиш
 // в самых далёких комнатах и переносит граф на карту: стены с проёмами,
-// полы, лестницы в шахтах, факелы-ориентиры не нужны — демо-уровень
-// для проверки нелинейной планировки.
+// полы, лестницы в шахтах, комнатные шаблоны под стиль биома
+// (колонны, уступы, террасы, лёд, факелы-ориентиры).
 // Всё детерминировано сидом: один сид — одна и та же карта.
 
 import { isFinishReachable } from "./level-reach.js";
@@ -15,6 +15,137 @@ export const LABYRINTH_WIDTH = 64;
 export const LABYRINTH_HEIGHT = 40;
 export const ROOM_COLUMNS = 6;
 export const ROOM_FLOORS = 5;
+
+export const LABYRINTH_STYLES = [
+  "meadow",
+  "forest",
+  "caves",
+  "snow",
+  "sky",
+  "castle",
+  "storm"
+];
+
+export const LABYRINTH_STYLE_LABELS = {
+  meadow: "Поляны",
+  forest: "Лес",
+  caves: "Пещеры",
+  snow: "Снега",
+  sky: "Небеса",
+  castle: "Замок",
+  storm: "Гроза"
+};
+
+export const LABYRINTH_COMPLEXITIES = ["easy", "normal", "hard"];
+
+export const LABYRINTH_COMPLEXITY_LABELS = {
+  easy: "Спокойный",
+  normal: "Обычный",
+  hard: "Сложный"
+};
+
+export const LABYRINTH_SIZES = [
+  { width: 48, height: 32, label: "Компактный 48×32" },
+  { width: 64, height: 40, label: "Стандартный 64×40" },
+  { width: 80, height: 40, label: "Большой 80×40" }
+];
+
+const STYLE_BY_BIOME = {
+  grass: "meadow",
+  forest: "forest",
+  caves: "caves",
+  snow: "snow",
+  sky: "sky",
+  castle: "castle",
+  storm: "storm"
+};
+
+const COMPLEXITY_RULES = {
+  easy: { loopRatio: 0.1, minLoops: 3, enemyFactor: 0.7 },
+  normal: { loopRatio: 0.18, minLoops: 4, enemyFactor: 1 },
+  hard: { loopRatio: 0.26, minLoops: 6, enemyFactor: 1.3 }
+};
+
+const STYLE_RULES = {
+  meadow: {
+    features: [
+      ["open", 35],
+      ["pillars", 25],
+      ["ledges", 25],
+      ["terrace", 15]
+    ],
+    iceChance: 0,
+    torchChance: 0.15,
+    stormTorches: false
+  },
+  forest: {
+    features: [
+      ["open", 25],
+      ["pillars", 35],
+      ["ledges", 25],
+      ["terrace", 15]
+    ],
+    iceChance: 0,
+    torchChance: 0.25,
+    stormTorches: false
+  },
+  caves: {
+    features: [
+      ["open", 20],
+      ["pillars", 40],
+      ["ledges", 25],
+      ["terrace", 15]
+    ],
+    iceChance: 0,
+    torchChance: 0.55,
+    stormTorches: false
+  },
+  snow: {
+    features: [
+      ["open", 35],
+      ["pillars", 20],
+      ["ledges", 30],
+      ["terrace", 15]
+    ],
+    iceChance: 0.55,
+    torchChance: 0.2,
+    stormTorches: false
+  },
+  sky: {
+    features: [
+      ["open", 40],
+      ["pillars", 20],
+      ["ledges", 30],
+      ["terrace", 10]
+    ],
+    iceChance: 0,
+    torchChance: 0.15,
+    stormTorches: false
+  },
+  castle: {
+    features: [
+      ["open", 15],
+      ["pillars", 40],
+      ["ledges", 25],
+      ["terrace", 20]
+    ],
+    iceChance: 0,
+    torchChance: 0.5,
+    stormTorches: false
+  },
+  storm: {
+    features: [
+      ["open", 25],
+      ["pillars", 35],
+      ["ledges", 25],
+      ["terrace", 15]
+    ],
+    iceChance: 0,
+    torchChance: 1,
+    stormTorches: true
+  }
+};
+
 const ROOM_STEP = 10;
 const ROOM_INTERIOR_WIDTH = 9;
 const FLOOR_HEIGHT = 8;
@@ -49,6 +180,21 @@ function shuffle(list, random) {
   return result;
 }
 
+function pickWeighted(entries, random) {
+  const total = entries.reduce((sum, entry) => sum + entry[1], 0);
+  let roll = random() * total;
+
+  for (const [value, weight] of entries) {
+    roll -= weight;
+
+    if (roll <= 0) {
+      return value;
+    }
+  }
+
+  return entries[entries.length - 1][0];
+}
+
 function edgeKey(a, b) {
   return a < b ? `${a}-${b}` : `${b}-${a}`;
 }
@@ -73,7 +219,7 @@ function roomOf(index, columns) {
   };
 }
 
-function buildRoomGraph(columns, floors, random) {
+function buildRoomGraph(columns, floors, random, complexity) {
   const nodes = columns * floors;
   const edgeKeys = new Set();
   const edges = [];
@@ -115,7 +261,7 @@ function buildRoomGraph(columns, floors, random) {
     stack.push(next);
   }
 
-  // Добавляем петли: ~18% от числа комнат (минимум 4).
+  // Добавляем петли: доля от числа комнат зависит от сложности.
   const allPossible = [];
 
   for (let index = 0; index < nodes; index++) {
@@ -134,7 +280,11 @@ function buildRoomGraph(columns, floors, random) {
     allPossible.filter(edge => !edgeKeys.has(edgeKey(edge.a, edge.b))),
     random
   );
-  const targetLoops = Math.max(4, Math.round(nodes * 0.18));
+  const rules = COMPLEXITY_RULES[complexity];
+  const targetLoops = Math.max(
+    rules.minLoops,
+    Math.round(nodes * rules.loopRatio)
+  );
 
   for (let index = 0; index < Math.min(targetLoops, extra.length); index++) {
     addEdge(extra[index].a, extra[index].b);
@@ -191,6 +341,30 @@ function buildPath(parent, finish) {
   return path.reverse();
 }
 
+function reachableWithoutEdge(start, adjacency, skipA, skipB) {
+  const visited = new Set([start]);
+  const queue = [start];
+
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head];
+
+    for (const next of adjacency[current]) {
+      const isSkipped =
+        (current === skipA && next === skipB) ||
+        (current === skipB && next === skipA);
+
+      if (isSkipped || visited.has(next)) {
+        continue;
+      }
+
+      visited.add(next);
+      queue.push(next);
+    }
+  }
+
+  return visited;
+}
+
 function createGrid(width, height) {
   return Array.from({ length: height }, () => new Array(width).fill("."));
 }
@@ -198,9 +372,12 @@ function createGrid(width, height) {
 function floorsAndColumns(width, height) {
   const columns = Math.max(
     3,
-    Math.min(ROOM_COLUMNS, Math.floor((width - 4) / ROOM_STEP))
+    Math.min(12, Math.floor((width - 3) / ROOM_STEP))
   );
-  const floors = Math.max(2, Math.min(ROOM_FLOORS, Math.floor(height / FLOOR_HEIGHT)));
+  const floors = Math.max(
+    2,
+    Math.min(ROOM_FLOORS, Math.floor(height / FLOOR_HEIGHT))
+  );
 
   return { columns, floors };
 }
@@ -219,19 +396,27 @@ function wallXFor(roomColumn) {
 }
 
 function cellIsFree(grid, x, y) {
-  return y >= 0 && y < grid.length && x >= 0 && x < grid[y].length && grid[y][x] === ".";
+  return (
+    y >= 0 &&
+    y < grid.length &&
+    x >= 0 &&
+    x < grid[y].length &&
+    grid[y][x] === "."
+  );
 }
 
-function freeFloorCells(grid, floor, columns, roomColumn) {
+function floorSupports(grid, floorY, x) {
+  const tile = grid[floorY]?.[x];
+  return tile === "G" || tile === "=";
+}
+
+function freeFloorCells(grid, floor, roomColumn) {
   const floorY = floorYAt(grid.length, floor);
   const range = roomInteriorRange(roomColumn);
   const result = [];
 
   for (let x = range.start; x <= range.end; x++) {
-    if (
-      cellIsFree(grid, x, floorY - 1) &&
-      grid[floorY]?.[x] === "G"
-    ) {
+    if (cellIsFree(grid, x, floorY - 1) && floorSupports(grid, floorY, x)) {
       result.push({ x, y: floorY - 1 });
     }
   }
@@ -248,6 +433,178 @@ function occupyCell(grid, x, y, char) {
   return true;
 }
 
+function canPlaceSolid(grid, x, floorY, heightCells) {
+  for (let dy = 1; dy <= heightCells; dy++) {
+    if (!cellIsFree(grid, x, floorY - dy)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function placeSolid(grid, x, floorY, heightCells) {
+  for (let dy = 1; dy <= heightCells; dy++) {
+    grid[floorY - dy][x] = "G";
+  }
+}
+
+function addRoomTemplate(grid, options) {
+  const {
+    floorY,
+    range,
+    random,
+    rules,
+    isEdgeRoom,
+    ladderColumns
+  } = options;
+  const features = options.features;
+  const kind = isEdgeRoom
+    ? "open"
+    : pickWeighted(rules.features, random);
+  const localIsSafe = local => {
+    const x = range.start + local;
+
+    for (const ladderX of ladderColumns) {
+      if (Math.abs(x - ladderX) <= 1) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+  const localsFor = list => list.every(localIsSafe);
+  const localX = local => range.start + local;
+  const addTopCoins = (locals, count) => {
+    for (const local of shuffle(locals, random).slice(0, count)) {
+      const x = localX(local);
+
+      if (occupyCell(grid, x, floorY - 3, "C")) {
+        features.featureCoins++;
+      }
+    }
+  };
+
+  if (kind === "pillars") {
+    const candidates = shuffle(
+      [2, 3, 4, 5, 6].filter(localIsSafe),
+      random
+    );
+    const count = random() < 0.4 ? 2 : 1;
+    let placed = 0;
+
+    for (const local of candidates.slice(0, count)) {
+      const x = localX(local);
+
+      if (!canPlaceSolid(grid, x, floorY, 2)) {
+        continue;
+      }
+
+      placeSolid(grid, x, floorY, 2);
+      placed++;
+
+      if (random() < 0.6) {
+        addTopCoins([local], 1);
+      }
+    }
+
+    if (placed > 0) {
+      features.pillars++;
+      return;
+    }
+  } else if (kind === "ledges") {
+    const width = random() < 0.5 ? 2 : 3;
+    const starts = [2, 3, 4, 5, 6].filter(local => {
+      for (let offset = 0; offset < width; offset++) {
+        if (!localIsSafe(local + offset) || local + offset > 6) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+    const startLocal = shuffle(starts, random)[0];
+
+    if (startLocal !== undefined) {
+      const locals = [];
+
+      for (let offset = 0; offset < width; offset++) {
+        locals.push(startLocal + offset);
+      }
+
+      if (locals.every(local => canPlaceSolid(grid, localX(local), floorY, 2))) {
+        for (const local of locals) {
+          placeSolid(grid, localX(local), floorY, 2);
+        }
+
+        features.ledges++;
+        addTopCoins(locals, width === 2 ? 1 : 2);
+        return;
+      }
+    }
+  } else if (kind === "terrace") {
+    const lowLocals = random() < 0.5 ? [2, 3] : [5, 6];
+    const highLocals =
+      lowLocals[0] === 2 ? [4, 5] : [3, 4];
+    const allLocals = [...lowLocals, ...highLocals];
+
+    if (
+      localsFor(allLocals) &&
+      lowLocals.every(local => canPlaceSolid(grid, localX(local), floorY, 1)) &&
+      highLocals.every(local => canPlaceSolid(grid, localX(local), floorY, 2))
+    ) {
+      for (const local of lowLocals) {
+        placeSolid(grid, localX(local), floorY, 1);
+      }
+
+      for (const local of highLocals) {
+        placeSolid(grid, localX(local), floorY, 2);
+      }
+
+      features.terraces++;
+      addTopCoins(highLocals, 1);
+      return;
+    }
+  }
+
+  features.open++;
+}
+
+function addRoomIce(grid, floorY, range, random, features) {
+  const length = randInt(random, 2, 4);
+  const startLocal = randInt(random, 2, 6 - length + 1);
+  let placed = 0;
+
+  for (let offset = 0; offset < length; offset++) {
+    const x = range.start + startLocal + offset;
+
+    if (grid[floorY]?.[x] === "G") {
+      grid[floorY][x] = "=";
+      placed++;
+    }
+  }
+
+  features.iceCells += placed;
+}
+
+function addRoomTorches(grid, floorY, range, random, count, features) {
+  const candidates = [];
+
+  for (let local = 1; local <= 7; local++) {
+    const x = range.start + local;
+
+    if (cellIsFree(grid, x, floorY - 1)) {
+      candidates.push(x);
+    }
+  }
+
+  for (const x of shuffle(candidates, random).slice(0, count)) {
+    if (occupyCell(grid, x, floorY - 1, "t")) {
+      features.torches++;
+    }
+  }
+}
+
 export function generateLabyrinthLevel(options = {}) {
   const width = Number.isInteger(options.width)
     ? Math.min(120, Math.max(44, options.width))
@@ -258,14 +615,29 @@ export function generateLabyrinthLevel(options = {}) {
   const seed = Number.isFinite(Number(options.seed))
     ? Math.trunc(Number(options.seed))
     : DEMO_LABYRINTH_SEED;
-  const name = typeof options.name === "string" && options.name.trim()
-    ? options.name.trim().slice(0, 40)
-    : "Лабиринт 64×40";
+  const biome =
+    typeof options.biome === "string" && STYLE_BY_BIOME[options.biome]
+      ? options.biome
+      : "grass";
+  const style =
+    typeof options.style === "string" &&
+    LABYRINTH_STYLES.includes(options.style)
+      ? options.style
+      : STYLE_BY_BIOME[biome];
+  const complexity = LABYRINTH_COMPLEXITIES.includes(options.complexity)
+    ? options.complexity
+    : "normal";
+  const rules = STYLE_RULES[style];
+  const name =
+    typeof options.name === "string" && options.name.trim()
+      ? options.name.trim().slice(0, 40)
+      : "Лабиринт 64×40";
   const random = createSeededRandom(seed);
   const { columns, floors } = floorsAndColumns(width, height);
-  const graph = buildRoomGraph(columns, floors, random);
+  const graph = buildRoomGraph(columns, floors, random, complexity);
   const grid = createGrid(width, height);
   const lastWallX = wallXFor(columns - 1);
+  const leftoverTop = height - floors * FLOOR_HEIGHT;
 
   // Внешние стены (слева и справа).
   for (let y = 0; y < height; y++) {
@@ -273,6 +645,13 @@ export function generateLabyrinthLevel(options = {}) {
       if (x < LEFT_BORDER || x >= lastWallX) {
         grid[y][x] = "G";
       }
+    }
+  }
+
+  // Если высота не кратна 8 — добираем верх толстым каменным сводом.
+  for (let y = 0; y < leftoverTop; y++) {
+    for (let x = 0; x < width; x++) {
+      grid[y][x] = "G";
     }
   }
 
@@ -299,6 +678,8 @@ export function generateLabyrinthLevel(options = {}) {
       }
     }
   }
+
+  const roomLadders = Array.from({ length: graph.nodes }, () => []);
 
   // Проёмы и лестницы по рёбрам графа.
   for (const edge of graph.edges) {
@@ -333,6 +714,9 @@ export function generateLabyrinthLevel(options = {}) {
         grid[y][ladderX] = "H";
       }
     }
+
+    roomLadders[edge.a].push(ladderX);
+    roomLadders[edge.b].push(ladderX);
   }
 
   // Старт и финиш — в самых далёких комнатах.
@@ -350,6 +734,71 @@ export function generateLabyrinthLevel(options = {}) {
   const deadEndRooms = degrees.filter(degree => degree === 1).length;
   const branchRooms = graph.nodes - path.length;
 
+  // Горизонтальные рёбра критического пути, без которых финиш недостижим.
+  const mandatoryHorizontalEdges = [];
+
+  for (let index = 0; index < path.length - 1; index++) {
+    const a = path[index];
+    const b = path[index + 1];
+    const roomA = roomOf(a, columns);
+    const roomB = roomOf(b, columns);
+
+    if (
+      roomA.floor !== roomB.floor ||
+      Math.abs(roomA.column - roomB.column) !== 1
+    ) {
+      continue;
+    }
+
+    const without = reachableWithoutEdge(startRoom, graph.adjacency, a, b);
+
+    if (!without.has(finishRoom)) {
+      mandatoryHorizontalEdges.push({ a, b });
+    }
+  }
+
+  // Комнатные шаблоны, лёд и факелы-ориентиры.
+  const features = {
+    open: 0,
+    pillars: 0,
+    ledges: 0,
+    terraces: 0,
+    torches: 0,
+    iceCells: 0,
+    featureCoins: 0
+  };
+
+  for (let index = 0; index < graph.nodes; index++) {
+    const { floor, column } = roomOf(index, columns);
+    const floorY = floorYAt(height, floor);
+    const range = roomInteriorRange(column);
+    const isEdgeRoom = index === startRoom || index === finishRoom;
+
+    addRoomTemplate(grid, {
+      floorY,
+      range,
+      random,
+      rules,
+      isEdgeRoom,
+      ladderColumns: roomLadders[index],
+      features
+    });
+
+    if (!isEdgeRoom && rules.iceChance > 0 && random() < rules.iceChance) {
+      addRoomIce(grid, floorY, range, random, features);
+    }
+
+    const torchCount = rules.stormTorches
+      ? 1 + (random() < 0.5 ? 1 : 0)
+      : random() < rules.torchChance
+        ? 1
+        : 0;
+
+    if (torchCount > 0) {
+      addRoomTorches(grid, floorY, range, random, torchCount, features);
+    }
+  }
+
   // Расстановка объектов на свободных клетках у пола.
   const occupiedRooms = new Map();
 
@@ -358,7 +807,7 @@ export function generateLabyrinthLevel(options = {}) {
       const { floor, column } = roomOf(index, columns);
       occupiedRooms.set(
         index,
-        shuffle(freeFloorCells(grid, floor, columns, column), random)
+        shuffle(freeFloorCells(grid, floor, column), random)
       );
     }
 
@@ -391,6 +840,48 @@ export function generateLabyrinthLevel(options = {}) {
     takeCell(path[index], "F");
   }
 
+  // Замок с ключом: горизонтальная дверь на мосту критического пути,
+  // а ключ — в комнате стартовой стороны (лучше в тупике).
+  let lockInfo = null;
+
+  if (mandatoryHorizontalEdges.length > 0) {
+    const candidate =
+      shuffle(mandatoryHorizontalEdges, random)[0];
+    const startSide = reachableWithoutEdge(
+      startRoom,
+      graph.adjacency,
+      candidate.a,
+      candidate.b
+    );
+    const sideRooms = [...startSide].filter(
+      room => room !== startRoom && room !== finishRoom
+    );
+    const deadEnds = sideRooms.filter(room => degrees[room] === 1);
+    const keyPool = shuffle(deadEnds.length > 0 ? deadEnds : sideRooms, random);
+    const leftColumn = Math.min(
+      roomOf(candidate.a, columns).column,
+      roomOf(candidate.b, columns).column
+    );
+    const doorX = wallXFor(leftColumn);
+    const doorY = floorYAt(height, roomOf(candidate.a, columns).floor) - 1;
+
+    for (const keyRoom of keyPool) {
+      if (cellIsFree(grid, doorX, doorY)) {
+        const keyCell = takeCell(keyRoom, "K");
+
+        if (keyCell) {
+          grid[doorY][doorX] = "D";
+          lockInfo = {
+            door: { x: doorX, y: doorY },
+            key: keyCell,
+            keyRoom
+          };
+          break;
+        }
+      }
+    }
+  }
+
   // Монеты: по 1–2 в комнате, в тупиках — дополнительно 2.
   for (let index = 0; index < graph.nodes; index++) {
     const baseCount = index % 3 === 0 ? 2 : 1;
@@ -415,7 +906,11 @@ export function generateLabyrinthLevel(options = {}) {
     ),
     random
   );
-  const enemyCount = Math.min(10, Math.max(6, Math.floor(graph.nodes / 3)));
+  const baseEnemies = Math.min(10, Math.max(6, Math.floor(graph.nodes / 3)));
+  const enemyCount = Math.max(
+    3,
+    Math.round(baseEnemies * COMPLEXITY_RULES[complexity].enemyFactor)
+  );
 
   for (const index of enemyCandidates.slice(0, enemyCount)) {
     takeCell(index, "E");
@@ -439,6 +934,9 @@ export function generateLabyrinthLevel(options = {}) {
     seed,
     width,
     height,
+    biome,
+    style,
+    complexity,
     rooms: graph.nodes,
     roomColumns: columns,
     floors,
@@ -466,6 +964,25 @@ export function generateLabyrinthLevel(options = {}) {
       x: mirrored ? width - 1 - finishCell.x : finishCell.x,
       y: finishCell.y
     },
+    features,
+    lock: lockInfo
+      ? {
+          door: {
+            x: mirrored ? width - 1 - lockInfo.door.x : lockInfo.door.x,
+            y: lockInfo.door.y
+          },
+          key: {
+            x: mirrored ? width - 1 - lockInfo.key.x : lockInfo.key.x,
+            y: lockInfo.key.y
+          },
+          keyRoom: {
+            column: mirrorColumn(
+              roomOf(lockInfo.keyRoom, columns).column
+            ),
+            floor: roomOf(lockInfo.keyRoom, columns).floor
+          }
+        }
+      : null,
     mirrored,
     reachable,
     validationErrors: check.errors,
@@ -479,6 +996,9 @@ export function generateLabyrinthLevel(options = {}) {
     seed,
     width,
     height,
+    biome,
+    style,
+    complexity,
     metrics
   };
 }

@@ -1,6 +1,7 @@
-import { LEVELS, LEVEL_NAMES, LEVEL_BIOMES } from "../data/levels/index.js";
+import { LEVELS, LEVEL_NAMES, LEVEL_BIOMES as CLASSIC_LEVEL_BIOMES } from "../data/levels/index.js";
 import { PALETTE_ICONS } from "./palette-icons.js";
 import {
+  LEVEL_BIOMES,
   countTiles as countLevelTiles,
   hasWaterRows,
   normalizeLevelData,
@@ -17,6 +18,9 @@ import {
 import { analyzeReachability } from "../core/level-reach.js";
 import {
   DEMO_LABYRINTH_SEED,
+  LABYRINTH_COMPLEXITY_LABELS,
+  LABYRINTH_SIZES,
+  LABYRINTH_STYLE_LABELS,
   describeLabyrinthMetrics,
   generateLabyrinthLevel
 } from "../core/labyrinth-generator.js";
@@ -429,7 +433,11 @@ const redoBtn = document.getElementById("redoBtn");
 const templateSelect = document.getElementById("templateSelect");
 const templateBtn = document.getElementById("templateBtn");
 const labyrinthSeedInput = document.getElementById("labyrinthSeed");
+const labyrinthSizeSelect = document.getElementById("labyrinthSize");
+const labyrinthComplexitySelect = document.getElementById("labyrinthComplexity");
+const labyrinthStyleSelect = document.getElementById("labyrinthStyle");
 const labyrinthBtn = document.getElementById("labyrinthBtn");
+const labyrinthRandomBtn = document.getElementById("labyrinthRandomBtn");
 const labyrinthInfo = document.getElementById("labyrinthInfo");
 const miniMap = document.getElementById("miniMap");
 const miniCtx = miniMap.getContext("2d");
@@ -877,8 +885,14 @@ function generateLabyrinthFromEditor() {
   const rawSeed = Number(labyrinthSeedInput.value);
   const seed =
     Number.isFinite(rawSeed) && rawSeed >= 1
-      ? Math.trunc(rawSeed)
+      ? Math.min(999999999, Math.trunc(rawSeed))
       : DEMO_LABYRINTH_SEED;
+  const size =
+    LABYRINTH_SIZES.find(
+      item => `${item.width}x${item.height}` === labyrinthSizeSelect.value
+    ) || LABYRINTH_SIZES[1];
+  const complexity = labyrinthComplexitySelect.value;
+  const styleValue = labyrinthStyleSelect.value;
 
   if (
     dirty &&
@@ -894,7 +908,12 @@ function generateLabyrinthFromEditor() {
   try {
     generated = generateLabyrinthLevel({
       seed,
-      name: `Лабиринт 64×40 (сид ${seed})`
+      width: size.width,
+      height: size.height,
+      biome: levelBiome,
+      complexity,
+      style: styleValue === "auto" ? undefined : styleValue,
+      name: `Лабиринт ${size.width}×${size.height} (сид ${seed})`
     });
   } catch (error) {
     showToast(`Не удалось сгенерировать: ${error.message}`, "error");
@@ -929,8 +948,22 @@ function generateLabyrinthFromEditor() {
   updateDeleteButton();
 
   const summary = describeLabyrinthMetrics(generated.metrics);
-  labyrinthInfo.textContent = `Готово: ${summary}.`;
-  showToast(`Лабиринт ${generated.width}×${generated.height} готов. ${summary}.`, "success");
+  const styleLabel = LABYRINTH_STYLE_LABELS[generated.style] || generated.style;
+  const complexityLabel =
+    LABYRINTH_COMPLEXITY_LABELS[generated.complexity] || generated.complexity;
+
+  labyrinthInfo.textContent =
+    `Готово: ${summary}. Стиль: ${styleLabel}, сложность: ${complexityLabel}.`;
+  showToast(
+    `Лабиринт ${generated.width}×${generated.height} готов. ${summary}.`,
+    "success"
+  );
+}
+
+function rerollLabyrinthSeed() {
+  const seed = Math.floor(Math.random() * 999999998) + 1;
+  labyrinthSeedInput.value = String(seed);
+  generateLabyrinthFromEditor();
 }
 
 function applyTemplate() {
@@ -1871,6 +1904,7 @@ copyBtn.addEventListener("click", copySelection);
 pasteBtn.addEventListener("click", enterPasteMode);
 templateBtn.addEventListener("click", applyTemplate);
 labyrinthBtn.addEventListener("click", generateLabyrinthFromEditor);
+labyrinthRandomBtn.addEventListener("click", rerollLabyrinthSeed);
 
 miniMap.addEventListener("pointerdown", event => {
   if (!grid.length || !grid[0]) {
@@ -2147,7 +2181,7 @@ function loadSelectedLevel() {
       name,
       null,
       true,
-      LEVEL_BIOMES[index] || "grass",
+      CLASSIC_LEVEL_BIOMES[index] || "grass",
       "",
       "",
       ""

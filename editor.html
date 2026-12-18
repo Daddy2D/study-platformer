@@ -133,15 +133,51 @@
         <h2>Генератор лабиринта</h2>
 
         <label class="field">
+          <span>Размер</span>
+          <select id="labyrinthSize">
+            <option value="48x32">Компактный 48×32</option>
+            <option value="64x40" selected>Стандартный 64×40</option>
+            <option value="80x40">Большой 80×40</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Сложность</span>
+          <select id="labyrinthComplexity">
+            <option value="easy">Спокойный</option>
+            <option value="normal" selected>Обычный</option>
+            <option value="hard">Сложный</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Стиль комнат</span>
+          <select id="labyrinthStyle">
+            <option value="auto" selected>По биому</option>
+            <option value="meadow">Поляны</option>
+            <option value="forest">Лес</option>
+            <option value="caves">Пещеры</option>
+            <option value="snow">Снега</option>
+            <option value="sky">Небеса</option>
+            <option value="castle">Замок</option>
+            <option value="storm">Гроза</option>
+          </select>
+        </label>
+
+        <label class="field">
           <span>Сид</span>
           <input id="labyrinthSeed" type="number" min="1" max="999999999" value="20261218">
         </label>
 
-        <button id="labyrinthBtn" type="button" class="wide primary">Сгенерировать 64×40</button>
+        <div class="button-row">
+          <button id="labyrinthBtn" type="button" class="primary">Сгенерировать</button>
+          <button id="labyrinthRandomBtn" type="button">Другой сид</button>
+        </div>
 
         <p id="labyrinthInfo" class="hint">
           Случайный лабиринт из комнат: старт и финиш в разных концах, петли,
-          тупики и этажи с лестницами. Один сид — одна и та же карта.
+          тупики, этажи с лестницами, комнатные шаблоны под выбранный биом.
+          Один сид — одна и та же карта.
         </p>
       </section>
 

@@ -107,4 +107,169 @@ describe("генератор лабиринта", () => {
     expect(finishColumns.size).toBeGreaterThanOrEqual(2);
     expect(finishFloors.size).toBeGreaterThanOrEqual(2);
   });
+
+  it("биом и стиль добавляют комнатные шаблоны, факелы и лёд", () => {
+    const normal = generateLabyrinthLevel({ seed: DEMO_LABYRINTH_SEED });
+    expect(normal.metrics.biome).toBe("grass");
+    expect(normal.metrics.style).toBe("meadow");
+    expect(
+      normal.metrics.features.pillars +
+        normal.metrics.features.ledges +
+        normal.metrics.features.terraces
+    ).toBeGreaterThan(0);
+
+    const snow = generateLabyrinthLevel({
+      seed: DEMO_LABYRINTH_SEED,
+      biome: "snow"
+    });
+    expect(snow.metrics.biome).toBe("snow");
+    expect(snow.metrics.style).toBe("snow");
+    expect(snow.metrics.features.iceCells).toBeGreaterThan(0);
+    expect(
+      snow.metrics.features.pillars +
+        snow.metrics.features.ledges +
+        snow.metrics.features.terraces
+    ).toBeGreaterThan(0);
+    expect(snow.metrics.reachable).toBe(true);
+    const snowCheck = validateLevelRows(snow.rows, snow.water);
+    expect(snowCheck.errors).toEqual([]);
+    expect(snowCheck.warnings).toEqual([]);
+  });
+
+  it("грозовой стиль ставит факелы в каждой комнате", () => {
+    const storm = generateLabyrinthLevel({
+      seed: 123,
+      biome: "storm"
+    });
+    expect(storm.metrics.style).toBe("storm");
+    expect(storm.metrics.features.torches).toBeGreaterThanOrEqual(
+      storm.metrics.rooms
+    );
+    expect(
+      isFinishReachable(storm.rows, { jumpRise: 2, glide: false }).reachable
+    ).toBe(true);
+    const check = validateLevelRows(storm.rows, storm.water);
+    expect(check.errors).toEqual([]);
+    expect(check.warnings).toEqual([]);
+  });
+
+  it("сложность меняет число петель и врагов", () => {
+    const easy = generateLabyrinthLevel({
+      seed: DEMO_LABYRINTH_SEED,
+      complexity: "easy"
+    });
+    const normal = generateLabyrinthLevel({
+      seed: DEMO_LABYRINTH_SEED,
+      complexity: "normal"
+    });
+    const hard = generateLabyrinthLevel({
+      seed: DEMO_LABYRINTH_SEED,
+      complexity: "hard"
+    });
+
+    expect(easy.metrics.complexity).toBe("easy");
+    expect(normal.metrics.complexity).toBe("normal");
+    expect(hard.metrics.complexity).toBe("hard");
+    expect(easy.metrics.loops).toBeGreaterThanOrEqual(3);
+    expect(easy.metrics.loops).toBeLessThanOrEqual(normal.metrics.loops);
+    expect(normal.metrics.loops).toBeLessThanOrEqual(hard.metrics.loops);
+    expect(hard.metrics.loops).toBeGreaterThanOrEqual(6);
+    expect(count(easy.rows, "E")).toBeLessThan(count(hard.rows, "E"));
+  });
+
+  it("стиль задаётся отдельно от биома, размеры 48×32 и 80×40 работают", () => {
+    const compact = generateLabyrinthLevel({
+      seed: DEMO_LABYRINTH_SEED,
+      biome: "grass",
+      style: "caves",
+      width: 48,
+      height: 32
+    });
+
+    expect(compact.metrics.style).toBe("caves");
+    expect(compact.metrics.biome).toBe("grass");
+    expect(compact.metrics.rooms).toBe(16);
+    expect(compact.width).toBe(48);
+    expect(compact.height).toBe(32);
+    expect(compact.rows).toHaveLength(32);
+    expect(compact.rows.every(row => row.length === 48)).toBe(true);
+    expect(compact.metrics.reachable).toBe(true);
+    expect(compact.metrics.features.torches).toBeGreaterThan(0);
+    const compactCheck = validateLevelRows(compact.rows, compact.water);
+    expect(compactCheck.errors).toEqual([]);
+    expect(compactCheck.warnings).toEqual([]);
+
+    const large = generateLabyrinthLevel({ seed: 42, width: 80, height: 40 });
+    expect(large.metrics.rooms).toBe(35);
+    expect(large.metrics.reachable).toBe(true);
+    expect(validateLevelRows(large.rows, large.water).errors).toEqual([]);
+  });
+
+  it("ключ и дверь запирают часть лабиринта", () => {
+    let lockedCount = 0;
+
+    for (let seed = 1; seed <= 20; seed++) {
+      const level = generateLabyrinthLevel({ seed });
+      const { rows, metrics } = level;
+      const check = validateLevelRows(rows, level.water);
+
+      expect(check.errors, `сид ${seed}`).toEqual([]);
+      expect(check.warnings, `сид ${seed}`).toEqual([]);
+      expect(metrics.lock === null || Boolean(metrics.lock?.door), `сид ${seed}`).toBe(true);
+
+      const doors = count(rows, "D");
+      const keys = count(rows, "K");
+
+      if (metrics.lock) {
+        lockedCount++;
+        expect(doors, `сид ${seed}`).toBe(1);
+        expect(keys, `сид ${seed}`).toBe(1);
+        expect(rows[metrics.lock.door.y][metrics.lock.door.x]).toBe("D");
+        expect(rows[metrics.lock.key.y][metrics.lock.key.x]).toBe("K");
+
+        // Если закрыть проём и убрать ключ, финиш становится недостижим.
+        const blocked = rows.map(row => row.split(""));
+        blocked[metrics.lock.key.y][metrics.lock.key.x] = ".";
+        blocked[metrics.lock.door.y][metrics.lock.door.x] = "G";
+        blocked[metrics.lock.door.y - 1][metrics.lock.door.x] = "G";
+        expect(
+          isFinishReachable(blocked.map(row => row.join("")), {
+            jumpRise: 2,
+            glide: false
+          }).reachable,
+          `сид ${seed}`
+        ).toBe(false);
+      } else {
+        expect(doors, `сид ${seed}`).toBe(0);
+        expect(keys, `сид ${seed}`).toBe(0);
+      }
+    }
+
+    expect(lockedCount).toBeGreaterThan(0);
+  });
+
+  it("все стили и биомы дают проходимые карты без предупреждений", () => {
+    const pairs = [
+      ["grass", "meadow"],
+      ["forest", "forest"],
+      ["caves", "caves"],
+      ["snow", "snow"],
+      ["sky", "sky"],
+      ["castle", "castle"],
+      ["storm", "storm"]
+    ];
+
+    for (const [biome, style] of pairs) {
+      for (const seed of [1, 7, DEMO_LABYRINTH_SEED]) {
+        const level = generateLabyrinthLevel({ seed, biome });
+        const check = validateLevelRows(level.rows, level.water);
+
+        expect(level.metrics.style, `${biome} ${seed}`).toBe(style);
+        expect(level.metrics.reachable, `${biome} ${seed}`).toBe(true);
+        expect(check.errors, `${biome} ${seed}`).toEqual([]);
+        expect(check.warnings, `${biome} ${seed}`).toEqual([]);
+        expect(level.metrics.validationWarnings, `${biome} ${seed}`).toEqual([]);
+      }
+    }
+  });
 });
