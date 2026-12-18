@@ -386,11 +386,35 @@ button.wide {
   line-height: var(--leading-body);
 }
 
+.code-help h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--fg);
+  font-size: var(--text-base);
+  font-weight: 800;
+}
+
 .code-help p {
   margin: 0 0 var(--space-2);
 }
 
 .code-help p:last-child {
+  margin-bottom: 0;
+}
+
+.code-help b {
+  color: var(--fg);
+}
+
+.code-args {
+  margin: 0 0 var(--space-3);
+  padding-left: 18px;
+}
+
+.code-args li {
+  margin-bottom: var(--space-2);
+}
+
+.code-args li:last-child {
   margin-bottom: 0;
 }
 
