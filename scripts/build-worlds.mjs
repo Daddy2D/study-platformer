@@ -1734,6 +1734,264 @@ function buildCastleSecret() {
   return castleLevel(g, w);
 }
 
+
+// ---------- Грозовой край: тьма, факелы и молнии ----------
+
+function stormMap() {
+  return createMap(120, 24);
+}
+
+function stormGround(grid, x0, x1) {
+  rect(grid, x0, 20, x1, 23, "G");
+}
+
+function stormPit(grid, x0, x1) {
+  rect(grid, x0, 20, x1, 23, ".");
+}
+
+function stormLevel(grid) {
+  return { rows: toRows(grid), water: toRows(createWaterMap()) };
+}
+
+function buildStorm1() {
+  const g = stormMap();
+  stormGround(g, 0, 119);
+
+  put(g, 3, 19, "P");
+  put(g, 116, 19, "X");
+  put(g, 5, 19, "F");
+  put(g, 34, 19, "F");
+  put(g, 60, 19, "F");
+  put(g, 88, 19, "F");
+  for (const x of [7, 26, 52, 76, 100]) put(g, x, 19, "t");
+
+  rect(g, 12, 14, 24, 14, "G");
+  caveLadder(g, 11, 13, 19);
+  caveLadder(g, 25, 13, 19);
+  rect(g, 36, 12, 48, 12, "G");
+  caveLadder(g, 35, 11, 19);
+  caveLadder(g, 49, 11, 19);
+  rect(g, 64, 14, 78, 14, "G");
+  caveLadder(g, 63, 13, 19);
+  caveLadder(g, 79, 13, 19);
+
+  for (const x of [30, 31, 55, 56]) put(g, x, 19, "S");
+
+  put(g, 16, 19, "E");
+  put(g, 20, 13, "E");
+  put(g, 28, 19, "E");
+  put(g, 40, 11, "T");
+  put(g, 44, 19, "E");
+  put(g, 50, 19, "%");
+  put(g, 58, 19, "E");
+  put(g, 70, 13, "E");
+  put(g, 74, 13, "T");
+  put(g, 86, 19, "E");
+  put(g, 92, 19, "%");
+  put(g, 106, 19, "E");
+
+  caveCoins(g, 8, 114, 19, 3);
+  caveCoins(g, 13, 23, 13, 2);
+  caveCoins(g, 37, 47, 11, 2);
+  caveCoins(g, 65, 77, 13, 2);
+
+  return stormLevel(g);
+}
+
+function buildStorm2() {
+  const g = stormMap();
+  stormGround(g, 0, 119);
+  stormPit(g, 30, 31);
+  stormPit(g, 78, 79);
+
+  put(g, 3, 19, "P");
+  put(g, 116, 19, "X");
+  put(g, 5, 19, "F");
+  put(g, 26, 19, "F");
+  put(g, 48, 19, "F");
+  put(g, 70, 19, "F");
+  put(g, 94, 19, "F");
+  for (const x of [6, 22, 42, 62, 86, 108]) put(g, x, 19, "t");
+
+  rect(g, 12, 15, 24, 15, "G");
+  caveLadder(g, 11, 14, 19);
+  caveLadder(g, 25, 14, 19);
+  rect(g, 36, 13, 50, 13, "G");
+  caveLadder(g, 35, 12, 19);
+  caveLadder(g, 51, 12, 19);
+  rect(g, 58, 15, 72, 15, "G");
+  caveLadder(g, 57, 14, 19);
+  caveLadder(g, 73, 14, 19);
+  rect(g, 88, 13, 102, 13, "G");
+  caveLadder(g, 87, 12, 19);
+  caveLadder(g, 103, 12, 19);
+
+  for (const x of [18, 38, 39, 66, 96]) put(g, x, 19, "S");
+
+  put(g, 16, 19, "E");
+  put(g, 20, 14, "E");
+  put(g, 34, 19, "E");
+  put(g, 42, 12, "T");
+  put(g, 46, 19, "E");
+  put(g, 54, 19, "%");
+  put(g, 60, 14, "E");
+  put(g, 68, 14, "T");
+  put(g, 84, 19, "E");
+  put(g, 92, 12, "E");
+  put(g, 100, 19, "%");
+  put(g, 110, 19, "E");
+
+  caveCoins(g, 8, 114, 19, 2);
+  caveCoins(g, 13, 23, 14, 2);
+  caveCoins(g, 37, 49, 12, 2);
+  caveCoins(g, 59, 71, 14, 2);
+  caveCoins(g, 89, 101, 12, 2);
+
+  return stormLevel(g);
+}
+
+function buildStorm3() {
+  const g = stormMap();
+  stormGround(g, 0, 119);
+
+  put(g, 3, 19, "P");
+  put(g, 116, 19, "X");
+  put(g, 6, 19, "F");
+  put(g, 28, 19, "F");
+  put(g, 52, 19, "F");
+  put(g, 74, 19, "F");
+  put(g, 98, 19, "F");
+  for (const x of [7, 24, 40, 60, 84, 108]) put(g, x, 19, "t");
+
+  rect(g, 10, 15, 24, 15, "G");
+  caveLadder(g, 9, 14, 19);
+  caveLadder(g, 25, 14, 19);
+  rect(g, 34, 13, 48, 13, "G");
+  caveLadder(g, 33, 12, 19);
+  caveLadder(g, 49, 12, 19);
+  rect(g, 58, 8, 72, 8, "G");
+  caveLadder(g, 57, 7, 19);
+  caveLadder(g, 73, 7, 19);
+  put(g, 65, 7, "*");
+
+  for (const x of [18, 38, 39, 64]) put(g, x, 19, "S");
+
+  put(g, 16, 19, "E");
+  put(g, 20, 14, "E");
+  put(g, 32, 19, "E");
+  put(g, 42, 12, "T");
+  put(g, 46, 19, "E");
+  put(g, 54, 19, "%");
+  put(g, 66, 12, "^");
+  put(g, 80, 19, "E");
+  put(g, 88, 19, "%");
+  put(g, 104, 19, "E");
+  put(g, 112, 19, "T");
+
+  caveCoins(g, 8, 114, 19, 2);
+  caveCoins(g, 11, 23, 14, 2);
+  caveCoins(g, 35, 47, 12, 2);
+  caveCoins(g, 59, 71, 7, 2);
+
+  return stormLevel(g);
+}
+
+function buildStorm4() {
+  const g = stormMap();
+  stormGround(g, 0, 119);
+
+  put(g, 3, 19, "P");
+  put(g, 116, 19, "X");
+  put(g, 5, 19, "F");
+  put(g, 30, 19, "F");
+  put(g, 56, 19, "F");
+  put(g, 78, 19, "F");
+  for (const x of [6, 24, 44, 66, 82]) put(g, x, 19, "t");
+
+  rect(g, 12, 14, 26, 14, "G");
+  caveLadder(g, 11, 13, 19);
+  caveLadder(g, 27, 13, 19);
+  rect(g, 36, 13, 52, 13, "G");
+  caveLadder(g, 35, 12, 19);
+  caveLadder(g, 53, 12, 19);
+  rect(g, 60, 15, 72, 15, "G");
+  caveLadder(g, 59, 14, 19);
+  caveLadder(g, 73, 14, 19);
+
+  for (const x of [18, 40, 68]) put(g, x, 19, "S");
+
+  put(g, 16, 19, "E");
+  put(g, 20, 13, "E");
+  put(g, 32, 19, "E");
+  put(g, 38, 19, "%");
+  put(g, 44, 12, "T");
+  put(g, 48, 19, "E");
+  put(g, 62, 14, "E");
+  put(g, 70, 10, "^");
+  put(g, 80, 19, "E");
+  put(g, 90, 19, "%");
+  put(g, 108, 19, "E");
+
+  put(g, 102, 19, "Z");
+
+  caveCoins(g, 8, 94, 19, 2);
+  caveCoins(g, 104, 114, 19, 2);
+  caveCoins(g, 13, 25, 13, 2);
+  caveCoins(g, 37, 51, 12, 2);
+  caveCoins(g, 61, 71, 14, 2);
+
+  return stormLevel(g);
+}
+
+function buildStormSecret() {
+  const g = stormMap();
+  stormGround(g, 0, 119);
+
+  put(g, 3, 19, "P");
+  put(g, 116, 19, "X");
+  put(g, 5, 19, "F");
+  put(g, 30, 19, "F");
+  put(g, 52, 19, "F");
+  put(g, 76, 19, "F");
+  put(g, 98, 19, "F");
+  for (const x of [7, 26, 48, 72, 96]) put(g, x, 19, "t");
+
+  rect(g, 14, 14, 28, 14, "G");
+  caveLadder(g, 13, 13, 19);
+  caveLadder(g, 29, 13, 19);
+  rect(g, 38, 12, 54, 12, "G");
+  caveLadder(g, 37, 11, 19);
+  caveLadder(g, 55, 11, 19);
+  rect(g, 64, 14, 80, 14, "G");
+  caveLadder(g, 63, 13, 19);
+  caveLadder(g, 81, 13, 19);
+  rect(g, 88, 11, 104, 11, "G");
+  caveLadder(g, 87, 10, 19);
+  caveLadder(g, 105, 10, 19);
+
+  for (const x of [20, 42, 70, 92]) put(g, x, 19, "S");
+
+  put(g, 16, 19, "E");
+  put(g, 22, 13, "E");
+  put(g, 34, 19, "E");
+  put(g, 44, 11, "T");
+  put(g, 50, 19, "E");
+  put(g, 58, 19, "%");
+  put(g, 68, 13, "E");
+  put(g, 86, 19, "^");
+  put(g, 94, 10, "E");
+  put(g, 100, 19, "%");
+  put(g, 110, 19, "E");
+
+  caveCoins(g, 8, 114, 19, 2);
+  caveCoins(g, 15, 27, 13, 2);
+  caveCoins(g, 39, 53, 11, 2);
+  caveCoins(g, 65, 79, 13, 2);
+  caveCoins(g, 89, 103, 10, 2);
+
+  return stormLevel(g);
+}
+
 const BUILDERS = {
   "forest-1": buildForest1,
   "forest-2": buildForest2,
@@ -1759,7 +2017,12 @@ const BUILDERS = {
   "castle-2": buildCastle2,
   "castle-3": buildCastle3,
   "castle-4": buildCastle4,
-  "castle-secret": buildCastleSecret
+  "castle-secret": buildCastleSecret,
+  "storm-1": buildStorm1,
+  "storm-2": buildStorm2,
+  "storm-3": buildStorm3,
+  "storm-4": buildStorm4,
+  "storm-secret": buildStormSecret
 };
 
 // ---------- проверки ----------
@@ -1812,6 +2075,7 @@ function validateLevel(levelMeta, rows, water) {
   const isSnow = levelMeta.id.startsWith("snow-");
   const isSky = levelMeta.id.startsWith("sky-");
   const isCastle = levelMeta.id.startsWith("castle-");
+  const isStorm = levelMeta.id.startsWith("storm-");
   const waterRows = Array.isArray(water) ? water : [];
 
   if (rows.some(row => row.length !== width)) {
@@ -1829,9 +2093,9 @@ function validateLevel(levelMeta, rows, water) {
     problems.push("в rows осталась легаси-вода ~ (нужен слой water)");
   }
 
-  if (isForest || isCaves || isSnow || isSky || isCastle) {
+  if (isForest || isCaves || isSnow || isSky || isCastle || isStorm) {
     if (width !== 120 || height !== 24) {
-      problems.push(`размер ${width}×${height}, для пещер, снегов, небес и замка нужно 120×24`);
+      problems.push(`размер ${width}×${height}, для пещер, снегов, небес, замка и грозы нужно 120×24`);
     }
   } else if (width < 90 || width > 120 || height < 18 || height > 24) {
     problems.push(`размер ${width}×${height} вне 90–120 × 18–24`);
@@ -1851,7 +2115,7 @@ function validateLevel(levelMeta, rows, water) {
   // в level-reach доступен, а у леса/пещер/снегов его нет.
   if (
     !isSky &&
-    !isFinishReachable(rows, { glide: isCastle }).reachable
+    !isFinishReachable(rows, { glide: isCastle || isStorm }).reachable
   ) {
     problems.push("финиш недостижим");
   }
@@ -1908,7 +2172,7 @@ function validateLevel(levelMeta, rows, water) {
   const bosses = countChar(rows, "Z");
   const waters = countChar(waterRows, "~");
 
-  if (isCaves || isSnow || isSky || isCastle) {
+  if (isCaves || isSnow || isSky || isCastle || isStorm) {
     if (checkpoints < 4 || checkpoints > 5) {
       problems.push(`чекпоинтов ${checkpoints}, нужно 4–5`);
     }
@@ -2405,6 +2669,69 @@ function validateLevel(levelMeta, rows, water) {
     }
   }
 
+
+  if (isStorm) {
+    if (blocks > 0) problems.push("в грозовом крае не должно быть блоков Y");
+    if (waters > 0) problems.push("в грозовом крае не должно быть воды");
+    for (const char of ["1", "2", "3", "4"]) {
+      if (countChar(rows, char) > 0) {
+        problems.push(`в грозовом крае не должно быть кристалла ${char}`);
+      }
+    }
+
+    const torches = findX(rows, "t");
+    const minTorches = levelMeta.kind === "secret" ? 3 : 4;
+
+    if (torches.length < minTorches) {
+      problems.push(`факелов ${torches.length}, нужно минимум ${minTorches}`);
+    }
+
+    for (const torch of torches) {
+      if (rows[torch.y + 1]?.[torch.x] !== "G") {
+        problems.push(`факел t на (${torch.x},${torch.y}) не на земле G`);
+      }
+    }
+
+    const start = findX(rows, "P")[0];
+    if (
+      start &&
+      !torches.some(
+        torch => Math.abs(torch.x - start.x) <= 10 && Math.abs(torch.y - start.y) <= 2
+      )
+    ) {
+      problems.push("рядом со стартом P нет факела t");
+    }
+
+    if (levelMeta.id === "storm-3") {
+      if (relics !== 1) problems.push("в storm-3 нужна ровно одна реликвия");
+    } else if (relics > 0) {
+      problems.push(`в ${levelMeta.id} не должно быть реликвии`);
+    }
+
+    if (levelMeta.id === "storm-4") {
+      if (bosses !== 1) problems.push("в storm-4 нужен ровно один Z");
+      const boss = findX(rows, "Z")[0];
+      const exit = findX(rows, "X")[0];
+      if (boss && exit && exit.x <= boss.x) {
+        problems.push("финиш X должен быть правее босса Z");
+      }
+    } else if (bosses > 0) {
+      problems.push(`в ${levelMeta.id} не должно быть босса Z`);
+    }
+
+    for (const char of ["P", "F", "X", "Z", "*"]) {
+      for (const cell of findX(rows, char)) {
+        if (rows[cell.y + 1]?.[cell.x] !== "G") {
+          problems.push(`${char} на (${cell.x},${cell.y}) не на земле G`);
+        }
+      }
+    }
+
+    if (!isFinishReachable(rows, { jumpRise: 2, glide: true }).reachable) {
+      problems.push("финиш недостижим даже со всеми способностями");
+    }
+  }
+
   // Контракт способностей: блок Y нельзя ставить, если «Толчок» недоступен.
   const pushAvailable =
     levelMeta.requiredAbilities.includes("push") ||
@@ -2426,6 +2753,7 @@ function validateLevel(levelMeta, rows, water) {
       water: waters,
       falling: countChar(rows, "L"),
       anchors: countChar(rows, "A"),
+      torches: countChar(rows, "t"),
       skyPlatforms: countChar(rows, "V") + countChar(rows, "M")
     }
   };
@@ -2433,7 +2761,7 @@ function validateLevel(levelMeta, rows, water) {
 
 // ---------- сборка ----------
 
-const packWorlds = ["forest", "caves", "snow", "sky", "castle"].map(id =>
+const packWorlds = ["forest", "caves", "snow", "sky", "castle", "storm"].map(id =>
   WORLDS.find(world => world.id === id)
 );
 const levels = {};
@@ -2468,7 +2796,9 @@ for (const world of packWorlds) {
               ? `платформ ${stats.skyPlatforms}`
               : levelMeta.id.startsWith("castle-")
                 ? `воды ${stats.water}, блоков ${stats.blocks}, якорей ${stats.anchors}`
-                : `блоков ${stats.blocks}`)
+                : levelMeta.id.startsWith("storm-")
+                  ? `факелов ${stats.torches}`
+                  : `блоков ${stats.blocks}`)
     );
 
     if (problems.length > 0) {

@@ -33,7 +33,8 @@ describe("реестр спрайтов", () => {
       "abilityGlide",
       "skyBoss",
       "finalBoss",
-      "shooter"
+      "shooter",
+      "torch"
     ]) {
       expect(SPRITES[key], key).toBeTruthy();
     }

@@ -1029,6 +1029,36 @@ function drawSparks(ctx, width, height, camX, timeMs) {
   }
 }
 
+function drawRain(ctx, width, height, camX, timeMs) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(170, 195, 255, 0.42)";
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = "round";
+
+  for (let index = 0; index < 64; index++) {
+    const speed = 0.7 + pseudo(index, 170) * 0.8;
+    const x =
+      ((pseudo(index, 171) * width -
+        camX * 0.25 +
+        timeMs * 0.08 * speed) %
+        (width + 80) +
+        width + 80) %
+        (width + 80) -
+      40;
+    const y =
+      ((pseudo(index, 172) * height + timeMs * 0.95 * speed) % (height + 40)) -
+      20;
+    const len = 12 + pseudo(index, 173) * 12;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - len * 0.35, y + len);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
 export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false) {
   if (reducedMotion || kit.particles === "none") {
     return;
@@ -1061,6 +1091,9 @@ export function drawWeather(ctx, kit, camX, camY, timeMs, reducedMotion = false)
       break;
     case "fireflies":
       drawFirefliesWeather(ctx, width, height, camX, timeMs);
+      break;
+    case "rain":
+      drawRain(ctx, width, height, camX, timeMs);
       break;
     default:
       break;

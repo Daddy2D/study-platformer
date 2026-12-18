@@ -83,6 +83,17 @@ describe("профиль босса", () => {
     });
   });
 
+  it("сохраняет грозовой тип босса", () => {
+    useStorage();
+    saveBossProfile("custom:storm_1", { type: "storm", name: "Грозовой страж" });
+
+    expect(getBossProfile("custom:storm_1")).toEqual({
+      type: "storm",
+      name: "Грозовой страж"
+    });
+    expect(fs.statSync(`public/${BOSS_SKINS.storm.sprite}`).size).toBeGreaterThan(500);
+  });
+
   it("удаляет профиль", () => {
     useStorage();
     saveBossProfile("builtin:5", { type: "castle", name: "Страж" });

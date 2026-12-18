@@ -222,6 +222,37 @@ export const BIOME_KITS = {
       decor: ["stone", "torch", "banner", "window"]
     }
   },
+  storm: {
+    id: "storm",
+    name: "Грозовой край",
+    ambient: 1,
+    sky: {
+      top: "#04060e",
+      middle: "#10182b",
+      bottom: "#26324e",
+      sunColor: "#c9d6ff",
+      sunGlow: "rgba(160, 190, 255, 0.22)",
+      sunX: 0.5,
+      sunY: 0.2,
+      sunRadius: 34,
+      stars: true
+    },
+    layers: [
+      { kind: "clouds", factor: 0.08, color: "rgba(24, 30, 52, 0.85)" },
+      { kind: "clouds", factor: 0.16, color: "rgba(36, 46, 76, 0.65)" },
+      { kind: "peaks", factor: 0.26, color: "#0d1220", accent: "#2a3858" },
+      { kind: "mist", factor: 0.32, color: "rgba(18, 25, 44, 0.55)" }
+    ],
+    particles: "rain",
+    tiles: {
+      surface: "#4a556e",
+      surfaceEdge: "#7281a3",
+      dirt: "#2b3347",
+      dirtDark: "#1a2030",
+      accent: "#ffbe6b",
+      decor: ["stone", "crystal", "torch"]
+    }
+  },
   hub: {
     id: "hub",
     name: "Перекрёсток",

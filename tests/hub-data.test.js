@@ -29,7 +29,7 @@ function near(rect) {
 
 function profileWithBeams(count) {
   const profile = createEmptyProfile();
-  const known = ["forest", "caves", "snow", "sky", "castle"];
+  const known = ["forest", "caves", "snow", "sky", "castle", "storm"];
 
   for (let index = 0; index < count; index++) {
     profile.worlds[known[index % known.length]] = {
@@ -44,8 +44,8 @@ function profileWithBeams(count) {
 }
 
 describe("данные хаба", () => {
-  it("карта 28×11, только пол и пустота", () => {
-    expect(HUB_COLS).toBe(28);
+  it("карта 30×11, только пол и пустота", () => {
+    expect(HUB_COLS).toBe(30);
     expect(HUB_ROWS).toBe(11);
     expect(HUB_MAP).toHaveLength(HUB_ROWS);
 
@@ -146,6 +146,12 @@ describe("данные хаба", () => {
     expect(getHubPrompt(object("castle"), profileWithBeams(4))).toBe(
       "Войти: «Каменный замок»"
     );
+    expect(getHubPrompt(object("storm"), profileWithBeams(4))).toBe(
+      "«Грозовой край»: нужно лучей 5"
+    );
+    expect(getHubPrompt(object("storm"), profileWithBeams(5))).toBe(
+      "Войти: «Грозовой край»"
+    );
     expect(getHubPrompt(object("classic"), empty)).toBe("Классика: 8 уровней");
     expect(getHubPrompt(objectOfType("keeper"), empty)).toBe(
       "Поговорить со Смотрителем"
@@ -190,6 +196,15 @@ describe("данные хаба", () => {
     expect(activateHubObject(object("castle"), profileWithBeams(4))).toEqual({
       kind: "world",
       worldId: "castle"
+    });
+    expect(activateHubObject(object("storm"), profileWithBeams(4))).toEqual({
+      kind: "message",
+      speaker: "Смотритель",
+      lines: ["Нужно лучей: 5, а у тебя 4."]
+    });
+    expect(activateHubObject(object("storm"), profileWithBeams(5))).toEqual({
+      kind: "world",
+      worldId: "storm"
     });
     expect(activateHubObject(object("snow"), profileWithBeams(1))).toEqual({
       kind: "message",

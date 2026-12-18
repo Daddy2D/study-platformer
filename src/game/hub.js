@@ -50,6 +50,10 @@ export function loadHub() {
   state.winds = [];
   state.movingSpikes = [];
   state.timedGateTimer = 0;
+  state.levelDark = false;
+  state.lightningTimer = 0;
+  state.lightningFlash = 0;
+  state.lightningSeed = 1;
   resetMechanics();
   resetEffects();
 

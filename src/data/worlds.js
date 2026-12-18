@@ -1,7 +1,7 @@
 // ============================================
 // МИРЫ БОЛЬШОГО МИРА
 // ============================================
-// Пять миров-порталов и классическое крыло. Готовые миры
+// Шесть миров-порталов и классическое крыло. Готовые миры
 // открываются по лучам; ещё не собранные помечены ready: false
 // и ждут своей волны.
 
@@ -368,6 +368,77 @@ export const WORLDS = [
       {
         id: "castle-secret",
         name: "Подземелье Фонаря",
+        order: 4,
+        kind: "secret",
+        note: "Секретный уровень за реликвию",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: null,
+        bossName: ""
+      }
+    ]
+  },
+  {
+    id: "storm",
+    name: "Грозовой край",
+    tagline: "Непроглядная тьма, факелы и вспышки молний",
+    biome: "storm",
+    unlockBeams: 5,
+    ready: true,
+    ability: null,
+    levels: [
+      {
+        id: "storm-1",
+        name: "Чёрный порог",
+        order: 0,
+        kind: "main",
+        note: "Тьма и первые факелы: зажигай их клавишей E",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "storm-2",
+        name: "Тропа огней",
+        order: 1,
+        kind: "main",
+        note: "Цепочка факелов через тьму и пропасти",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "storm-3",
+        name: "Вспышка в ночи",
+        order: 2,
+        kind: "main",
+        note: "Реликвия на верхнем ярусе под вспышки молний",
+        grantsAbility: null,
+        hasRelic: true,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: null,
+        bossName: ""
+      },
+      {
+        id: "storm-4",
+        name: "Громовой престол",
+        order: 3,
+        kind: "main",
+        note: "Финал Грозового края и Грозовой страж",
+        grantsAbility: null,
+        hasRelic: false,
+        requiredAbilities: ["push", "swim", "hook", "glide"],
+        bossType: "storm",
+        bossName: "Грозовой страж"
+      },
+      {
+        id: "storm-secret",
+        name: "Тайник во тьме",
         order: 4,
         kind: "secret",
         note: "Секретный уровень за реликвию",

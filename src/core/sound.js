@@ -312,6 +312,16 @@ export function playSound(name) {
     tone(880, 0.07, "triangle", 0.06, 0.05);
   }
 
+  if (name === "torch") {
+    tone(240, 0.1, "triangle", 0.05, 0, 520);
+    tone(680, 0.08, "sine", 0.05, 0.05);
+  }
+
+  if (name === "thunder") {
+    tone(70, 0.9, "sawtooth", 0.1, 0, 34);
+    tone(52, 1.1, "square", 0.05, 0.08, 28);
+  }
+
   if (name === "gate") {
     tone(300, 0.12, "square", 0.06, 0, 200);
     tone(180, 0.1, "triangle", 0.06, 0.1);

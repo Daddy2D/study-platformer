@@ -29,6 +29,7 @@ export function buildPack(levels, name, author) {
       pack: entry.pack || "",
       order: Number.isInteger(entry.order) ? entry.order : index,
       abilities: normalizeAbilityFlags(entry.abilities, true),
+      ...(entry.dark === true ? { dark: true } : {}),
       rows: entry.rows,
       ...(Array.isArray(entry.water) ? { water: entry.water } : {}),
       updatedAt: entry.updatedAt,

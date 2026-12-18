@@ -68,6 +68,9 @@ export const DEFAULT_SETTINGS = {
   movingSpikeSpeed: 1.5,
   movingSpikeRange: TILE * 2,
 
+  // Факелы в тёмных уровнях и грозовом мире.
+  torchLightRadius: 200,
+
   // Кислород под водой: запас в кадрах и сила постепенного погружения,
   // когда воздух кончился (Space-толчок по-прежнему поднимает вверх).
   oxygenMax: 300,

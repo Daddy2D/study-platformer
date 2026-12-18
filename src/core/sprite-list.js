@@ -62,5 +62,7 @@ export const SPRITES = {
   fragile: "sprites/fragile.svg",
   timedSwitch: "sprites/timedSwitch.svg",
   timedGate: "sprites/timedGate.svg",
-  movingSpike: "sprites/movingSpike.svg"
+  movingSpike: "sprites/movingSpike.svg",
+  torch: "sprites/torch.svg",
+  stormBoss: "sprites/stormboss.svg"
 };

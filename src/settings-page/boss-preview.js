@@ -32,6 +32,11 @@ export const BOSS_SKINS = {
     sprite: "sprites/caveboss.svg",
     color: "#3fb8c9",
     name: "ХРАНИТЕЛЬ ГЛУБИН"
+  },
+  storm: {
+    sprite: "sprites/stormboss.svg",
+    color: "#8f86ff",
+    name: "ГРОЗОВОЙ СТРАЖ"
   }
 };
 

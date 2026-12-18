@@ -326,6 +326,13 @@ const TILES = {
     textColor: "#1f2937",
     hint: "Ездят туда-сюда по горизонтали и ранят при касании."
   },
+  "t": {
+    name: "Факел",
+    color: "#ffbe6b",
+    letter: "t",
+    textColor: "#5a3200",
+    hint: "Светит, пока горит. Подойди и нажми E, чтобы зажечь или погасить."
+  },
   "~": {
     name: "Вода (слой)",
     color: "#2fb7d9",
@@ -376,7 +383,8 @@ const PALETTE_ORDER = [
   "+",
   "?",
   "!",
-  ">"
+  ">",
+  "t"
 ];
 
 // ---------- Ссылки на элементы страницы ----------
@@ -392,6 +400,7 @@ const biomeSelect = document.getElementById("biomeSelect");
 const levelAuthorInput = document.getElementById("levelAuthor");
 const levelNoteInput = document.getElementById("levelNote");
 const levelPackInput = document.getElementById("levelPack");
+const darkToggle = document.getElementById("darkToggle");
 const abilityInputs = {
   push: document.getElementById("abilityPush"),
   swim: document.getElementById("abilitySwim"),
@@ -442,6 +451,7 @@ let levelAuthor = "";
 let levelNote = "";
 let levelPack = "";
 let levelAbilities = createAbilityFlags(true);
+let levelDark = false;
 let currentTool = "paint";
 let selectedTile = "G";
 
@@ -563,6 +573,7 @@ function scheduleDraftSave() {
       note: levelNote,
       pack: levelPack,
       abilities: levelAbilities,
+      dark: levelDark,
       levelId: levelId
     });
   }, 500);
@@ -1844,7 +1855,15 @@ function gridRows() {
 }
 
 function validateLevel() {
-  return validateLevelRows(gridRows(), rowsToStrings(waterGrid));
+  const result = validateLevelRows(gridRows(), rowsToStrings(waterGrid));
+
+  if (levelDark && !gridRows().some(row => row.includes("t"))) {
+    result.warnings.push(
+      "тёмный уровень без факелов — видно только вокруг героя"
+    );
+  }
+
+  return result;
 }
 
 function updateStats() {
@@ -1890,7 +1909,7 @@ function updateValidation() {
 // ЗАГРУЗКА, СОХРАНЕНИЕ, ТЕСТ
 // ============================================
 
-function applyGrid(rows, name, id, markDirty, biome, author, note, pack, water = null, abilities = null) {
+function applyGrid(rows, name, id, markDirty, biome, author, note, pack, water = null, abilities = null, dark = false) {
   const data = normalizeLevelData(rows, water);
 
   if (!data.rows || !data.water) {
@@ -1907,6 +1926,10 @@ function applyGrid(rows, name, id, markDirty, biome, author, note, pack, water =
   levelNote = typeof note === "string" ? note : "";
   levelPack = typeof pack === "string" ? pack : "";
   syncAbilityInputs(abilities);
+  levelDark = dark === true;
+  if (darkToggle) {
+    darkToggle.checked = levelDark;
+  }
 
   levelAuthorInput.value = levelAuthor;
   levelNoteInput.value = levelNote;
@@ -2079,7 +2102,8 @@ function loadSelectedLevel() {
       level.note,
       level.pack,
       level.water,
-      level.abilities
+      level.abilities,
+      level.dark === true
     );
     showToast(`Загружен уровень «${level.name}».`);
   }
@@ -2106,7 +2130,8 @@ function saveCurrentLevel() {
     author: levelAuthor,
     note: levelNote,
     pack: levelPack,
-    abilities: readAbilityInputs()
+    abilities: readAbilityInputs(),
+    dark: levelDark
   });
 
   if (!saved) {
@@ -2120,6 +2145,10 @@ function saveCurrentLevel() {
   levelNote = saved.note;
   levelPack = saved.pack;
   syncAbilityInputs(saved.abilities);
+  levelDark = saved.dark === true;
+  if (darkToggle) {
+    darkToggle.checked = levelDark;
+  }
   levelAuthorInput.value = saved.author;
   levelNoteInput.value = saved.note;
   levelPackInput.value = saved.pack;
@@ -2167,7 +2196,7 @@ function testCurrentLevel() {
   const name = levelNameInput.value.trim() || "Проверка уровня";
   const rows = rowsToStrings(grid);
 
-  if (!saveTestLevel({ name: name, rows: rows, water: rowsToStrings(waterGrid), biome: levelBiome, author: levelAuthor, note: levelNote, pack: levelPack, abilities: readAbilityInputs() })) {
+  if (!saveTestLevel({ name: name, rows: rows, water: rowsToStrings(waterGrid), biome: levelBiome, author: levelAuthor, note: levelNote, pack: levelPack, abilities: readAbilityInputs(), dark: levelDark })) {
     showToast("Не удалось подготовить уровень к проверке.", "error");
     return;
   }
@@ -2213,7 +2242,8 @@ function undo() {
     levelNote,
     levelPack,
     previous.water,
-    levelAbilities
+    levelAbilities,
+    levelDark
   );
   showToast("Действие отменено");
 }
@@ -2237,7 +2267,8 @@ function redo() {
     levelNote,
     levelPack,
     next.water,
-    levelAbilities
+    levelAbilities,
+    levelDark
   );
   showToast("Действие возвращено");
 }
@@ -2371,6 +2402,7 @@ function exportCurrentLevel() {
     note: levelNote,
     pack: levelPack,
     abilities: readAbilityInputs(),
+    dark: levelDark,
     rows: rowsToStrings(grid),
     ...(hasWaterRows(water) ? { water } : {}),
     updatedAt: Date.now()
@@ -2499,7 +2531,8 @@ function importFromFile(file) {
           pack: item.pack || pack.name,
           order: Number.isInteger(item.order) ? item.order : index,
           imported: true,
-          abilities: item.abilities
+          abilities: item.abilities,
+          dark: item.dark === true
         });
 
         if (!level) {
@@ -2537,7 +2570,8 @@ function importFromFile(file) {
         saved[0].note,
         saved[0].pack,
         saved[0].water,
-        saved[0].abilities
+        saved[0].abilities,
+        saved[0].dark === true
       );
       loadSelect.value = `custom:${saved[0].id}`;
       updateUndoButtons();
@@ -2574,7 +2608,8 @@ function importFromFile(file) {
       clean.note,
       clean.pack,
       clean.water,
-      clean.abilities
+      clean.abilities,
+      clean.dark === true
     );
     importedSettings = sanitizeSettingsOverrides(data && data.settings);
     loadSelect.value = "";
@@ -2696,6 +2731,13 @@ for (const id of ABILITY_IDS) {
     scheduleDraftSave();
   });
 }
+
+darkToggle?.addEventListener("change", () => {
+  levelDark = darkToggle.checked;
+  dirty = true;
+  scheduleDraftSave();
+  scheduleValidation();
+});
 
 window.addEventListener("keydown", event => {
   if (event.code === "F1") {
@@ -2848,7 +2890,8 @@ if (restoredDraft) {
     restoredDraft.note,
     restoredDraft.pack,
     restoredDraft.water,
-    restoredDraft.abilities
+    restoredDraft.abilities,
+    restoredDraft.dark === true
   );
   loadSelect.value = "";
   showToast(

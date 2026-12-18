@@ -4,6 +4,8 @@
 // collectLights — чистые данные для тестов; drawLighting рисует
 // затемнение по ambient кита и вырезает светом источники.
 
+import { SETTINGS } from "../../core/settings.js";
+
 export const MAX_LIGHTS = 24;
 
 const PLAYER_RADIUS = 220;
@@ -80,6 +82,18 @@ export function collectLights(stateLike, kit, tuning, playerLike = stateLike?.pl
     }
   }
 
+  for (const torch of stateLike?.torches || []) {
+    if (torch.lit) {
+      lights.push({
+        x: torch.x + torch.w / 2,
+        y: torch.y + torch.h / 2,
+        radius: SETTINGS.torchLightRadius || 200,
+        color: "#ffbe6b",
+        strength: 0.95
+      });
+    }
+  }
+
   for (const water of (stateLike?.waters || []).slice(0, 8)) {
     lights.push({
       x: water.x + water.w / 2,
@@ -138,7 +152,7 @@ export function drawLighting(ctx, width, height, kit, lights = [], reducedMotion
     const strength = Math.max(0, Math.min(1, light.strength ?? 1));
     const gradient = lightCtx.createRadialGradient(cx, cy, 0, cx, cy, radius);
 
-    gradient.addColorStop(0, `rgba(0, 0, 0, ${0.95 * strength})`);
+    gradient.addColorStop(0, `rgba(0, 0, 0, ${Math.min(1, strength)})`);
     gradient.addColorStop(0.55, `rgba(0, 0, 0, ${0.55 * strength})`);
     gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
 

@@ -39,7 +39,21 @@ const CASTLE_IDS = [
   "castle-4",
   "castle-secret"
 ];
-const LEVEL_IDS = [...FOREST_IDS, ...CAVES_IDS, ...SNOW_IDS, ...SKY_IDS, ...CASTLE_IDS];
+const STORM_IDS = [
+  "storm-1",
+  "storm-2",
+  "storm-3",
+  "storm-4",
+  "storm-secret"
+];
+const LEVEL_IDS = [
+  ...FOREST_IDS,
+  ...CAVES_IDS,
+  ...SNOW_IDS,
+  ...SKY_IDS,
+  ...CASTLE_IDS,
+  ...STORM_IDS
+];
 
 function levelRows(id) {
   return pack.levels[id].rows;
@@ -89,13 +103,14 @@ function supportTops(rows) {
 }
 
 describe("пак миров: лес и пещеры", () => {
-  it("содержит двадцать пять уровней с картой и слоем воды", () => {
-    expect(LEVEL_IDS).toHaveLength(25);
+  it("содержит тридцать уровней с картой и слоем воды", () => {
+    expect(LEVEL_IDS).toHaveLength(30);
     expect(Object.keys(pack.levels)).toEqual(LEVEL_IDS);
     expect(Object.keys(pack.levels).slice(0, 5)).toEqual(FOREST_IDS);
     expect(Object.keys(pack.levels).slice(10, 15)).toEqual(SNOW_IDS);
     expect(Object.keys(pack.levels).slice(15, 20)).toEqual(SKY_IDS);
-    expect(Object.keys(pack.levels).slice(20)).toEqual(CASTLE_IDS);
+    expect(Object.keys(pack.levels).slice(20, 25)).toEqual(CASTLE_IDS);
+    expect(Object.keys(pack.levels).slice(25)).toEqual(STORM_IDS);
     expect(pack.version).toBe(1);
 
     for (const id of LEVEL_IDS) {
@@ -857,5 +872,50 @@ describe("пак миров: Каменный замок", () => {
         }
       }
     }
+  });
+});
+
+describe("пак миров: Грозовой край", () => {
+  it("все грозовые карты 120×24, темные и с факелами у старта", () => {
+    for (const id of STORM_IDS) {
+      const rows = levelRows(id);
+      const water = levelWater(id);
+      expect(rows, id).toBeTruthy();
+      expect(rows).toHaveLength(24);
+      expect(rows[0].length, id).toBe(120);
+      expect(validateLevelRows(rows, water).errors, id).toEqual([]);
+      expect(validateLevelRows(rows, water).warnings, id).toEqual([]);
+      expect(isFinishReachable(rows, { jumpRise: 2, glide: true }).reachable, id).toBe(true);
+
+      const torches = positions(rows, "t");
+      expect(torches.length, id).toBeGreaterThanOrEqual(id === "storm-secret" ? 3 : 4);
+      const start = positions(rows, "P")[0];
+      expect(
+        torches.some(torch => Math.abs(torch.x - start.x) <= 10),
+        `${id}: факел рядом со стартом`
+      ).toBe(true);
+
+      for (const char of ["P", "F", "X", "t"]) {
+        for (const cell of positions(rows, char)) {
+          expect(rows[cell.y + 1]?.[cell.x], `${id}: ${char} на (${cell.x},${cell.y})`).toBe("G");
+        }
+      }
+    }
+  });
+
+  it("в грозовом крае есть реликвия, босс и нет лишних кристаллов и воды", () => {
+    for (const id of STORM_IDS) {
+      const rows = levelRows(id);
+      const water = levelWater(id);
+      expect(rows.join(""), id).not.toContain("Y");
+      expect(rows.join(""), id).not.toMatch(/[1234]/);
+      expect(water.join(""), id).not.toContain("~");
+      expect(count(rows, "Z"), id).toBe(id === "storm-4" ? 1 : 0);
+      expect(count(rows, "*"), id).toBe(id === "storm-3" ? 1 : 0);
+    }
+    expect(count(levelRows("storm-4"), "Z")).toBe(1);
+    const boss = positions(levelRows("storm-4"), "Z")[0];
+    const exit = positions(levelRows("storm-4"), "X")[0];
+    expect(exit.x).toBeGreaterThan(boss.x);
   });
 });

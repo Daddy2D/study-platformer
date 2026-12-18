@@ -53,12 +53,14 @@ describe("паттерны атак боссов", () => {
     const caves = buildBossVolley(boss({ type: "caves" }), 200, 0);
     const sky = buildBossVolley(boss({ type: "sky" }), 200, 0);
     const castle = buildBossVolley(boss({ type: "castle" }), 200, 0);
+    const storm = buildBossVolley(boss({ type: "storm" }), 200, 0);
 
     expect(snow.length).toBeGreaterThan(normal.length);
     expect(caves.length).toBeGreaterThan(0);
     expect(sky.length).toBe(normal.length + 1);
     expect(castle.length).toBe(normal.length);
     expect(castle[0].vy).not.toBe(normal[0].vy);
+    expect(storm.length).toBe(normal.length + 3);
   });
 
   it("король в третьей фазе бьёт кольцом и веером", () => {

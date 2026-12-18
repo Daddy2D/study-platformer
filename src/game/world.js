@@ -16,6 +16,7 @@ import { intersects, clamp } from "./collision.js";
 import { player, placePlayer } from "./player.js";
 import { createBoss } from "./boss.js";
 import { recordLevelAttempt } from "./progress.js";
+import { LIGHTNING } from "./lightning.js";
 
 // ============================================
 // МИР: уровни, клетки и столкновения
@@ -322,6 +323,14 @@ export function loadLevel(index) {
   );
 
   state.currentBiome = level.biome || "grass";
+  state.lightningTimer = 0;
+  state.lightningFlash = 0;
+  state.lightningSeed = 1 + (index + 1) * 17;
+
+  if (state.currentBiome === "storm") {
+    state.lightningTimer = LIGHTNING.firstDelayFrames;
+  }
+
   const bossProfile = level.settingsKey
     ? getBossProfile(level.settingsKey)
     : null;
@@ -366,6 +375,7 @@ export function loadLevel(index) {
   state.anchors = [];
   state.hookPull = null;
   state.gliding = false;
+  state.levelDark = Boolean(level.dark);
   state.oxygen = SETTINGS.oxygenMax;
   resetMechanics();
   state.waters = buildWaterRectsFromLevel(rows, level.water, TILE);
@@ -547,6 +557,16 @@ export function loadLevel(index) {
 
       if (char === "L" || char === "+") {
         state.fallingPlatforms.push(createFallingPlatform(px, py, char === "+"));
+      }
+
+      if (char === "t") {
+        state.torches.push({
+          x: px,
+          y: py,
+          w: TILE,
+          h: TILE,
+          lit: false
+        });
       }
 
       if (char === "O") {

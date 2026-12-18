@@ -10,8 +10,8 @@ describe("иконки палитры", () => {
   });
 
   it("покрывают все клетки, кроме пустой", () => {
-    expect(Object.keys(PALETTE_ICONS)).toHaveLength(40);
-    for (const char of ["U", "J", "Q", "I", "Y", "^", "*", "1", "2", "3", "4", "~", "%", "A", "&", "=", "+", "?", "!", ">"]) {
+    expect(Object.keys(PALETTE_ICONS)).toHaveLength(41);
+    for (const char of ["U", "J", "Q", "I", "Y", "^", "*", "1", "2", "3", "4", "~", "%", "A", "&", "=", "+", "?", "!", ">", "t"]) {
       expect(PALETTE_ICONS[char], char).toBeTruthy();
     }
   });

@@ -51,6 +51,11 @@ export const state = {
   winds: [],
   movingSpikes: [],
   timedGateTimer: 0,
+  torches: [],
+  levelDark: false,
+  lightningTimer: 0,
+  lightningFlash: 0,
+  lightningSeed: 1,
 
   keyCount: 0,
   coinsTaken: 0,

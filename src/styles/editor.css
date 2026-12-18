@@ -206,6 +206,23 @@ select:focus {
   margin-top: var(--space-2);
 }
 
+.toggle-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--fg-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle-line input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .size-row {
   display: flex;
   gap: var(--space-2);

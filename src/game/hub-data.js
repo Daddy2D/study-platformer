@@ -7,7 +7,7 @@ import { SETTINGS, TILE } from "../core/settings.js";
 import { CLASSIC_WORLD, KEEPER_LINES, WORLDS } from "../data/worlds.js";
 import { countBeams, isWorldUnlocked } from "./big-world.js";
 
-export const HUB_COLS = 28;
+export const HUB_COLS = 30;
 export const HUB_ROWS = 11;
 
 const EMPTY_ROW = ".".repeat(HUB_COLS);
@@ -28,7 +28,7 @@ export const HUB_MAP = [
 
 export const HUB_START_TILE = { x: 1, y: 8 };
 
-export const HUB_LANTERN = { x: 26, y: 6, w: 2, h: 3 };
+export const HUB_LANTERN = { x: 28, y: 6, w: 2, h: 3 };
 
 export const HUB_OBJECTS = [
   { id: "portal-classic", type: "portal", worldId: "classic", x: 3, y: 7, w: 2, h: 2 },
@@ -37,8 +37,9 @@ export const HUB_OBJECTS = [
   { id: "portal-snow", type: "portal", worldId: "snow", x: 12, y: 7, w: 2, h: 2 },
   { id: "portal-sky", type: "portal", worldId: "sky", x: 15, y: 7, w: 2, h: 2 },
   { id: "portal-castle", type: "portal", worldId: "castle", x: 18, y: 7, w: 2, h: 2 },
-  { id: "keeper", type: "keeper", x: 21, y: 7, w: 2, h: 2 },
-  { id: "shop", type: "shop", x: 23, y: 7, w: 2, h: 2 }
+  { id: "portal-storm", type: "portal", worldId: "storm", x: 21, y: 7, w: 2, h: 2 },
+  { id: "keeper", type: "keeper", x: 24, y: 7, w: 2, h: 2 },
+  { id: "shop", type: "shop", x: 26, y: 7, w: 2, h: 2 }
 ];
 
 function findWorld(worldId, worlds) {

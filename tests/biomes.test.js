@@ -5,11 +5,11 @@ import {
   parallaxShift
 } from "../src/game/render/biomes.js";
 
-const IDS = ["grass", "forest", "caves", "snow", "sky", "castle", "hub"];
-const PARTICLES = ["pollen", "leaves", "spores", "snow", "petals", "embers", "sparks", "fireflies", "none"];
+const IDS = ["grass", "forest", "caves", "snow", "sky", "castle", "storm", "hub"];
+const PARTICLES = ["pollen", "leaves", "spores", "snow", "petals", "embers", "sparks", "fireflies", "rain", "none"];
 
 describe("биом-киты", () => {
-  it("есть семь китов с обязательными полями", () => {
+  it("есть восемь китов с обязательными полями", () => {
     for (const id of IDS) {
       const kit = BIOME_KITS[id];
 
@@ -18,7 +18,7 @@ describe("биом-киты", () => {
       expect(kit.name.length, id).toBeGreaterThan(2);
       expect(typeof kit.ambient, id).toBe("number");
       expect(kit.ambient, id).toBeGreaterThanOrEqual(0);
-      expect(kit.ambient, id).toBeLessThanOrEqual(0.6);
+      expect(kit.ambient, id).toBeLessThanOrEqual(id === "storm" ? 1 : 0.6);
 
       for (const key of ["top", "middle", "bottom", "sunColor", "sunGlow"]) {
         expect(typeof kit.sky[key], `${id}.sky.${key}`).toBe("string");
@@ -66,6 +66,7 @@ describe("биом-киты", () => {
     expect(BIOME_KITS.caves.ambient).toBeGreaterThanOrEqual(0.5);
     expect(BIOME_KITS.snow.ambient).toBe(0);
     expect(BIOME_KITS.castle.ambient).toBe(0.5);
+    expect(BIOME_KITS.storm.ambient).toBe(1);
     expect(BIOME_KITS.hub.ambient).toBe(0.18);
   });
 
@@ -133,5 +134,18 @@ describe("обновлённый замок", () => {
     expect(castle.tiles.decor).toEqual(
       expect.arrayContaining(["stone", "torch", "banner", "window"])
     );
+  });
+});
+
+describe("грозовой кит", () => {
+  it("у грозы непроглядная тьма, тучи, дождь и факельный акцент", () => {
+    const storm = BIOME_KITS.storm;
+    const kinds = storm.layers.map(layer => layer.kind);
+    expect(storm.ambient).toBe(1);
+    expect(storm.particles).toBe("rain");
+    expect(kinds).toContain("clouds");
+    expect(kinds).toContain("peaks");
+    expect(kinds).toContain("mist");
+    expect(storm.tiles.decor).toEqual(expect.arrayContaining(["stone", "crystal", "torch"]));
   });
 });

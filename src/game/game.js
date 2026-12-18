@@ -84,6 +84,7 @@ import { enterHub, updateHub } from "./hub.js";
 import { activateHubObject } from "./hub-data.js";
 import { advanceDialogue, isDialogueOpen, openDialogue } from "./dialogue.js";
 import { getAccount, getActiveAccountId } from "../core/accounts.js";
+import { stepLightning } from "./lightning.js";
 import {
   ensureAccountSession,
   switchPlayer
@@ -553,7 +554,8 @@ const BOSS_TRAINING_TYPES = [
   { type: "caves", name: "ХРАНИТЕЛЬ ГЛУБИН", biome: "caves" },
   { type: "sky", name: "НЕБЕСНЫЙ СТРАЖ", biome: "sky" },
   { type: "castle", name: "КАМЕННЫЙ СТРАЖ", biome: "castle" },
-  { type: "king", name: "КАМЕННЫЙ КОРОЛЬ", biome: "castle" }
+  { type: "king", name: "КАМЕННЫЙ КОРОЛЬ", biome: "castle" },
+  { type: "storm", name: "ГРОЗОВОЙ СТРАЖ", biome: "storm" }
 ];
 
 function trainingRows() {
@@ -582,7 +584,7 @@ function startBossTraining(index = 0) {
     bossType: entry.type,
     bossName: entry.name,
     author: "",
-    note: "1–6 — сменить босса, Esc — меню",
+    note: `1–${BOSS_TRAINING_TYPES.length} — сменить босса, Esc — меню`,
     trainingIndex: index
   }];
   state.levelSource = "training";
@@ -644,7 +646,8 @@ function startSingleLevel(level, source, settingsKey) {
     biome: level.biome || "grass",
     bossType: level.bossType || "default",
     author: level.author || "",
-    note: level.note || ""
+    note: level.note || "",
+    dark: level.dark === true
   }];
   state.levelSource = source;
   state.score = 0;
@@ -1438,6 +1441,27 @@ function updateGame() {
   // ------ ОБЫЧНАЯ ИГРА ------
   state.hurtThisFrame = false;
   state.levelTimerFrames += 1;
+
+  if (state.currentBiome === "storm") {
+    const nextLightning = stepLightning(
+      {
+        timer: state.lightningTimer,
+        flash: state.lightningFlash,
+        seed: state.lightningSeed
+      },
+      true
+    );
+    state.lightningTimer = nextLightning.timer;
+    state.lightningFlash = nextLightning.flash;
+    state.lightningSeed = nextLightning.seed;
+
+    if (nextLightning.struck) {
+      playSound("thunder");
+    }
+  } else if (state.lightningFlash || state.lightningTimer) {
+    state.lightningTimer = 0;
+    state.lightningFlash = 0;
+  }
 
   if (state.bossMessageTimer > 0) {
     state.bossMessageTimer -= 1;

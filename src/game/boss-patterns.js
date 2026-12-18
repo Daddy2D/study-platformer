@@ -46,6 +46,13 @@ export function buildBossVolley(boss, dx, dy) {
     return ring.concat(fan(dir, center, 3, 0.18, speed));
   }
 
+  if (boss.type === "storm") {
+    return fan(dir, center, count + 1, spread * 1.15, speed).concat([
+      shot(dir, center + 0.95, speed * 0.9),
+      shot(dir, center - 0.95, speed * 0.9)
+    ]);
+  }
+
   if (boss.type === "snow") {
     return fan(dir, center, count, spread * 0.6, speed).concat(
       fan(dir, center + Math.PI * 0.45, count, spread * 0.3, speed)

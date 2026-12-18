@@ -55,13 +55,14 @@ function completeForestMain(profile) {
 }
 
 describe("данные миров", () => {
-  it("пять миров и классика", () => {
+  it("шесть миров и классика", () => {
     expect(WORLDS.map(world => world.id)).toEqual([
       "forest",
       "caves",
       "snow",
       "sky",
-      "castle"
+      "castle",
+      "storm"
     ]);
     expect(CLASSIC_WORLD).toEqual({ id: "classic", name: "Классика", biome: "grass" });
     expect(WORLDS.filter(world => world.ready).map(world => world.id)).toEqual([
@@ -69,13 +70,16 @@ describe("данные миров", () => {
       "caves",
       "snow",
       "sky",
-      "castle"
+      "castle",
+      "storm"
     ]);
     expect(findWorld("forest").name).toBe("Шёпот леса");
     expect(findWorld("caves").name).toBe("Хрустальные пещеры");
     expect(findWorld("snow").name).toBe("Снежные шпили");
     expect(findWorld("sky").name).toBe("Небесные сады");
     expect(findWorld("castle").name).toBe("Каменный замок");
+    expect(findWorld("storm").name).toBe("Грозовой край");
+    expect(findWorld("storm").biome).toBe("storm");
     expect(findWorld("nope")).toBeNull();
   });
 
@@ -526,6 +530,47 @@ describe("правила Большого мира", () => {
     const again = talkToKeeper(fifth.profile);
     expect(again.line.id).toBe("finale");
     expect(again.profile.story.seen.filter(id => id === "finale")).toHaveLength(1);
+  });
+
+  it("Грозовой край открывается после пяти лучей, даёт шестой луч и секрет за реликвией", () => {
+    expect(isWorldUnlocked(withBeams(4), findWorld("storm"))).toBe(false);
+    expect(isWorldUnlocked(withBeams(5), findWorld("storm"))).toBe(true);
+    expect(getMainLevels("storm").map(level => level.id)).toEqual([
+      "storm-1",
+      "storm-2",
+      "storm-3",
+      "storm-4"
+    ]);
+    expect(getWorldLevel("storm", "storm-3").hasRelic).toBe(true);
+    expect(getWorldLevel("storm", "storm-4").bossType).toBe("storm");
+    expect(getWorldLevel("storm", "storm-4").bossName).toBe("Грозовой страж");
+    expect(getWorldLevel("storm", "storm-secret").kind).toBe("secret");
+
+    const view = getWorldMapView(withBeams(5), "storm");
+    expect(view.world.id).toBe("storm");
+    expect(view.world.biome).toBe("storm");
+    expect(view.levels.map(level => level.id)).toEqual([
+      "storm-1",
+      "storm-2",
+      "storm-3",
+      "storm-4",
+      "storm-secret"
+    ]);
+    expect(view.levels[0].unlocked).toBe(true);
+    expect(view.levels[1].unlocked).toBe(false);
+    expect(view.levels[4].unlocked).toBe(false);
+
+    let profile = withBeams(5);
+    for (const levelId of ["storm-1", "storm-2", "storm-3"]) {
+      const result = applyLevelResult(profile, "storm", levelId, { coins: 0, stars: 0 });
+      profile = result.profile;
+      expect(result.gains.beamGained).toBe(false);
+    }
+    const fourth = applyLevelResult(profile, "storm", "storm-4", { coins: 0, stars: 0 });
+    expect(fourth.gains.beamGained).toBe(true);
+    expect(countBeams(fourth.profile)).toBe(6);
+    const withRelic = grantRelic(fourth.profile, "storm").profile;
+    expect(getWorldMapView(withRelic, "storm").levels[4].unlocked).toBe(true);
   });
 
   it("grantAbility и grantRelic не мутируют вход", () => {

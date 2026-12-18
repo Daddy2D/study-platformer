@@ -33,7 +33,8 @@ const PORTAL_COLORS = {
   caves: "#5fc7e8",
   snow: "#a9dcff",
   sky: "#ffd166",
-  castle: "#c05a5a"
+  castle: "#c05a5a",
+  storm: "#b58cff"
 };
 
 function clamp(value, min, max) {

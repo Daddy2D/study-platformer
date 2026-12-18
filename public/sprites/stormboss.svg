@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128">
+  <defs>
+    <linearGradient id="stormBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f66c9"/>
+      <stop offset="0.55" stop-color="#3b3675"/>
+      <stop offset="1" stop-color="#1c193a"/>
+    </linearGradient>
+    <linearGradient id="stormCloud" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f5488"/>
+      <stop offset="1" stop-color="#242444"/>
+    </linearGradient>
+    <linearGradient id="stormBolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6b0"/>
+      <stop offset="1" stop-color="#ffb347"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="48" cy="121" rx="30" ry="6" fill="#070b18" opacity="0.35"/>
+  <path d="M18 84 Q12 60 28 46 Q34 28 54 30 Q64 16 78 30 Q90 44 82 66 Q88 86 68 96 L28 96 Z" fill="url(#stormBody)" stroke="#121024" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M20 48 Q26 32 42 34 Q48 24 62 30 Q48 38 44 52 Q32 48 20 48 Z" fill="url(#stormCloud)" opacity="0.9"/>
+  <path d="M40 18 L30 40 L44 40 L34 62 L58 34 L45 34 L52 18 Z" fill="url(#stormBolt)" stroke="#5a3c00" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="34" cy="56" rx="8" ry="9" fill="#fff6c2" stroke="#1d1836" stroke-width="2.5"/>
+  <ellipse cx="62" cy="56" rx="8" ry="9" fill="#fff6c2" stroke="#1d1836" stroke-width="2.5"/>
+  <circle cx="36" cy="57" r="3.6" fill="#1d1836"/>
+  <circle cx="60" cy="57" r="3.6" fill="#1d1836"/>
+  <path d="M36 76 Q48 84 60 76" fill="none" stroke="#15122b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M22 86 L14 106 L28 100 Z" fill="#2b2757" stroke="#121024" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M74 86 L82 106 L68 100 Z" fill="#2b2757" stroke="#121024" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 106 H44 L40 118 H26 Z" fill="#2b2757" stroke="#121024" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M66 106 H52 L56 118 H70 Z" fill="#2b2757" stroke="#121024" stroke-width="3" stroke-linejoin="round"/>
+</svg>

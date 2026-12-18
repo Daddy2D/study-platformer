@@ -73,6 +73,10 @@ export function getBossOutlineColor(boss) {
     return "rgba(255, 170, 110, 0.95)";
   }
 
+  if (boss.type === "storm") {
+    return "rgba(165, 145, 255, 0.95)";
+  }
+
   if (boss.type === "snow") {
     return "rgba(127, 216, 255, 0.95)";
   }

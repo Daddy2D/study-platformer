@@ -50,7 +50,8 @@ export const TILE_CHARS = new Set([
   "+", // хрупкий мост
   "?", // таймерная кнопка
   "!", // таймерная решётка
-  ">" // движущиеся шипы
+  ">", // движущиеся шипы
+  "t" // факел (зажигается по E, светит в темноте)
 ]);
 
 export const EMPTY_TILE = ".";
@@ -206,6 +207,7 @@ export function parseLevel(raw) {
       author: cleanText(raw.author, LEVEL_LIMITS.maxAuthor),
       note: cleanText(raw.note, LEVEL_LIMITS.maxNote),
       abilities: normalizeAbilityFlags(raw.abilities, true),
+      dark: raw.dark === true,
       rows: data.rows,
       water: data.water,
       updatedAt: Number(raw.updatedAt) || Date.now()

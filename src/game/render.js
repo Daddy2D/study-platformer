@@ -34,10 +34,11 @@ import { drawHub } from "./render/hub.js";
 import { drawDialogue } from "./render/dialogue.js";
 import { drawShop } from "./render/shop.js";
 import { isDialogueOpen } from "./dialogue.js";
-import { findNearbySwitch } from "./mechanics.js";
+import { findNearbySwitch, findNearbyTorch } from "./mechanics.js";
 import { findNearbyAnchor } from "./hook.js";
 import { getShopView } from "./big-world.js";
 import { getActiveSkinCanvas } from "./skin-render.js";
+import { getLightningBrightness } from "./lightning.js";
 import { ABILITIES, ABILITY_IDS } from "../data/abilities.js";
 
 // ============================================
@@ -267,7 +268,16 @@ function drawBoss() {
   }
 
   if (state.boss.phase >= 2) {
-    const hue = state.boss.type === "snow" ? "150, 220, 255" : state.boss.type === "sky" ? "255, 220, 130" : state.boss.type === "caves" ? "90, 220, 240" : "255, 150, 90";
+    const hue =
+      state.boss.type === "snow"
+        ? "150, 220, 255"
+        : state.boss.type === "storm"
+          ? "150, 130, 255"
+          : state.boss.type === "sky"
+            ? "255, 220, 130"
+            : state.boss.type === "caves"
+              ? "90, 220, 240"
+              : "255, 150, 90";
     ctx.save();
     ctx.fillStyle = `rgba(${hue}, 0.16)`;
     ctx.beginPath();
@@ -337,7 +347,9 @@ function drawBullet(bullet) {
     ctx.fillStyle = bullet.boss
       ? bullet.bossType === "snow"
         ? "#7fd8ff"
-        : bullet.bossType === "sky"
+        : bullet.bossType === "storm"
+          ? "#b8a7ff"
+          : bullet.bossType === "sky"
           ? "#ffd27f"
           : bullet.bossType === "king"
             ? "#e06a45"
@@ -1699,6 +1711,40 @@ function drawWindsAndSpikes(inView) {
   }
 }
 
+function drawTorch(torch, reducedMotion, timeMs) {
+  const cx = torch.x + torch.w / 2;
+  const cy = torch.y + torch.h * 0.36;
+
+  if (torch.lit) {
+    const flicker = reducedMotion ? 1 : 1 + 0.08 * Math.sin(timeMs / 90 + torch.x);
+    drawGlow(cx, cy, 62 * flicker, "rgba(255, 176, 80, 0.34)");
+  }
+
+  drawSprite("torch", "#7a4d27", torch.x, torch.y, torch.w, torch.h);
+
+  if (!torch.lit) {
+    return;
+  }
+
+  const flicker = reducedMotion ? 0 : Math.sin(timeMs / 85 + torch.x * 0.07) * 2;
+  ctx.save();
+  ctx.fillStyle = "#ff9d3d";
+  ctx.beginPath();
+  ctx.moveTo(cx, torch.y + 2 + flicker * 0.4);
+  ctx.quadraticCurveTo(cx + 10, torch.y + 12, cx + 5, torch.y + 20);
+  ctx.quadraticCurveTo(cx, torch.y + 23, cx - 5, torch.y + 20);
+  ctx.quadraticCurveTo(cx - 10, torch.y + 12, cx, torch.y + 2 + flicker * 0.4);
+  ctx.fill();
+  ctx.fillStyle = "#ffe28a";
+  ctx.beginPath();
+  ctx.moveTo(cx, torch.y + 8 + flicker * 0.3);
+  ctx.quadraticCurveTo(cx + 5, torch.y + 15, cx + 2.5, torch.y + 19);
+  ctx.quadraticCurveTo(cx, torch.y + 21, cx - 2.5, torch.y + 19);
+  ctx.quadraticCurveTo(cx - 5, torch.y + 15, cx, torch.y + 8 + flicker * 0.3);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawGlow(x, y, radius, color) {
   const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
 
@@ -1885,6 +1931,7 @@ function drawWorld() {
     state.currentBiome === "caves" ||
     state.currentBiome === "sky" ||
     state.currentBiome === "castle" ||
+    state.currentBiome === "storm" ||
     state.currentBiome === "hub";
   const solidCells = paintedBiomes ? collectSolidCells(state.solids) : null;
   const isSolidCell = (cx, cy) => solidCells.has(`${cx},${cy}`);
@@ -2069,6 +2116,11 @@ function drawWorld() {
     drawExit(exit);
   }
 
+  for (const torch of state.torches || []) {
+    if (!inView(torch)) continue;
+    drawTorch(torch, reducedMotion, timeMs);
+  }
+
   drawWindsAndSpikes(inView);
   drawBoss();
   drawParticles(ctx);
@@ -2179,7 +2231,20 @@ function drawWorld() {
 
   ctx.restore();
 
-  const lights = collectLights(state, biomeKit, state.tuning, player);
+  const rawFlash =
+    state.currentBiome === "storm"
+      ? getLightningBrightness(state.lightningFlash)
+      : 0;
+  const lightningBrightness = reducedMotion ? rawFlash * 0.35 : rawFlash;
+  const baseAmbient =
+    state.levelDark || state.currentBiome === "storm"
+      ? 1
+      : biomeKit.ambient;
+  const lightingKit = {
+    ...biomeKit,
+    ambient: baseAmbient * (1 - lightningBrightness * 0.96)
+  };
+  const lights = collectLights(state, lightingKit, state.tuning, player);
   const screenLights = lights.map(light => ({
     ...light,
     x: light.x - camX - shakeX,
@@ -2190,14 +2255,68 @@ function drawWorld() {
     ctx,
     canvas.width,
     canvas.height,
-    biomeKit,
+    lightingKit,
     screenLights,
     reducedMotion
   );
 
+  if (lightningBrightness > 0) {
+    drawLightningFlash(
+      ctx,
+      canvas.width,
+      canvas.height,
+      lightningBrightness,
+      state.lightningSeed,
+      reducedMotion
+    );
+  }
+
   drawScreenFlash(ctx);
   drawWeather(ctx, biomeKit, camX, camY, Date.now(), reducedMotion);
   drawSwitchPrompt(camX, camY, shakeX, shakeY);
+}
+
+function drawLightningFlash(ctx, width, height, brightness, seed, reducedMotion) {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = `rgba(185, 205, 255, ${Math.min(0.32, brightness * 0.22)})`;
+  ctx.fillRect(0, 0, width, height);
+
+  if (!reducedMotion) {
+    const fraction = (((seed || 1) % 97) + 1) / 98;
+    const baseX = width * (0.22 + fraction * 0.56);
+    const steps = 7;
+
+    ctx.strokeStyle = `rgba(238, 244, 255, ${Math.min(1, 0.55 + brightness * 0.45)})`;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(160, 190, 255, 0.95)";
+    ctx.shadowBlur = 18;
+    ctx.lineWidth = 3.5;
+
+    ctx.beginPath();
+    ctx.moveTo(baseX, 0);
+
+    for (let index = 1; index <= steps; index++) {
+      const sway = Math.sin((seed || 1) * 0.7 + index * 2.1) * (10 + index * 5);
+      const jump = index % 2 === 0 ? 16 : -14;
+      ctx.lineTo(
+        baseX + sway + jump,
+        (height * 0.7 * index) / steps
+      );
+    }
+
+    ctx.stroke();
+
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(baseX + 10, height * 0.32);
+    ctx.lineTo(baseX + 46, height * 0.46);
+    ctx.lineTo(baseX + 28, height * 0.58);
+    ctx.stroke();
+  }
+
+  ctx.restore();
 }
 
 // Подсказка про E рядом с якорем крюка или кнопкой-переключателем.
@@ -2210,15 +2329,22 @@ function drawSwitchPrompt(camX, camY, shakeX, shakeY) {
     state.abilities?.hook === true
       ? findNearbyAnchor(player, state.anchors, SETTINGS.hookRange)
       : null;
-  const sw = anchor ? null : findNearbySwitch(player);
-  const target = anchor || sw;
+  const torch = anchor ? null : findNearbyTorch(player);
+  const sw = anchor || torch ? null : findNearbySwitch(player);
+  const target = anchor || torch || sw;
 
   if (!target) {
     return;
   }
 
   const C = getUiPalette();
-  const text = anchor ? "E — притянуться" : "E — нажать";
+  const text = anchor
+    ? "E — притянуться"
+    : torch
+      ? torch.lit
+        ? "E — погасить"
+        : "E — зажечь"
+      : "E — нажать";
   const boxH = 28;
 
   ctx.save();

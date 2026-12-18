@@ -28,11 +28,12 @@ export function createBoss(px, py, type, name) {
   const isSky = type === "sky";
   const isCastle = type === "castle";
   const isCaves = type === "caves";
+  const isStorm = type === "storm";
   const isKing = type === "king";
   const hp = Math.max(
     1,
     SETTINGS.bossHealth +
-      (isSnow || isSky ? 1 : 0) +
+      (isSnow || isSky || isStorm ? 1 : 0) +
       (isCastle ? 2 : 0) +
       (isKing ? 3 : 0)
   );
@@ -61,8 +62,22 @@ export function createBoss(px, py, type, name) {
     phase3At: isKing ? 2 : null,
     active: false,
     dead: false,
-    type: isSnow ? "snow" : isSky ? "sky" : isKing ? "king" : isCastle ? "castle" : isCaves ? "caves" : "default",
-    title: name || (isSnow
+    type: isStorm
+      ? "storm"
+      : isSnow
+        ? "snow"
+        : isSky
+          ? "sky"
+          : isKing
+            ? "king"
+            : isCastle
+              ? "castle"
+              : isCaves
+                ? "caves"
+                : "default",
+    title: name || (isStorm
+      ? "ГРОЗОВОЙ СТРАЖ"
+      : isSnow
       ? "ЛЕДЯНОЙ СТРАЖ"
       : isSky
         ? "НЕБЕСНЫЙ СТРАЖ"
@@ -73,39 +88,63 @@ export function createBoss(px, py, type, name) {
             : isCaves
               ? "ХРАНИТЕЛЬ ГЛУБИН"
               : "БОСС"),
-    spriteName: isSnow ? "snowBoss" : isSky ? "skyBoss" : isKing ? "finalBoss" : isCastle ? "castleBoss" : isCaves ? "caveBoss" : "boss",
-    color: isSnow ? "#7fd8ff" : isSky ? "#ffd27f" : isKing ? "#e06a45" : isCastle ? "#b08a5a" : isCaves ? "#3fb8c9" : "#7b2ff7",
+    spriteName: isStorm
+      ? "stormBoss"
+      : isSnow
+        ? "snowBoss"
+        : isSky
+          ? "skyBoss"
+          : isKing
+            ? "finalBoss"
+            : isCastle
+              ? "castleBoss"
+              : isCaves
+                ? "caveBoss"
+                : "boss",
+    color: isStorm
+      ? "#8f86ff"
+      : isSnow
+        ? "#7fd8ff"
+        : isSky
+          ? "#ffd27f"
+          : isKing
+            ? "#e06a45"
+            : isCastle
+              ? "#b08a5a"
+              : isCaves
+                ? "#3fb8c9"
+                : "#7b2ff7",
     speedPhase1:
-      SETTINGS.bossSpeedPhase1 * (isSnow ? 1.15 : isSky ? 1.05 : isKing ? 1.02 : isCastle ? 0.95 : 1),
+      SETTINGS.bossSpeedPhase1 * (isSnow ? 1.15 : isStorm ? 1.1 : isSky ? 1.05 : isKing ? 1.02 : isCastle ? 0.95 : 1),
     speedPhase2:
-      SETTINGS.bossSpeedPhase2 * (isSnow ? 1.15 : isSky ? 1.05 : isKing ? 1.05 : isCastle ? 0.95 : 1),
+      SETTINGS.bossSpeedPhase2 * (isSnow ? 1.15 : isStorm ? 1.1 : isSky ? 1.05 : isKing ? 1.05 : isCastle ? 0.95 : 1),
     shootCooldown1: Math.max(
       40,
-      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isSky ? 5 : isKing ? 5 : isCastle ? 5 : 0)
+      SETTINGS.bossShootCooldown1 - (isSnow ? 15 : isStorm ? 5 : isSky ? 5 : isKing ? 5 : isCastle ? 5 : 0)
     ),
     shootCooldown2: Math.max(
       30,
-      SETTINGS.bossShootCooldown2 - (isSnow ? 10 : isSky ? 5 : isKing ? 8 : isCastle ? 5 : 0)
+      SETTINGS.bossShootCooldown2 - (isSnow ? 10 : isStorm ? 5 : isSky ? 5 : isKing ? 8 : isCastle ? 5 : 0)
     ),
     bulletSpeed1:
-      SETTINGS.bossBulletSpeed1 + (isSnow ? 0.4 : isSky ? 0.2 : isKing ? 0.25 : isCastle ? 0.2 : 0),
+      SETTINGS.bossBulletSpeed1 + (isSnow ? 0.4 : isStorm ? 0.25 : isSky ? 0.2 : isKing ? 0.25 : isCastle ? 0.2 : 0),
     bulletSpeed2:
-      SETTINGS.bossBulletSpeed2 + (isSnow ? 0.4 : isSky ? 0.2 : isKing ? 0.3 : isCastle ? 0.2 : 0),
+      SETTINGS.bossBulletSpeed2 + (isSnow ? 0.4 : isStorm ? 0.25 : isSky ? 0.2 : isKing ? 0.3 : isCastle ? 0.2 : 0),
     bulletCount1: SETTINGS.bossBulletCount1,
     bulletCount2: SETTINGS.bossBulletCount2,
     bulletSpread1: (SETTINGS.bossBulletSpread1 * Math.PI) / 180,
     bulletSpread2: (SETTINGS.bossBulletSpread2 * Math.PI) / 180,
     bulletSize:
-      SETTINGS.bossBulletWidth + (isSnow ? 2 : isSky ? 1 : isKing ? 3 : isCastle ? 4 : 0),
+      SETTINGS.bossBulletWidth + (isSnow ? 2 : isStorm ? 1 : isSky ? 1 : isKing ? 3 : isCastle ? 4 : 0),
     jumpForce:
-      SETTINGS.bossJumpForce * (isSnow ? 1.15 : isSky ? 1.1 : isKing ? 1.2 : isCastle ? 1.2 : 1),
+      SETTINGS.bossJumpForce * (isSnow ? 1.15 : isStorm ? 1.1 : isSky ? 1.1 : isKing ? 1.2 : isCastle ? 1.2 : 1),
     jumpCooldown1: Math.max(
       60,
-      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isSky ? 10 : isKing ? 15 : isCastle ? 10 : 0)
+      SETTINGS.bossJumpCooldown1 - (isSnow ? 20 : isStorm ? 10 : isSky ? 10 : isKing ? 15 : isCastle ? 10 : 0)
     ),
     jumpCooldown2: Math.max(
       40,
-      SETTINGS.bossJumpCooldown2 - (isSnow ? 10 : isSky ? 10 : isKing ? 10 : isCastle ? 5 : 0)
+      SETTINGS.bossJumpCooldown2 - (isSnow ? 10 : isStorm ? 10 : isSky ? 10 : isKing ? 10 : isCastle ? 5 : 0)
     ),
     jumpTimer: Math.max(
       60,

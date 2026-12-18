@@ -54,6 +54,7 @@ export function resetMechanics() {
   state.relics = [];
   state.movingSpikes = [];
   state.timedGateTimer = 0;
+  state.torches = [];
 }
 
 // ---------- кнопки и решётки ----------
@@ -128,6 +129,32 @@ export function findNearbySwitch(playerRect) {
   return best;
 }
 
+export function findNearbyTorch(playerRect) {
+  const center = centerOf(playerRect);
+  let best = null;
+  let bestDistance = Infinity;
+
+  for (const torch of state.torches || []) {
+    const dist = distance(center, centerOf(torch));
+
+    if (dist <= SETTINGS.interactRadius && dist < bestDistance) {
+      best = torch;
+      bestDistance = dist;
+    }
+  }
+
+  return best;
+}
+
+export function toggleTorch(torch) {
+  if (!torch) {
+    return false;
+  }
+
+  torch.lit = !torch.lit;
+  return torch.lit;
+}
+
 export function handleInteract(playerRect) {
   if (!state.interactPressed) {
     return false;
@@ -149,6 +176,20 @@ export function handleInteract(playerRect) {
       playSound("hook");
       return true;
     }
+  }
+
+  const torch = findNearbyTorch(playerRect);
+
+  if (torch) {
+    const lit = toggleTorch(torch);
+    spawnSwitchBurst(
+      torch.x + torch.w / 2,
+      torch.y + torch.h / 2,
+      lit ? "#ffbe6b" : "#8a95a5"
+    );
+    playSound("torch");
+    state.interactPressed = false;
+    return true;
   }
 
   const sw = findNearbySwitch(playerRect);
@@ -361,6 +402,10 @@ export function resetMechanicsOnRespawn() {
 
   for (const sw of state.switches) {
     sw.on = false;
+  }
+
+  for (const torch of state.torches || []) {
+    torch.lit = false;
   }
 
   state.gateOpen = { gold: false, blue: false };

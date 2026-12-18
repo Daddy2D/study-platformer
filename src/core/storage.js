@@ -117,6 +117,7 @@ export function sanitizeLevel(level) {
     author: clean.author,
     note: clean.note,
     abilities: clean.abilities,
+    dark: clean.dark === true,
     pack: typeof level.pack === "string"
       ? level.pack.trim().slice(0, MAX_PACK_NAME)
       : "",
@@ -359,7 +360,7 @@ export function saveMusicSettings(settings) {
 }
 
 // Тип и имя босса храним отдельно от числовых настроек уровня.
-const BOSS_TYPES = new Set(["default", "snow", "sky", "castle", "caves", "king"]);
+const BOSS_TYPES = new Set(["default", "snow", "sky", "castle", "caves", "king", "storm"]);
 
 function getAllBossProfiles() {
   const all = readStorage(STORAGE_KEYS.bossProfiles, {});
@@ -511,6 +512,7 @@ export function saveEditorDraft(draft) {
       ? draft.pack.trim().slice(0, MAX_PACK_NAME)
       : "",
     abilities: normalizeAbilityFlags(draft.abilities, true),
+    dark: draft.dark === true,
     rows: data.rows,
     water: data.water,
     biome: CUSTOM_LEVEL_BIOMES.includes(draft.biome)
@@ -548,6 +550,7 @@ export function getEditorDraft() {
       ? raw.pack.trim().slice(0, MAX_PACK_NAME)
       : "",
     abilities: normalizeAbilityFlags(raw.abilities, true),
+    dark: raw.dark === true,
     rows: data.rows,
     water: data.water,
     biome: CUSTOM_LEVEL_BIOMES.includes(raw.biome)
