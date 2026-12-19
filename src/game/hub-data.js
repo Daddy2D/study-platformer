@@ -5,7 +5,10 @@
 
 import { SETTINGS, TILE } from "../core/settings.js";
 import { CLASSIC_WORLD, KEEPER_LINES, WORLDS } from "../data/worlds.js";
-import { countBeams, isWorldUnlocked } from "./big-world.js";
+import {
+  describeWorldRequirement,
+  isWorldUnlocked
+} from "./big-world.js";
 
 export const HUB_COLS = 30;
 export const HUB_ROWS = 11;
@@ -44,6 +47,42 @@ export const HUB_OBJECTS = [
 
 function findWorld(worldId, worlds) {
   return worlds.find(world => world.id === worldId) || null;
+}
+
+export function getHubWorldRoutes(objects = HUB_OBJECTS, worlds = WORLDS) {
+  const portalsByWorld = new Map();
+
+  for (const object of objects) {
+    if (object.type === "portal" && object.worldId) {
+      portalsByWorld.set(object.worldId, object);
+    }
+  }
+
+  const routes = [];
+
+  for (const world of worlds) {
+    const requires = Array.isArray(world.requires) ? world.requires : [];
+    const to = portalsByWorld.get(world.id);
+
+    if (!to) {
+      continue;
+    }
+
+    for (const fromWorldId of requires) {
+      const from = portalsByWorld.get(fromWorldId);
+
+      if (from) {
+        routes.push({
+          fromWorldId,
+          toWorldId: world.id,
+          from,
+          to
+        });
+      }
+    }
+  }
+
+  return routes;
 }
 
 export function findNearestHubObject(playerRect, objects = HUB_OBJECTS) {
@@ -98,7 +137,7 @@ export function getHubPrompt(object, profile, worlds = WORLDS) {
   }
 
   if (!isWorldUnlocked(profile, world)) {
-    return `«${world.name}»: нужно лучей ${world.unlockBeams}`;
+    return `«${world.name}»: ${describeWorldRequirement(world)}`;
   }
 
   return `Войти: «${world.name}»`;
@@ -140,10 +179,14 @@ export function activateHubObject(object, profile, worlds = WORLDS) {
   }
 
   if (!isWorldUnlocked(profile, world)) {
+    const requirement = describeWorldRequirement(world);
+    const line =
+      requirement.charAt(0).toUpperCase() + requirement.slice(1) + ".";
+
     return {
       kind: "message",
       speaker: "Смотритель",
-      lines: [`Нужно лучей: ${world.unlockBeams}, а у тебя ${countBeams(profile)}.`]
+      lines: [line]
     };
   }
 

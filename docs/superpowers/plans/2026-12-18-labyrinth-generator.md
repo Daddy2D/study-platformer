@@ -52,3 +52,13 @@
   теней/пятен/радиусов, `#lightInfo`, кэш; «Достижимость» — плюс `F`/`t`.
 - [x] Браузер: скриншот тёмного демо-лабиринта с оверлеем, проверка футера и переключений.
 - [x] lint, тесты (491), build, build:offline, коммит/push, `plat_reliz.zip`.
+
+## Итерация 6 — выполнено
+
+- [x] RED→GREEN: тесты `big-world.test.js` и `hub-data.test.js` на `requires` и ветвление.
+- [x] `src/data/worlds.js`: `requires` вместо `unlockBeams`; `src/game/big-world.js`:
+  проверка по конкретным лучам и текст требований.
+- [x] `src/game/hub-data.js`: подсказки/реплики с названиями миров, `getHubWorldRoutes()`.
+- [x] `src/game/render/hub.js`: дуги-маршруты ветвления над порталами.
+- [x] Браузер: хаб с 5 дугами и подсказкой у снежной арки; скриншот проверен.
+- [x] lint, тесты (492), build, build:offline, коммит/push, `plat_reliz.zip`.

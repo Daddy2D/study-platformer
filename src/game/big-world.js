@@ -44,12 +44,42 @@ export function countBeams(profile) {
   ).length;
 }
 
+export function getWorldRequirementIds(world) {
+  if (!world || !Array.isArray(world.requires)) {
+    return [];
+  }
+
+  return world.requires.filter(id => Boolean(findWorld(id)));
+}
+
+export function getWorldRequirementNames(world) {
+  return getWorldRequirementIds(world).map(id => `«${findWorld(id).name}»`);
+}
+
+export function describeWorldRequirement(world) {
+  const ids = getWorldRequirementIds(world);
+
+  if (ids.length === 0) {
+    return "";
+  }
+
+  const names = getWorldRequirementNames(world);
+
+  if (ids.length === 1) {
+    return `нужен луч мира ${names[0]}`;
+  }
+
+  return `нужны лучи миров: ${names.join(" и ")}`;
+}
+
 export function isWorldUnlocked(profile, world) {
   if (!world || !world.ready) {
     return false;
   }
 
-  return countBeams(profile) >= (world.unlockBeams || 0);
+  return getWorldRequirementIds(world).every(
+    id => profile?.worlds?.[id]?.beam === true
+  );
 }
 
 export function isLevelUnlocked(profile, worldId, levelId) {

@@ -22,6 +22,7 @@ import {
   getShopView,
   getWorldMapView,
   grantAbility,
+  describeWorldRequirement,
   grantRelic,
   isLevelUnlocked,
   isWorldUnlocked,
@@ -35,6 +36,21 @@ function withBeams(count) {
 
   for (let index = 0; index < count; index++) {
     profile.worlds[known[index % known.length]] = {
+      levels: {},
+      relic: false,
+      secretCleared: false,
+      beam: true
+    };
+  }
+
+  return profile;
+}
+
+function withWorldBeams(worldIds) {
+  const profile = createEmptyProfile();
+
+  for (const worldId of worldIds) {
+    profile.worlds[worldId] = {
       levels: {},
       relic: false,
       secretCleared: false,
@@ -81,6 +97,12 @@ describe("данные миров", () => {
     expect(findWorld("castle").name).toBe("Каменный замок");
     expect(findWorld("storm").name).toBe("Грозовой край");
     expect(findWorld("storm").biome).toBe("storm");
+    expect(findWorld("forest").requires).toEqual([]);
+    expect(findWorld("caves").requires).toEqual([]);
+    expect(findWorld("snow").requires).toEqual(["forest"]);
+    expect(findWorld("sky").requires).toEqual(["caves"]);
+    expect(findWorld("castle").requires).toEqual(["snow", "sky"]);
+    expect(findWorld("storm").requires).toEqual(["castle"]);
     expect(findWorld("nope")).toBeNull();
   });
 
@@ -167,9 +189,9 @@ describe("данные миров", () => {
 
 describe("правила Большого мира", () => {
   it("мир открывается по лучам и готовности", () => {
-    const world = { ready: true, unlockBeams: 2 };
+    const empty = createEmptyProfile();
 
-    expect(countBeams(createEmptyProfile())).toBe(0);
+    expect(countBeams(empty)).toBe(0);
     expect(
       countBeams({
         worlds: {
@@ -178,9 +200,56 @@ describe("правила Большого мира", () => {
         }
       })
     ).toBe(1);
-    expect(isWorldUnlocked(withBeams(1), world)).toBe(false);
-    expect(isWorldUnlocked(withBeams(2), world)).toBe(true);
-    expect(isWorldUnlocked(withBeams(5), { ready: false, unlockBeams: 0 })).toBe(false);
+
+    expect(isWorldUnlocked(empty, findWorld("forest"))).toBe(true);
+    expect(isWorldUnlocked(empty, findWorld("caves"))).toBe(true);
+    expect(
+      isWorldUnlocked(withWorldBeams(["forest"]), { ready: false, requires: [] })
+    ).toBe(false);
+    expect(
+      isWorldUnlocked(withWorldBeams(["forest"]), { ready: true, requires: [] })
+    ).toBe(true);
+
+    expect(isWorldUnlocked(empty, findWorld("snow"))).toBe(false);
+    expect(isWorldUnlocked(withWorldBeams(["caves"]), findWorld("snow"))).toBe(false);
+    expect(isWorldUnlocked(withWorldBeams(["forest"]), findWorld("snow"))).toBe(true);
+
+    expect(isWorldUnlocked(empty, findWorld("sky"))).toBe(false);
+    expect(isWorldUnlocked(withWorldBeams(["forest"]), findWorld("sky"))).toBe(false);
+    expect(isWorldUnlocked(withWorldBeams(["caves"]), findWorld("sky"))).toBe(true);
+
+    expect(isWorldUnlocked(withWorldBeams(["snow"]), findWorld("castle"))).toBe(false);
+    expect(isWorldUnlocked(withWorldBeams(["sky"]), findWorld("castle"))).toBe(false);
+    expect(
+      isWorldUnlocked(withWorldBeams(["forest", "caves", "snow"]), findWorld("castle"))
+    ).toBe(false);
+    expect(
+      isWorldUnlocked(
+        withWorldBeams(["forest", "caves", "snow", "sky"]),
+        findWorld("castle")
+      )
+    ).toBe(true);
+
+    expect(
+      isWorldUnlocked(
+        withWorldBeams(["forest", "caves", "snow", "sky"]),
+        findWorld("storm")
+      )
+    ).toBe(false);
+    expect(
+      isWorldUnlocked(
+        withWorldBeams(["forest", "caves", "snow", "sky", "castle"]),
+        findWorld("storm")
+      )
+    ).toBe(true);
+
+    expect(describeWorldRequirement(findWorld("forest"))).toBe("");
+    expect(describeWorldRequirement(findWorld("snow"))).toBe(
+      "нужен луч мира «Шёпот леса»"
+    );
+    expect(describeWorldRequirement(findWorld("castle"))).toBe(
+      "нужны лучи миров: «Снежные шпили» и «Небесные сады»"
+    );
   });
 
   it("уровни идут по порядку, секрет — по реликвии", () => {
@@ -193,14 +262,26 @@ describe("правила Большого мира", () => {
     expect(isLevelUnlocked(empty, "caves", "caves-2")).toBe(false);
     expect(isLevelUnlocked(empty, "caves", "caves-secret")).toBe(false);
     expect(isLevelUnlocked(empty, "snow", "snow-1")).toBe(false);
-    expect(isLevelUnlocked(withBeams(2), "snow", "snow-1")).toBe(true);
-    expect(isLevelUnlocked(withBeams(2), "snow", "snow-2")).toBe(false);
-    expect(isLevelUnlocked(withBeams(2), "sky", "sky-1")).toBe(false);
-    expect(isLevelUnlocked(withBeams(3), "sky", "sky-1")).toBe(true);
-    expect(isLevelUnlocked(withBeams(3), "sky", "sky-2")).toBe(false);
-    expect(isLevelUnlocked(withBeams(3), "castle", "castle-1")).toBe(false);
-    expect(isLevelUnlocked(withBeams(4), "castle", "castle-1")).toBe(true);
-    expect(isLevelUnlocked(withBeams(4), "castle", "castle-2")).toBe(false);
+    expect(isLevelUnlocked(withWorldBeams(["forest"]), "snow", "snow-1")).toBe(true);
+    expect(isLevelUnlocked(withWorldBeams(["forest"]), "snow", "snow-2")).toBe(false);
+    expect(isLevelUnlocked(empty, "sky", "sky-1")).toBe(false);
+    expect(isLevelUnlocked(withWorldBeams(["caves"]), "sky", "sky-1")).toBe(true);
+    expect(isLevelUnlocked(withWorldBeams(["caves"]), "sky", "sky-2")).toBe(false);
+    expect(isLevelUnlocked(withWorldBeams(["snow"]), "castle", "castle-1")).toBe(false);
+    expect(
+      isLevelUnlocked(
+        withWorldBeams(["forest", "caves", "snow", "sky"]),
+        "castle",
+        "castle-1"
+      )
+    ).toBe(true);
+    expect(
+      isLevelUnlocked(
+        withWorldBeams(["forest", "caves", "snow", "sky"]),
+        "castle",
+        "castle-2"
+      )
+    ).toBe(false);
     expect(isLevelUnlocked(empty, "forest", "nope")).toBe(false);
 
     const afterFirst = applyLevelResult(empty, "forest", "forest-1", {
@@ -367,7 +448,7 @@ describe("правила Большого мира", () => {
   });
 
   it("четыре основных снежных уровня дают луч", () => {
-    let profile = withBeams(2);
+    let profile = withWorldBeams(["forest"]);
 
     for (const levelId of ["snow-1", "snow-2", "snow-3"]) {
       const result = applyLevelResult(profile, "snow", levelId, {
@@ -387,7 +468,7 @@ describe("правила Большого мира", () => {
   });
 
   it("карта снегов показывает 5 уровней, секрет за реликвией", () => {
-    const beams = withBeams(2);
+    const beams = withWorldBeams(["forest"]);
     const view = getWorldMapView(beams, "snow");
 
     expect(view.world.id).toBe("snow");
@@ -425,7 +506,7 @@ describe("правила Большого мира", () => {
   });
 
   it("четыре основных небесных уровня дают луч, секрет — за реликвией", () => {
-    let profile = withBeams(3);
+    let profile = withWorldBeams(["caves"]);
 
     for (const levelId of ["sky-1", "sky-2", "sky-3"]) {
       const result = applyLevelResult(profile, "sky", levelId, {
@@ -443,7 +524,7 @@ describe("правила Большого мира", () => {
     expect(fourth.gains.beamGained).toBe(true);
     expect(fourth.profile.worlds.sky.beam).toBe(true);
 
-    const view = getWorldMapView(withBeams(3), "sky");
+    const view = getWorldMapView(withWorldBeams(["caves"]), "sky");
     expect(view.world.biome).toBe("sky");
     expect(view.levels.map(level => level.id)).toEqual([
       "sky-1",
@@ -455,10 +536,12 @@ describe("правила Большого мира", () => {
     expect(view.levels[0].unlocked).toBe(true);
     expect(view.levels[1].unlocked).toBe(false);
     expect(view.levels[4].unlocked).toBe(false);
-    const afterFirst = applyLevelResult(withBeams(3), "sky", "sky-1", {
-      coins: 0,
-      stars: 1
-    }).profile;
+    const afterFirst = applyLevelResult(
+      withWorldBeams(["caves"]),
+      "sky",
+      "sky-1",
+      { coins: 0, stars: 1 }
+    ).profile;
     expect(getWorldMapView(afterFirst, "sky").levels[1].unlocked).toBe(true);
     expect(
       getWorldMapView(grantRelic(afterFirst, "sky").profile, "sky").levels[4]
@@ -467,7 +550,7 @@ describe("правила Большого мира", () => {
   });
 
   it("четыре основных уровня замка дают пятый луч, секрет — за реликвией", () => {
-    let profile = withBeams(4);
+    let profile = withWorldBeams(["forest", "caves", "snow", "sky"]);
 
     for (const levelId of ["castle-1", "castle-2", "castle-3"]) {
       const result = applyLevelResult(profile, "castle", levelId, {
@@ -486,7 +569,8 @@ describe("правила Большого мира", () => {
     expect(fourth.profile.worlds.castle.beam).toBe(true);
     expect(countBeams(fourth.profile)).toBe(5);
 
-    const view = getWorldMapView(withBeams(4), "castle");
+    const castleProfile = withWorldBeams(["forest", "caves", "snow", "sky"]);
+    const view = getWorldMapView(castleProfile, "castle");
     expect(view.world.biome).toBe("castle");
     expect(view.levels.map(level => level.id)).toEqual([
       "castle-1",
@@ -498,7 +582,7 @@ describe("правила Большого мира", () => {
     expect(view.levels[0].unlocked).toBe(true);
     expect(view.levels[1].unlocked).toBe(false);
     expect(view.levels[4].unlocked).toBe(false);
-    const afterFirst = applyLevelResult(withBeams(4), "castle", "castle-1", {
+    const afterFirst = applyLevelResult(castleProfile, "castle", "castle-1", {
       coins: 0,
       stars: 1
     }).profile;
@@ -533,9 +617,12 @@ describe("правила Большого мира", () => {
     expect(again.profile.story.seen.filter(id => id === "finale")).toHaveLength(1);
   });
 
-  it("Грозовой край открывается после пяти лучей, даёт шестой луч и секрет за реликвией", () => {
+  it("Грозовой край открывается после луча замка, даёт шестой луч и секрет за реликвией", () => {
     expect(isWorldUnlocked(withBeams(4), findWorld("storm"))).toBe(false);
     expect(isWorldUnlocked(withBeams(5), findWorld("storm"))).toBe(true);
+    expect(
+      isWorldUnlocked(withWorldBeams(["castle"]), findWorld("storm"))
+    ).toBe(true);
     expect(getMainLevels("storm").map(level => level.id)).toEqual([
       "storm-1",
       "storm-2",

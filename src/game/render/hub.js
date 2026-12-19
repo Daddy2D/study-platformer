@@ -13,7 +13,8 @@ import { player } from "../player.js";
 import {
   HUB_LANTERN,
   HUB_OBJECTS,
-  getHubPrompt
+  getHubPrompt,
+  getHubWorldRoutes
 } from "../hub-data.js";
 import { getBiomeKit } from "./biomes.js";
 import { drawBackground } from "./background.js";
@@ -360,6 +361,48 @@ function drawPrompt(ctx, width, nearby, profile, camX) {
   ctx.restore();
 }
 
+function drawHubWorldRoutes(ctx, profile, nowMs, reducedMotion) {
+  const routes = getHubWorldRoutes();
+  const dashOffset = reducedMotion ? 0 : (nowMs / 90) % 16;
+
+  ctx.save();
+
+  for (const route of routes) {
+    const fromX = (route.from.x + route.from.w / 2) * TILE;
+    const toX = (route.to.x + route.to.w / 2) * TILE;
+    const fromY = route.from.y * TILE + 10;
+    const toY = route.to.y * TILE + 10;
+    const span = Math.abs(toX - fromX);
+    const controlX = (fromX + toX) / 2;
+    const controlY = Math.min(fromY, toY) - (100 + span * 0.6);
+    const beamReady = profile?.worlds?.[route.fromWorldId]?.beam === true;
+
+    ctx.strokeStyle = beamReady
+      ? "rgba(255, 214, 130, 0.72)"
+      : "rgba(150, 170, 210, 0.32)";
+    ctx.lineWidth = beamReady ? 2.5 : 2;
+    ctx.setLineDash([8, 8]);
+    ctx.lineDashOffset = -dashOffset;
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.quadraticCurveTo(controlX, controlY, toX, toY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = beamReady
+      ? "rgba(255, 224, 150, 0.9)"
+      : "rgba(160, 180, 220, 0.45)";
+    ctx.beginPath();
+    ctx.moveTo(toX, toY + 2);
+    ctx.lineTo(toX - 6, toY - 9);
+    ctx.lineTo(toX + 6, toY - 9);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
 export function drawHub(ctx, width, height, profile, nearby, nowMs, reducedMotion = false) {
   const kit = getBiomeKit("hub");
   const camX = clamp(
@@ -374,6 +417,8 @@ export function drawHub(ctx, width, height, profile, nearby, nowMs, reducedMotio
 
   ctx.save();
   ctx.translate(-camX, -camY);
+
+  drawHubWorldRoutes(ctx, profile, nowMs, reducedMotion);
 
   // Земля поляны
   const solidCells = collectSolidCells(state.solids);

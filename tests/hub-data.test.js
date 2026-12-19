@@ -10,7 +10,8 @@ import {
   HUB_START_TILE,
   activateHubObject,
   findNearestHubObject,
-  getHubPrompt
+  getHubPrompt,
+  getHubWorldRoutes
 } from "../src/game/hub-data.js";
 
 const TILE = 48;
@@ -27,12 +28,11 @@ function near(rect) {
   return { x: rect.x - 20, y: rect.y - 20, w: 40, h: 40 };
 }
 
-function profileWithBeams(count) {
+function profileWithWorldBeams(worldIds) {
   const profile = createEmptyProfile();
-  const known = ["forest", "caves", "snow", "sky", "castle", "storm"];
 
-  for (let index = 0; index < count; index++) {
-    profile.worlds[known[index % known.length]] = {
+  for (const worldId of worldIds) {
+    profile.worlds[worldId] = {
       levels: {},
       relic: false,
       secretCleared: false,
@@ -94,6 +94,25 @@ describe("данные хаба", () => {
     expect(objectOfType("shop")).toBeTruthy();
   });
 
+  it("маршруты ветвления мира связывают порталы по requires", () => {
+    const routes = getHubWorldRoutes();
+
+    expect(routes.map(route => `${route.fromWorldId}->${route.toWorldId}`)).toEqual([
+      "forest->snow",
+      "caves->sky",
+      "snow->castle",
+      "sky->castle",
+      "castle->storm"
+    ]);
+
+    for (const route of routes) {
+      expect(route.from.type).toBe("portal");
+      expect(route.to.type).toBe("portal");
+      expect(route.from.worldId).toBe(route.fromWorldId);
+      expect(route.to.worldId).toBe(route.toWorldId);
+    }
+  });
+
   it("находит ближайший объект в радиусе", () => {
     const forest = object("forest");
     const forestCenter = {
@@ -121,35 +140,46 @@ describe("данные хаба", () => {
 
   it("подсказки у арок, Смотрителя и лавки", () => {
     const empty = createEmptyProfile();
-    const oneBeam = profileWithBeams(1);
+    const forestBeam = profileWithWorldBeams(["forest"]);
+    const cavesBeam = profileWithWorldBeams(["caves"]);
+    const branches = profileWithWorldBeams(["forest", "caves", "snow", "sky"]);
+    const castleBeam = profileWithWorldBeams([
+      "forest",
+      "caves",
+      "snow",
+      "sky",
+      "castle"
+    ]);
+    const castleNeed =
+      "нужны лучи миров: «Снежные шпили» и «Небесные сады»";
 
     expect(getHubPrompt(object("forest"), empty)).toBe("Войти: «Шёпот леса»");
     expect(getHubPrompt(object("caves"), empty)).toBe("Войти: «Хрустальные пещеры»");
-    expect(getHubPrompt(object("snow"), oneBeam)).toBe(
-      "«Снежные шпили»: нужно лучей 2"
+    expect(getHubPrompt(object("snow"), empty)).toBe(
+      "«Снежные шпили»: нужен луч мира «Шёпот леса»"
     );
-    expect(getHubPrompt(object("snow"), profileWithBeams(2))).toBe(
+    expect(getHubPrompt(object("snow"), forestBeam)).toBe(
       "Войти: «Снежные шпили»"
     );
     expect(getHubPrompt(object("sky"), empty)).toBe(
-      "«Небесные сады»: нужно лучей 3"
+      "«Небесные сады»: нужен луч мира «Хрустальные пещеры»"
     );
-    expect(getHubPrompt(object("sky"), profileWithBeams(2))).toBe(
-      "«Небесные сады»: нужно лучей 3"
+    expect(getHubPrompt(object("sky"), forestBeam)).toBe(
+      "«Небесные сады»: нужен луч мира «Хрустальные пещеры»"
     );
-    expect(getHubPrompt(object("sky"), profileWithBeams(3))).toBe(
+    expect(getHubPrompt(object("sky"), cavesBeam)).toBe(
       "Войти: «Небесные сады»"
     );
-    expect(getHubPrompt(object("castle"), profileWithBeams(3))).toBe(
-      "«Каменный замок»: нужно лучей 4"
+    expect(getHubPrompt(object("castle"), empty)).toBe(
+      `«Каменный замок»: ${castleNeed}`
     );
-    expect(getHubPrompt(object("castle"), profileWithBeams(4))).toBe(
+    expect(getHubPrompt(object("castle"), branches)).toBe(
       "Войти: «Каменный замок»"
     );
-    expect(getHubPrompt(object("storm"), profileWithBeams(4))).toBe(
-      "«Грозовой край»: нужно лучей 5"
+    expect(getHubPrompt(object("storm"), branches)).toBe(
+      "«Грозовой край»: нужен луч мира «Каменный замок»"
     );
-    expect(getHubPrompt(object("storm"), profileWithBeams(5))).toBe(
+    expect(getHubPrompt(object("storm"), castleBeam)).toBe(
       "Войти: «Грозовой край»"
     );
     expect(getHubPrompt(object("classic"), empty)).toBe("Классика: 8 уровней");
@@ -161,6 +191,16 @@ describe("данные хаба", () => {
 
   it("действия арок и персонажей", () => {
     const empty = createEmptyProfile();
+    const forestBeam = profileWithWorldBeams(["forest"]);
+    const cavesBeam = profileWithWorldBeams(["caves"]);
+    const branches = profileWithWorldBeams(["forest", "caves", "snow", "sky"]);
+    const castleBeam = profileWithWorldBeams([
+      "forest",
+      "caves",
+      "snow",
+      "sky",
+      "castle"
+    ]);
 
     expect(activateHubObject(object("forest"), empty)).toEqual({
       kind: "world",
@@ -179,41 +219,41 @@ describe("данные хаба", () => {
       kind: "world",
       worldId: "caves"
     });
+    expect(activateHubObject(object("snow"), empty)).toEqual({
+      kind: "message",
+      speaker: "Смотритель",
+      lines: ["Нужен луч мира «Шёпот леса»."]
+    });
+    expect(activateHubObject(object("snow"), forestBeam)).toEqual({
+      kind: "world",
+      worldId: "snow"
+    });
     expect(activateHubObject(object("sky"), empty)).toEqual({
       kind: "message",
       speaker: "Смотритель",
-      lines: ["Нужно лучей: 3, а у тебя 0."]
+      lines: ["Нужен луч мира «Хрустальные пещеры»."]
     });
-    expect(activateHubObject(object("sky"), profileWithBeams(3))).toEqual({
+    expect(activateHubObject(object("sky"), cavesBeam)).toEqual({
       kind: "world",
       worldId: "sky"
     });
-    expect(activateHubObject(object("castle"), profileWithBeams(3))).toEqual({
+    expect(activateHubObject(object("castle"), empty)).toEqual({
       kind: "message",
       speaker: "Смотритель",
-      lines: ["Нужно лучей: 4, а у тебя 3."]
+      lines: ["Нужны лучи миров: «Снежные шпили» и «Небесные сады»."]
     });
-    expect(activateHubObject(object("castle"), profileWithBeams(4))).toEqual({
+    expect(activateHubObject(object("castle"), branches)).toEqual({
       kind: "world",
       worldId: "castle"
     });
-    expect(activateHubObject(object("storm"), profileWithBeams(4))).toEqual({
+    expect(activateHubObject(object("storm"), branches)).toEqual({
       kind: "message",
       speaker: "Смотритель",
-      lines: ["Нужно лучей: 5, а у тебя 4."]
+      lines: ["Нужен луч мира «Каменный замок»."]
     });
-    expect(activateHubObject(object("storm"), profileWithBeams(5))).toEqual({
+    expect(activateHubObject(object("storm"), castleBeam)).toEqual({
       kind: "world",
       worldId: "storm"
-    });
-    expect(activateHubObject(object("snow"), profileWithBeams(1))).toEqual({
-      kind: "message",
-      speaker: "Смотритель",
-      lines: ["Нужно лучей: 2, а у тебя 1."]
-    });
-    expect(activateHubObject(object("snow"), profileWithBeams(2))).toEqual({
-      kind: "world",
-      worldId: "snow"
     });
   });
 });

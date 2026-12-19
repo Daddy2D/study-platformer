@@ -29,7 +29,7 @@ export const WORLDS = [
     name: "Шёпот леса",
     tagline: "Шёпот листвы и старые тропы",
     biome: "forest",
-    unlockBeams: 0,
+    requires: [],
     ready: true,
     ability: "push",
     levels: [
@@ -100,7 +100,7 @@ export const WORLDS = [
     name: "Хрустальные пещеры",
     tagline: "Кристаллы, темнота и подземные озёра",
     biome: "caves",
-    unlockBeams: 0,
+    requires: [],
     ready: true,
     ability: "swim",
     levels: [
@@ -171,7 +171,7 @@ export const WORLDS = [
     name: "Снежные шпили",
     tagline: "Вьюга, шпили и ледяные качели",
     biome: "snow",
-    unlockBeams: 2,
+    requires: ["forest"],
     ready: true,
     ability: "hook",
     levels: [
@@ -242,7 +242,7 @@ export const WORLDS = [
     name: "Небесные сады",
     tagline: "Острова над облаками и тёплый рассвет",
     biome: "sky",
-    unlockBeams: 3,
+    requires: ["caves"],
     ready: true,
     ability: "glide",
     levels: [
@@ -313,7 +313,7 @@ export const WORLDS = [
     name: "Каменный замок",
     tagline: "Последняя дверь и сердце Фонаря",
     biome: "castle",
-    unlockBeams: 4,
+    requires: ["snow", "sky"],
     ready: true,
     ability: null,
     levels: [
@@ -384,7 +384,7 @@ export const WORLDS = [
     name: "Грозовой край",
     tagline: "Непроглядная тьма, факелы и вспышки молний",
     biome: "storm",
-    unlockBeams: 5,
+    requires: ["castle"],
     ready: true,
     ability: null,
     levels: [
