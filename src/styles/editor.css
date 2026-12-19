@@ -500,6 +500,11 @@ button.wide {
   font-weight: 800;
 }
 
+#lightInfo {
+  color: var(--warn);
+  font-weight: 700;
+}
+
 #miniMap {
   display: block;
   width: 100%;

@@ -5,10 +5,9 @@
 // затемнение по ambient кита и вырезает светом источники.
 
 import { SETTINGS } from "../../core/settings.js";
+import { HERO_LIGHT_RADIUS as PLAYER_RADIUS } from "../../core/light-preview.js";
 
 export const MAX_LIGHTS = 24;
-
-const PLAYER_RADIUS = 220;
 
 export function collectLights(stateLike, kit, tuning, playerLike = stateLike?.player) {
   const lights = [];

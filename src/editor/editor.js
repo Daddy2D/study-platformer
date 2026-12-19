@@ -16,6 +16,7 @@ import {
   normalizeAbilityFlags
 } from "../data/abilities.js";
 import { analyzeReachability } from "../core/level-reach.js";
+import { buildLightPreview } from "../core/light-preview.js";
 import {
   DEMO_LABYRINTH_SEED,
   LABYRINTH_COMPLEXITY_LABELS,
@@ -427,6 +428,8 @@ const copyBtn = document.getElementById("copyBtn");
 const pasteBtn = document.getElementById("pasteBtn");
 const reachBtn = document.getElementById("reachBtn");
 const reachInfo = document.getElementById("reachInfo");
+const lightBtn = document.getElementById("lightBtn");
+const lightInfo = document.getElementById("lightInfo");
 const undoBtn = document.getElementById("undoBtn");
 const redoBtn = document.getElementById("redoBtn");
 
@@ -493,6 +496,8 @@ let rectErase = false;
 let clipboard = null;
 let showReach = false;
 let reachCache = { key: "", cells: null, unreachable: [] };
+let showLight = false;
+let lightCache = { key: "", data: null };
 
 // ============================================
 // СОЗДАНИЕ И ГЕОМЕТРИЯ КАРТЫ
@@ -1127,7 +1132,7 @@ function getReachInfo() {
 
   for (let y = 0; y < grid.length; y++) {
     for (let x = 0; x < grid[y].length; x++) {
-      if (!"CK*1234".includes(grid[y][x])) continue;
+      if (!"CK*1234Ft".includes(grid[y][x])) continue;
       const near = visited.some(
         cell => Math.abs(cell.x - x) <= 2 && Math.abs(cell.y - y) <= 2
       );
@@ -1151,6 +1156,35 @@ function updateReachInfo() {
       ? ` · недостижимых объектов: ${info.unreachable.length}`
       : " · все объекты достижимы"
     : " · финиш недостижим";
+}
+
+function getLightInfo() {
+  const key = snapshotKey(snapshotGrid());
+  if (lightCache.key === key) {
+    return lightCache.data;
+  }
+
+  const preview = buildLightPreview(rowsToStrings(grid));
+  lightCache = { key, data: preview };
+  return preview;
+}
+
+function updateLightInfo() {
+  if (!lightInfo) return;
+  if (!showLight) {
+    lightInfo.textContent = "";
+    return;
+  }
+
+  const preview = getLightInfo();
+  const percent = Math.round(preview.litRatio * 100);
+  const torches = preview.sources.filter(
+    source => source.kind === "torch"
+  ).length;
+
+  lightInfo.textContent =
+    ` · свет: ${percent}% · факелов: ${torches}` +
+    (levelDark ? "" : " · не тёмный");
 }
 
 function drawMap() {
@@ -1301,6 +1335,51 @@ function drawMap() {
       clipboard.w * CELL_SIZE - 2,
       clipboard.h * CELL_SIZE - 2
     );
+  }
+
+  if (showLight) {
+    const preview = getLightInfo();
+    const shadowAlpha = levelDark ? 0.62 : 0.22;
+
+    ctx.save();
+    for (let y = 0; y < preview.height; y++) {
+      for (let x = 0; x < preview.width; x++) {
+        const brightness = preview.brightness[y][x];
+        const darkness = Math.max(0, 1 - brightness);
+        const px = x * CELL_SIZE;
+        const py = y * CELL_SIZE;
+
+        if (darkness > 0.01) {
+          ctx.fillStyle = `rgba(7, 14, 26, ${(shadowAlpha * darkness).toFixed(3)})`;
+          ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+        }
+
+        if (brightness > 0.15) {
+          ctx.fillStyle = `rgba(255, 196, 107, ${(0.14 * brightness).toFixed(3)})`;
+          ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+        }
+      }
+    }
+
+    // Радиусы источников в клетках карты (30 px), мир — 48 px на клетку.
+    for (const source of preview.sources) {
+      const cx = (source.cellX + 0.5) * CELL_SIZE;
+      const cy = (source.cellY + 0.5) * CELL_SIZE;
+      const radius =
+        (source.radius / preview.tileSize) * CELL_SIZE;
+
+      ctx.strokeStyle =
+        source.kind === "hero"
+          ? "rgba(47, 128, 237, 0.85)"
+          : "rgba(245, 158, 11, 0.9)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash(source.kind === "hero" ? [6, 3] : [4, 3]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    updateLightInfo();
   }
 
   if (showReach) {
@@ -1925,6 +2004,13 @@ reachBtn?.addEventListener("click", () => {
   showReach = !showReach;
   reachBtn.classList.toggle("active", showReach);
   if (!showReach && reachInfo) reachInfo.textContent = "";
+  drawMap();
+});
+
+lightBtn?.addEventListener("click", () => {
+  showLight = !showLight;
+  lightBtn.classList.toggle("active", showLight);
+  if (!showLight && lightInfo) lightInfo.textContent = "";
   drawMap();
 });
 
@@ -2881,6 +2967,7 @@ darkToggle?.addEventListener("change", () => {
   dirty = true;
   scheduleDraftSave();
   scheduleValidation();
+  drawMap();
 });
 
 window.addEventListener("keydown", event => {

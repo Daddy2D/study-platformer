@@ -43,3 +43,12 @@
 - [x] `src/editor/editor.js`: подписи замков Толчок/Плавание/Крюк/Планер.
 - [x] Браузер: реальные прохождения замков «Крюк» (seed 5) и «Планер» (seed 12).
 - [x] lint, тесты (486), build, build:offline, коммит/push, `plat_reliz.zip`.
+
+## Итерация 5 — выполнено
+
+- [x] RED→GREEN: `tests/light-preview.test.js` — чистый расчёт света героя и факелов.
+- [x] `src/core/light-preview.js`; `lighting.js` использует общий радиус героя 220.
+- [x] `editor.html` / `editor.css` / `src/editor/editor.js`: кнопка «Свет», оверлей
+  теней/пятен/радиусов, `#lightInfo`, кэш; «Достижимость» — плюс `F`/`t`.
+- [x] Браузер: скриншот тёмного демо-лабиринта с оверлеем, проверка футера и переключений.
+- [x] lint, тесты (491), build, build:offline, коммит/push, `plat_reliz.zip`.
