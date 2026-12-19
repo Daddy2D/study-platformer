@@ -209,6 +209,68 @@
       border-color: var(--accent);
       border-bottom-color: var(--accent-active);
     }
+
+    /* ---------- Панель случайного лабиринта ---------- */
+    .random-card {
+      width: min(480px, 100%);
+    }
+
+    .random-hint {
+      margin: 0 0 var(--space-4);
+      color: var(--fg-2);
+      font-size: var(--text-sm);
+      line-height: var(--leading-body);
+    }
+
+    .random-fields {
+      display: grid;
+      gap: var(--space-3);
+    }
+
+    .random-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--fg-2);
+      font-size: var(--text-sm);
+      font-weight: 800;
+    }
+
+    .random-field input,
+    .random-field select {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-2) var(--space-3);
+      color: var(--fg);
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .random-field input:focus,
+    .random-field select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: var(--focus-ring);
+    }
+
+    .random-seed-row {
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    .random-seed-row input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .random-seed-row button {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 0 var(--space-3);
+    }
   </style>
 </head>
 <body>
@@ -272,6 +334,58 @@
         <button id="soundClose" type="button" class="primary">Готово</button>
       </div>
     </div>
+  </div>
+
+  <div id="randomPanel" class="sound-panel" hidden>
+    <form id="randomForm" class="sound-card random-card" role="dialog" aria-modal="true" aria-labelledby="randomTitle">
+      <h2 id="randomTitle">Случайный лабиринт</h2>
+      <p class="random-hint">
+        Один сид — один и тот же лабиринт. Пустой сид — новый случайный.
+      </p>
+      <div class="random-fields">
+        <label class="random-field">
+          <span>Сид</span>
+          <span class="random-seed-row">
+            <input id="randomSeed" type="number" min="1" max="999999999" step="1" placeholder="Как повезёт">
+            <button id="randomDice" type="button">Случайный</button>
+          </span>
+        </label>
+        <label class="random-field">
+          <span>Размер</span>
+          <select id="randomSize">
+            <option value="auto" selected>Как повезёт</option>
+            <option value="48x32">Компактный 48×32</option>
+            <option value="64x40">Стандартный 64×40</option>
+            <option value="80x40">Большой 80×40</option>
+          </select>
+        </label>
+        <label class="random-field">
+          <span>Сложность</span>
+          <select id="randomComplexity">
+            <option value="auto" selected>Как повезёт</option>
+            <option value="easy">Спокойный</option>
+            <option value="normal">Обычный</option>
+            <option value="hard">Сложный</option>
+          </select>
+        </label>
+        <label class="random-field">
+          <span>Биом</span>
+          <select id="randomBiome">
+            <option value="auto" selected>Как повезёт</option>
+            <option value="grass">Обычный</option>
+            <option value="forest">Лесной</option>
+            <option value="caves">Пещеры</option>
+            <option value="snow">Снежный</option>
+            <option value="sky">Небесные сады</option>
+            <option value="castle">Замок</option>
+          </select>
+        </label>
+      </div>
+      <div class="sound-actions">
+        <button id="randomCancel" type="button">Отмена</button>
+        <button id="randomStart" type="submit" class="primary">Играть</button>
+      </div>
+    </form>
   </div>
 
   <!-- Игра: модули собирает Vite -->

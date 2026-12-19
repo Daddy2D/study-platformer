@@ -24,11 +24,14 @@ export function installBundledPack(pack) {
     const level = saveCustomLevel({
       name: item.name,
       rows: item.rows,
+      water: Array.isArray(item.water) ? item.water : null,
       biome: item.biome,
-      author: item.author || "",
+      author: item.author || pack.author || "",
       note: item.note || "",
       pack: pack.name,
       order: Number.isInteger(item.order) ? item.order : index,
+      abilities: item.abilities,
+      dark: item.dark === true,
       imported: true
     });
 

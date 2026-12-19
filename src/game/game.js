@@ -7,6 +7,7 @@ import {
   onSoundChange
 } from "../core/sound.js";
 import { openSoundPanel } from "../ui/sound-panel.js";
+import { openRandomPanel } from "../ui/random-panel.js";
 import {
   spawnAbilityCelebration,
   spawnCoinBurst,
@@ -19,6 +20,7 @@ import {
   getCustomLevel,
   getTestLevel,
   getCustomResults,
+  saveCustomLevel,
   saveCustomResult
 } from "../core/storage.js";
 import { LEVEL_NAMES, LEVEL_META } from "../data/levels/index.js";
@@ -27,6 +29,7 @@ import { getLevelData } from "../data/world-rows.js";
 import { paginateLevels, sortLevelsByPack } from "../core/level-pack.js";
 import { getTaskProgress } from "./tasks.js";
 import { installSeriousPack } from "./serious-pack.js";
+import { installTrailsPack } from "./trails-pack.js";
 import {
   BUILTIN_LEVELS,
   loadLevel,
@@ -105,6 +108,7 @@ import { createRandomLabyrinthLevel } from "./random-labyrinth.js";
 
 // Свои уровни в меню и номер страницы
 let customLevelsCache = [];
+let randomLabyrinthRun = null;
 let customPage = 0;
 const CUSTOM_PAGE_SIZE = 4;
 
@@ -353,7 +357,8 @@ function rebuildUi() {
   if (state.gameState === "playing") {
     if (state.paused) {
       state.uiTitle = "ПАУЗА";
-      state.uiSubtitle = "";
+      state.uiSubtitle =
+        state.levelSource === "random" ? state.currentLevelNote : "";
       state.uiHint = "P или Esc — продолжить    Q — в меню    R — заново";
 
       const pauseSpecs = [
@@ -401,6 +406,9 @@ function rebuildUi() {
       const specs = isRandom
         ? [
             { action: "newRandom", label: "Ещё лабиринт" },
+            randomLabyrinthRun?.savedId
+              ? { action: "savedRandom", label: "Сохранено в Мои уровни" }
+              : { action: "saveRandom", label: "Сохранить в Мои уровни" },
             { action: "menu", label: "В главное меню" }
           ]
         : [
@@ -585,8 +593,19 @@ function trainingRows() {
   return rows.map(row => row.join(""));
 }
 
-function startRandomLabyrinth(seed) {
-  const level = createRandomLabyrinthLevel(seed);
+function startRandomLabyrinth(options = {}) {
+  const level = createRandomLabyrinthLevel(options.seed, options);
+
+  randomLabyrinthRun = {
+    level,
+    options: {
+      size: options.size || "auto",
+      complexity: options.complexity || "auto",
+      biome: options.biome || "auto"
+    },
+    savedId: null
+  };
+  clearOneShotInput();
   startSingleLevel(level, "random", null);
 }
 
@@ -781,12 +800,50 @@ function activateButton(button) {
   }
 
   if (button.action === "randomLabyrinth") {
-    startRandomLabyrinth();
+    openRandomPanel(options => startRandomLabyrinth(options));
     return;
   }
 
   if (button.action === "newRandom") {
-    startRandomLabyrinth();
+    startRandomLabyrinth({
+      ...(randomLabyrinthRun?.options || {}),
+      seed: undefined
+    });
+    return;
+  }
+
+  if (button.action === "saveRandom") {
+    if (!randomLabyrinthRun || randomLabyrinthRun.savedId) {
+      playSound("deny");
+      return;
+    }
+
+    const level = randomLabyrinthRun.level;
+    const saved = saveCustomLevel({
+      name: level.name,
+      rows: level.rows,
+      water: level.water,
+      biome: level.biome,
+      author: "Генератор",
+      note: level.note,
+      abilities: level.abilities,
+      dark: false
+    });
+
+    if (!saved) {
+      playSound("deny");
+      return;
+    }
+
+    randomLabyrinthRun.savedId = saved.id;
+    customLevelsCache = sortLevelsByPack(getCustomLevels());
+    playSound("buy");
+    rebuildUi();
+    return;
+  }
+
+  if (button.action === "savedRandom") {
+    playSound("click");
     return;
   }
 
@@ -1634,9 +1691,10 @@ function updateGame() {
 // ГЛАВНЫЙ ЦИКЛ
 // ============================================
 
-// Пак «Серьёзные» ставится при первом запуске.
+// Пак «Серьёзные» и «Затерянные тропы» ставятся при первом запуске.
 if (ensureAccountSession()) {
 installSeriousPack();
+installTrailsPack();
 
 state.profile = loadProfile();
 

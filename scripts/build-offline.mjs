@@ -148,7 +148,8 @@ async function main() {
   // Паки уже внутри игры, но кладём JSON рядом:
   // их можно перенести на другой компьютер.
   const packs = [
-    { file: "serious-pack.json", out: "Серьёзные.json", label: "пилот длинного уровня" }
+    { file: "serious-pack.json", out: "Серьёзные.json", label: "пилот длинного уровня" },
+    { file: "trails-pack.json", out: "Затерянные тропы.json", label: "5 лабиринтов 64×40" }
   ];
 
   for (const pack of packs) {

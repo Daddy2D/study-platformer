@@ -18,6 +18,10 @@ import {
 import { analyzeReachability } from "../core/level-reach.js";
 import { buildLightPreview } from "../core/light-preview.js";
 import {
+  analyzeLevelDesign,
+  planRouteAssist
+} from "../core/design-assistant.js";
+import {
   DEMO_LABYRINTH_SEED,
   LABYRINTH_COMPLEXITY_LABELS,
   LABYRINTH_SIZES,
@@ -441,6 +445,9 @@ const labyrinthStyleSelect = document.getElementById("labyrinthStyle");
 const labyrinthBtn = document.getElementById("labyrinthBtn");
 const labyrinthRandomBtn = document.getElementById("labyrinthRandomBtn");
 const labyrinthInfo = document.getElementById("labyrinthInfo");
+const designInfo = document.getElementById("designInfo");
+const routeCheckpointsBtn = document.getElementById("routeCheckpointsBtn");
+const routeTorchesBtn = document.getElementById("routeTorchesBtn");
 const miniMap = document.getElementById("miniMap");
 const miniCtx = miniMap.getContext("2d");
 const jumpStartBtn = document.getElementById("jumpStartBtn");
@@ -497,6 +504,7 @@ let showReach = false;
 let reachCache = { key: "", cells: null, unreachable: [] };
 let showLight = false;
 let lightCache = { key: "", data: null };
+let designCache = { key: "", data: null };
 
 // ============================================
 // СОЗДАНИЕ И ГЕОМЕТРИЯ КАРТЫ
@@ -2018,6 +2026,12 @@ pasteBtn.addEventListener("click", enterPasteMode);
 templateBtn.addEventListener("click", applyTemplate);
 labyrinthBtn.addEventListener("click", generateLabyrinthFromEditor);
 labyrinthRandomBtn.addEventListener("click", rerollLabyrinthSeed);
+routeCheckpointsBtn?.addEventListener("click", () =>
+  applyRouteAssistant("checkpoints")
+);
+routeTorchesBtn?.addEventListener("click", () =>
+  applyRouteAssistant("torches")
+);
 
 miniMap.addEventListener("pointerdown", event => {
   if (!grid.length || !grid[0]) {
@@ -2113,9 +2127,95 @@ function scheduleValidation() {
   validationTimer = setTimeout(updateValidation, 150);
 }
 
+function getDesignInfo() {
+  const key = `${snapshotKey(snapshotGrid())}|dark:${levelDark ? 1 : 0}`;
+
+  if (designCache.key === key) {
+    return designCache.data;
+  }
+
+  const info = analyzeLevelDesign(rowsToStrings(grid), {
+    dark: levelDark,
+    water: rowsToStrings(waterGrid)
+  });
+  designCache = { key, data: info };
+  return info;
+}
+
+function updateDesignInfo() {
+  if (!designInfo) {
+    return;
+  }
+
+  const info = getDesignInfo();
+
+  if (info.warnings.length > 0) {
+    designInfo.textContent = `Подсказки: ${info.warnings.join(" · ")}`;
+    designInfo.classList.add("warn");
+  } else {
+    designInfo.textContent =
+      `Подсказки: замечаний нет · маршрут ${Math.round(info.routeLength)} клеток` +
+      ` · чекпоинтов на маршруте: ${info.checkpointsOnRoute}`;
+    designInfo.classList.remove("warn");
+  }
+}
+
+function applyRouteAssistant(mode) {
+  const plan = planRouteAssist(rowsToStrings(grid), {
+    dark: levelDark,
+    water: rowsToStrings(waterGrid),
+    checkpoints: mode === "checkpoints",
+    torches: mode === "torches"
+  });
+  const cells = mode === "checkpoints" ? plan.checkpoints : plan.torches;
+
+  if (cells.length === 0) {
+    const message =
+      mode === "checkpoints"
+        ? "Чекпоинты уже стоят по маршруту."
+        : levelDark
+          ? "У старта, чекпоинтов и финиша уже есть факелы."
+          : "Факелы нужны только в тёмном уровне — включи «Тёмный уровень».";
+    showToast(message, "warn");
+    return;
+  }
+
+  const before = snapshotGrid();
+
+  for (const cell of cells) {
+    grid[cell.y][cell.x] = mode === "checkpoints" ? "F" : "t";
+  }
+
+  undoStack.push(before);
+
+  if (undoStack.length > MAX_UNDO) {
+    undoStack.shift();
+  }
+
+  redoStack = [];
+  dirty = true;
+
+  drawMap();
+  updateStats();
+  updateValidation();
+  updateUndoButtons();
+  updatePosition(null);
+  clearSelectionState();
+  drawMiniMap();
+  scheduleDraftSave();
+
+  showToast(
+    mode === "checkpoints"
+      ? `Добавлено чекпоинтов: ${cells.length}.`
+      : `Добавлено факелов: ${cells.length}.`,
+    "success"
+  );
+}
+
 function updateValidation() {
   const result = validateLevel();
 
+  updateDesignInfo();
   validationElement.classList.remove("ok", "warn", "error");
 
   if (result.errors.length > 0) {

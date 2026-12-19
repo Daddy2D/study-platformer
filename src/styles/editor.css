@@ -505,6 +505,15 @@ button.wide {
   font-weight: 700;
 }
 
+#designInfo {
+  color: var(--fg-2);
+  font-weight: 700;
+}
+
+#designInfo.warn {
+  color: color-mix(in oklab, var(--warn), black 35%);
+}
+
 #miniMap {
   display: block;
   width: 100%;

@@ -50,14 +50,34 @@ export function analyzeReachability(rawRows, options = {}) {
     Boolean(waterRows && tileAt(waterRows, x, y) === "~");
 
   const visited = new Set();
-  const finish = (reachable, reason) => ({
-    reachable,
-    reason,
-    visited: [...visited].map(key => {
-      const [x, y] = key.split(",").map(Number);
-      return { x, y };
-    })
-  });
+  const parents = new Map();
+  const collectGraph = options.graph === true;
+  const edges = [];
+  const edgeSeen = new Set();
+  let targetKey = null;
+  const finish = (reachable, reason) => {
+    const path = [];
+    const seen = new Set();
+    let cursor = targetKey;
+
+    while (cursor && !seen.has(cursor)) {
+      seen.add(cursor);
+      const [x, y] = cursor.split(",").map(Number);
+      path.unshift({ x, y });
+      cursor = parents.get(cursor);
+    }
+
+    return {
+      reachable,
+      reason,
+      visited: [...visited].map(key => {
+        const [x, y] = key.split(",").map(Number);
+        return { x, y };
+      }),
+      path,
+      ...(collectGraph ? { edges } : {})
+    };
+  };
 
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
     return finish(false, "нет карты");
@@ -189,6 +209,8 @@ export function analyzeReachability(rawRows, options = {}) {
 
     if (nearFinish) {
       reachedFinish = true;
+      targetKey = cellKey(node.x, node.y);
+
       if (!options.full) {
         return finish(true, "");
       }
@@ -220,8 +242,20 @@ export function analyzeReachability(rawRows, options = {}) {
 
         const nextKey = cellKey(next.x, next.y);
 
+        if (collectGraph) {
+          const fromKey = cellKey(node.x, node.y);
+          const edgeKey =
+            fromKey < nextKey ? `${fromKey}|${nextKey}` : `${nextKey}|${fromKey}`;
+
+          if (!edgeSeen.has(edgeKey)) {
+            edgeSeen.add(edgeKey);
+            edges.push([fromKey, nextKey]);
+          }
+        }
+
         if (!visited.has(nextKey)) {
           visited.add(nextKey);
+          parents.set(nextKey, cellKey(node.x, node.y));
           queue.push(next);
         }
       }

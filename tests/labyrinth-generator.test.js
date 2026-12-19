@@ -386,6 +386,38 @@ describe("генератор лабиринта", () => {
     expect(counts.glide).toBeGreaterThan(0);
   }, 30000);
 
+  it("комнатные шаблоны: мостики, сокровищницы и водоёмы", () => {
+    const totals = { bridges: 0, treasures: 0, waterPools: 0 };
+
+    for (let seed = 1; seed <= 24; seed++) {
+      const level = generateLabyrinthLevel({ seed });
+      const { features } = level.metrics;
+      const check = validateLevelRows(level.rows, level.water);
+
+      totals.bridges += features.bridges;
+      totals.treasures += features.treasures;
+      totals.waterPools += features.waterPools;
+
+      expect(check.errors, `сид ${seed}`).toEqual([]);
+      expect(check.warnings, `сид ${seed}`).toEqual([]);
+      expect(level.metrics.reachable, `сид ${seed}`).toBe(true);
+
+      if (features.bridges > 0) {
+        expect(level.rows.join(""), `сид ${seed}: мостик O`).toContain("O");
+      }
+
+      if (features.waterPools > 0) {
+        expect(level.water.join(""), `сид ${seed}: водоём в слое water`).toContain(
+          "~"
+        );
+      }
+    }
+
+    expect(totals.bridges).toBeGreaterThan(0);
+    expect(totals.treasures).toBeGreaterThan(0);
+    expect(totals.waterPools).toBeGreaterThan(0);
+  }, 30000);
+
   it("все стили и биомы дают проходимые карты без предупреждений", () => {
     const pairs = [
       ["grass", "meadow"],

@@ -69,10 +69,13 @@ const COMPLEXITY_RULES = {
 const STYLE_RULES = {
   meadow: {
     features: [
-      ["open", 35],
-      ["pillars", 25],
-      ["ledges", 25],
-      ["terrace", 15]
+      ["open", 25],
+      ["pillars", 20],
+      ["ledges", 20],
+      ["terrace", 10],
+      ["bridge", 10],
+      ["treasure", 10],
+      ["water", 5]
     ],
     iceChance: 0,
     torchChance: 0.15,
@@ -80,10 +83,13 @@ const STYLE_RULES = {
   },
   forest: {
     features: [
-      ["open", 25],
-      ["pillars", 35],
-      ["ledges", 25],
-      ["terrace", 15]
+      ["open", 18],
+      ["pillars", 25],
+      ["ledges", 18],
+      ["terrace", 10],
+      ["bridge", 10],
+      ["treasure", 10],
+      ["water", 9]
     ],
     iceChance: 0,
     torchChance: 0.25,
@@ -91,10 +97,13 @@ const STYLE_RULES = {
   },
   caves: {
     features: [
-      ["open", 20],
-      ["pillars", 40],
-      ["ledges", 25],
-      ["terrace", 15]
+      ["open", 12],
+      ["pillars", 25],
+      ["ledges", 18],
+      ["terrace", 10],
+      ["bridge", 10],
+      ["treasure", 10],
+      ["water", 15]
     ],
     iceChance: 0,
     torchChance: 0.55,
@@ -102,10 +111,13 @@ const STYLE_RULES = {
   },
   snow: {
     features: [
-      ["open", 35],
-      ["pillars", 20],
-      ["ledges", 30],
-      ["terrace", 15]
+      ["open", 22],
+      ["pillars", 18],
+      ["ledges", 20],
+      ["terrace", 10],
+      ["bridge", 12],
+      ["treasure", 10],
+      ["water", 8]
     ],
     iceChance: 0.55,
     torchChance: 0.2,
@@ -113,10 +125,13 @@ const STYLE_RULES = {
   },
   sky: {
     features: [
-      ["open", 40],
-      ["pillars", 20],
-      ["ledges", 30],
-      ["terrace", 10]
+      ["open", 28],
+      ["pillars", 18],
+      ["ledges", 20],
+      ["terrace", 8],
+      ["bridge", 12],
+      ["treasure", 10],
+      ["water", 4]
     ],
     iceChance: 0,
     torchChance: 0.15,
@@ -124,10 +139,13 @@ const STYLE_RULES = {
   },
   castle: {
     features: [
-      ["open", 15],
-      ["pillars", 40],
-      ["ledges", 25],
-      ["terrace", 20]
+      ["open", 10],
+      ["pillars", 25],
+      ["ledges", 18],
+      ["terrace", 12],
+      ["bridge", 12],
+      ["treasure", 12],
+      ["water", 11]
     ],
     iceChance: 0,
     torchChance: 0.5,
@@ -135,10 +153,12 @@ const STYLE_RULES = {
   },
   storm: {
     features: [
-      ["open", 25],
-      ["pillars", 35],
-      ["ledges", 25],
-      ["terrace", 15]
+      ["open", 20],
+      ["pillars", 25],
+      ["ledges", 20],
+      ["terrace", 10],
+      ["bridge", 13],
+      ["treasure", 12]
     ],
     iceChance: 0,
     torchChance: 1,
@@ -410,13 +430,17 @@ function floorSupports(grid, floorY, x) {
   return tile === "G" || tile === "=";
 }
 
-function freeFloorCells(grid, floor, roomColumn) {
+function freeFloorCells(grid, floor, roomColumn, waterGrid = null) {
   const floorY = floorYAt(grid.length, floor);
   const range = roomInteriorRange(roomColumn);
   const result = [];
 
   for (let x = range.start; x <= range.end; x++) {
-    if (cellIsFree(grid, x, floorY - 1) && floorSupports(grid, floorY, x)) {
+    if (
+      cellIsFree(grid, x, floorY - 1) &&
+      floorSupports(grid, floorY, x) &&
+      waterGrid?.[floorY - 1]?.[x] !== "~"
+    ) {
       result.push({ x, y: floorY - 1 });
     }
   }
@@ -456,12 +480,17 @@ function addRoomTemplate(grid, options) {
     random,
     rules,
     isEdgeRoom,
-    ladderColumns
+    ladderColumns,
+    waterGrid = null,
+    allowWater = true
   } = options;
   const features = options.features;
+  const featureEntries = (options.featureEntries || rules.features).filter(
+    ([featureKind]) => allowWater || featureKind !== "water"
+  );
   const kind = isEdgeRoom
     ? "open"
-    : pickWeighted(rules.features, random);
+    : pickWeighted(featureEntries, random);
   const localIsSafe = local => {
     const x = range.start + local;
 
@@ -565,6 +594,77 @@ function addRoomTemplate(grid, options) {
       addTopCoins(highLocals, 1);
       return;
     }
+  } else if (kind === "bridge") {
+    const locals = [3, 4, 5];
+
+    if (
+      localsFor(locals) &&
+      locals.every(local => cellIsFree(grid, localX(local), floorY - 2))
+    ) {
+      for (const local of locals) {
+        grid[floorY - 2][localX(local)] = "O";
+      }
+
+      features.bridges++;
+
+      for (const local of shuffle(locals, random).slice(0, 2)) {
+        if (occupyCell(grid, localX(local), floorY - 3, "C")) {
+          features.featureCoins++;
+        }
+      }
+
+      return;
+    }
+  } else if (kind === "treasure") {
+    const locals = [3, 4, 5];
+
+    if (
+      localsFor(locals) &&
+      locals.every(local => canPlaceSolid(grid, localX(local), floorY, 1))
+    ) {
+      for (const local of locals) {
+        placeSolid(grid, localX(local), floorY, 1);
+      }
+
+      features.treasures++;
+
+      for (const local of locals) {
+        if (occupyCell(grid, localX(local), floorY - 2, "C")) {
+          features.featureCoins++;
+        }
+      }
+
+      return;
+    }
+  } else if (kind === "water") {
+    const pairs = shuffle(
+      [
+        [3, 4],
+        [4, 5],
+        [2, 3],
+        [5, 6]
+      ],
+      random
+    );
+    const pair = pairs.find(candidate =>
+      candidate.every(local => {
+        const x = localX(local);
+        return (
+          localIsSafe(local) &&
+          cellIsFree(grid, x, floorY - 1) &&
+          waterGrid?.[floorY - 1]?.[x] === "."
+        );
+      })
+    );
+
+    if (pair) {
+      for (const local of pair) {
+        waterGrid[floorY - 1][localX(local)] = "~";
+      }
+
+      features.waterPools++;
+      return;
+    }
   }
 
   features.open++;
@@ -587,13 +687,16 @@ function addRoomIce(grid, floorY, range, random, features) {
   features.iceCells += placed;
 }
 
-function addRoomTorches(grid, floorY, range, random, count, features) {
+function addRoomTorches(grid, floorY, range, random, count, features, waterGrid = null) {
   const candidates = [];
 
   for (let local = 1; local <= 7; local++) {
     const x = range.start + local;
 
-    if (cellIsFree(grid, x, floorY - 1)) {
+    if (
+      cellIsFree(grid, x, floorY - 1) &&
+      waterGrid?.[floorY - 1]?.[x] !== "~"
+    ) {
       candidates.push(x);
     }
   }
@@ -800,12 +903,21 @@ export function generateLabyrinthLevel(options = {}) {
     lockPlans.push(plan);
   }
 
+  const waterGrid = createGrid(width, height);
+  const allowWaterFeature = !lockPlans.some(plan => plan.kind === "swim");
+  const featureEntries = rules.features.filter(
+    ([featureKind]) => allowWaterFeature || featureKind !== "water"
+  );
+
   // Комнатные шаблоны, лёд и факелы-ориентиры.
   const features = {
     open: 0,
     pillars: 0,
     ledges: 0,
     terraces: 0,
+    bridges: 0,
+    treasures: 0,
+    waterPools: 0,
     torches: 0,
     iceCells: 0,
     featureCoins: 0
@@ -827,8 +939,11 @@ export function generateLabyrinthLevel(options = {}) {
       range,
       random,
       rules,
+      featureEntries,
       isEdgeRoom,
       ladderColumns: roomLadders[index],
+      waterGrid,
+      allowWater: allowWaterFeature,
       features
     });
 
@@ -843,7 +958,15 @@ export function generateLabyrinthLevel(options = {}) {
         : 0;
 
     if (torchCount > 0) {
-      addRoomTorches(grid, floorY, range, random, torchCount, features);
+      addRoomTorches(
+        grid,
+        floorY,
+        range,
+        random,
+        torchCount,
+        features,
+        waterGrid
+      );
     }
   }
 
@@ -901,7 +1024,7 @@ export function generateLabyrinthLevel(options = {}) {
       const { floor, column } = roomOf(index, columns);
       occupiedRooms.set(
         index,
-        shuffle(freeFloorCells(grid, floor, column), random)
+        shuffle(freeFloorCells(grid, floor, column, waterGrid), random)
       );
     }
 
@@ -951,7 +1074,6 @@ export function generateLabyrinthLevel(options = {}) {
   }
 
   // Расстановка дверей, замков способностей и кристаллов.
-  const waterGrid = createGrid(width, height);
   let lockInfo = null;
   const abilityGates = [];
 
