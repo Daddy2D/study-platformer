@@ -4,9 +4,7 @@ import {
   deleteCustomLevel,
   deleteCustomResult,
   getCustomLevel,
-  getCustomLevels,
   getCustomResults,
-  getVisibleCustomLevels,
   normalizeLevelRows,
   sanitizeLevel,
   saveCustomLevel,
@@ -153,26 +151,6 @@ describe("sanitizeLevel", () => {
       hook: true,
       glide: true
     });
-  });
-
-  it("скрывает уровни пака «Испытания» из списка, не удаляя их", () => {
-    const hidden = saveCustomLevel({
-      name: "Испытание скрытое",
-      rows: GOOD_ROWS,
-      pack: "Испытания",
-      imported: true
-    });
-    const visible = saveCustomLevel({
-      name: "Свой видимый",
-      rows: GOOD_ROWS
-    });
-
-    expect(getCustomLevels().some(level => level.id === hidden.id)).toBe(true);
-    expect(getVisibleCustomLevels().some(level => level.id === hidden.id)).toBe(false);
-    expect(getVisibleCustomLevels().some(level => level.id === visible.id)).toBe(true);
-
-    deleteCustomLevel(hidden.id);
-    deleteCustomLevel(visible.id);
   });
 
   it("сохраняет слой воды и мигрирует старый ~ из rows", () => {

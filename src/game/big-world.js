@@ -336,6 +336,8 @@ export function getShopView(profile) {
     const isMax = level >= upgrade.maxLevel;
     const cost = isMax ? null : upgrade.costs[level];
     const unlocked = isUpgradeUnlocked(profile, upgrade);
+    const shortfall =
+      unlocked && !isMax ? Math.max(0, cost - bank) : 0;
 
     return {
       id: upgrade.id,
@@ -347,7 +349,8 @@ export function getShopView(profile) {
       isMax,
       locked: !unlocked,
       unlockHint: unlocked ? "" : upgrade.lockedHint || "",
-      canBuy: unlocked && !isMax && bank >= cost
+      shortfall,
+      canBuy: unlocked && !isMax && shortfall === 0
     };
   });
 }

@@ -22,6 +22,21 @@ function roundedRect(ctx, x, y, w, h, radius) {
 const ROW_HEIGHT = 62;
 const PANEL_HEIGHT = 446;
 
+function coinWord(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+
+  if (mod10 === 1 && mod100 !== 11) {
+    return "монета";
+  }
+
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) {
+    return "монеты";
+  }
+
+  return "монет";
+}
+
 // Геометрия лавки — одна для отрисовки и для кликов/тапов.
 export function getShopLayout(width, height, rowCount = 5) {
   const panelW = Math.min(width - 120, 740);
@@ -137,11 +152,20 @@ export function drawShop(ctx, width, height, view, shopIndex, bank) {
     }
   });
 
+  const selectedRow = view[shopIndex];
+  const hint =
+    selectedRow &&
+    !selectedRow.locked &&
+    !selectedRow.isMax &&
+    selectedRow.shortfall > 0
+      ? `Не хватает ${selectedRow.shortfall} ${coinWord(selectedRow.shortfall)} до покупки.`
+      : "↑ ↓ / клик — выбор · Enter — купить";
+
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = uiFont(13, "600");
   ctx.fillStyle = C.fg2;
-  ctx.fillText("↑ ↓ / клик — выбор · Enter — купить", x + 32, y + PANEL_HEIGHT - 24);
+  ctx.fillText(hint, x + 32, y + PANEL_HEIGHT - 24);
 
   // Кнопка закрытия сверху справа: не перекрывается кнопками телефона.
   ctx.fillStyle = C.surfaceWarm;

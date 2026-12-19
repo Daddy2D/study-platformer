@@ -704,13 +704,13 @@ describe("правила Большого мира", () => {
 describe("магазин и тюнинг", () => {
   it("покупка списывает монеты и повышает уровень", () => {
     const profile = createEmptyProfile();
-    profile.bank = 80;
+    profile.bank = 120;
     const before = JSON.stringify(profile);
 
     const first = buyUpgrade(profile, "magnet");
     expect(first.ok).toBe(true);
     expect(first.reason).toBeNull();
-    expect(first.profile.bank).toBe(40);
+    expect(first.profile.bank).toBe(0);
     expect(first.profile.upgrades.magnet).toBe(1);
     expect(JSON.stringify(profile)).toBe(before);
 
@@ -720,11 +720,11 @@ describe("магазин и тюнинг", () => {
     expect(poor.profile).toEqual(first.profile);
 
     const rich = createEmptyProfile();
-    rich.bank = 200;
+    rich.bank = 360;
     const one = buyUpgrade(rich, "magnet");
     const two = buyUpgrade(one.profile, "magnet");
     expect(two.ok).toBe(true);
-    expect(two.profile.bank).toBe(200 - 40 - 90);
+    expect(two.profile.bank).toBe(360 - 120 - 240);
     expect(two.profile.upgrades.magnet).toBe(2);
 
     const maxed = buyUpgrade(two.profile, "magnet");
@@ -784,22 +784,32 @@ describe("магазин и тюнинг", () => {
       expect(row.description.length).toBeGreaterThan(2);
     }
 
-    const forty = createEmptyProfile();
-    forty.bank = 40;
-    const cheap = getShopView(forty);
+    const start = createEmptyProfile();
+    start.bank = 120;
+    const cheap = getShopView(start);
     expect(cheap.filter(row => row.canBuy).map(row => row.id)).toEqual(["magnet"]);
 
-    const sixty = createEmptyProfile();
-    sixty.bank = 60;
+    const short = getShopView({ ...start, bank: 100 }).find(
+      row => row.id === "magnet"
+    );
+    expect(short.canBuy).toBe(false);
+    expect(short.shortfall).toBe(20);
+
+    const enough = cheap.find(row => row.id === "magnet");
+    expect(enough.shortfall).toBe(0);
+
+    const budget = createEmptyProfile();
+    budget.bank = 200;
     expect(
-      getShopView(sixty)
+      getShopView(budget)
         .filter(row => !row.locked)
-        .every(row => row.canBuy)
+        .every(row => row.canBuy && row.shortfall === 0)
     ).toBe(true);
 
     const lanternRow = view.find(row => row.id === "lantern");
     expect(lanternRow.locked).toBe(true);
     expect(lanternRow.canBuy).toBe(false);
+    expect(lanternRow.shortfall).toBe(0);
     expect(lanternRow.unlockHint.length).toBeGreaterThan(5);
 
     const maxed = createEmptyProfile();
@@ -812,12 +822,13 @@ describe("магазин и тюнинг", () => {
     expect(maxView.every(row => row.isMax && row.cost === null && !row.canBuy)).toBe(true);
 
     const rich = createEmptyProfile();
-    rich.bank = 200;
+    rich.bank = 360;
     const bought = buyUpgrade(rich, "magnet").profile;
     const afterOne = getShopView(bought).find(row => row.id === "magnet");
     expect(afterOne.level).toBe(1);
-    expect(afterOne.cost).toBe(90);
+    expect(afterOne.cost).toBe(240);
     expect(afterOne.canBuy).toBe(true);
+    expect(afterOne.shortfall).toBe(0);
 
     const twice = buyUpgrade(bought, "magnet").profile;
     const afterTwo = getShopView(twice).find(row => row.id === "magnet");
@@ -849,11 +860,11 @@ describe("магазин и тюнинг", () => {
     const open = getShopView(unlocked.profile).find(row => row.id === "lantern");
     expect(open.locked).toBe(false);
     expect(open.canBuy).toBe(true);
-    expect(open.cost).toBe(80);
+    expect(open.cost).toBe(90);
 
     const bought = buyUpgrade(unlocked.profile, "lantern");
     expect(bought.ok).toBe(true);
-    expect(bought.profile.bank).toBe(420);
+    expect(bought.profile.bank).toBe(410);
     expect(bought.profile.upgrades.lantern).toBe(1);
   });
 

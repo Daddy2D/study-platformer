@@ -30,10 +30,12 @@ describe("способности и магазин", () => {
       expect(UPGRADE_BY_ID[upgrade.id]).toBe(upgrade);
     }
 
-    expect(UPGRADE_BY_ID.hearts.costs).toEqual([60, 140]);
-    expect(UPGRADE_BY_ID.magnet.costs).toEqual([40, 90]);
+    expect(UPGRADE_BY_ID.hearts.costs).toEqual([200, 400]);
+    expect(UPGRADE_BY_ID.boots.costs).toEqual([160, 320]);
+    expect(UPGRADE_BY_ID.spring.costs).toEqual([150, 300]);
+    expect(UPGRADE_BY_ID.magnet.costs).toEqual([120, 240]);
     expect(UPGRADE_BY_ID.lantern.requires).toBe("darkLevel");
-    expect(UPGRADE_BY_ID.lantern.costs).toEqual([80, 180]);
+    expect(UPGRADE_BY_ID.lantern.costs).toEqual([90, 180]);
     expect(UPGRADE_BY_ID.magnet.requires).toBeUndefined();
   });
 });

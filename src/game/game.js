@@ -15,7 +15,7 @@ import {
   updateEffects
 } from "../core/effects.js";
 import {
-  getVisibleCustomLevels,
+  getCustomLevels,
   getCustomLevel,
   getTestLevel,
   getCustomResults,
@@ -172,7 +172,7 @@ function rebuildUi() {
 
     state.uiMessage =
       `${player}` +
-      `Своих уровней: ${getVisibleCustomLevels().length}` +
+      `Своих уровней: ${getCustomLevels().length}` +
       ` · готовых: ${overview.completed}/${overview.totalLevels}` +
       ` · ★ ${overview.stars}/${overview.maxStars}`;
 
@@ -266,7 +266,7 @@ function rebuildUi() {
   }
 
   if (state.gameState === "tasks") {
-    const levels = sortLevelsByPack(getVisibleCustomLevels());
+    const levels = sortLevelsByPack(getCustomLevels());
     const tasks = getTaskProgress(levels, getCustomResults());
     const done = tasks.filter(task => task.done).length;
 
@@ -527,7 +527,7 @@ function layoutLevelMapButtons(specs) {
 }
 
 function openCustomScreen() {
-  customLevelsCache = sortLevelsByPack(getVisibleCustomLevels());
+  customLevelsCache = sortLevelsByPack(getCustomLevels());
   customPage = 0;
   setState("custom");
 }
@@ -1603,7 +1603,7 @@ function updateGame() {
 // ГЛАВНЫЙ ЦИКЛ
 // ============================================
 
-// Пак «Серьёзные» ставится при первом запуске. «Испытания» временно убраны.
+// Пак «Серьёзные» ставится при первом запуске.
 if (ensureAccountSession()) {
 installSeriousPack();
 

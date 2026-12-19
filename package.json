@@ -8,7 +8,6 @@
     "dev": "vite",
     "build": "vite build",
     "build:offline": "node scripts/build-offline.mjs",
-    "build:pack": "node scripts/build-challenge-pack.mjs",
     "build:serious": "node scripts/build-serious-pack.mjs",
     "build:worlds": "node scripts/build-worlds.mjs",
     "build:classic": "node scripts/build-classic.mjs",

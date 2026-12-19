@@ -147,18 +147,6 @@ export function getCustomLevel(id) {
   return getCustomLevels().find(level => level.id === id) || null;
 }
 
-// Паки, которые временно убраны из игры: их уровни не показываем
-// в списках, но не удаляем из localStorage.
-const HIDDEN_PACK_NAMES = new Set(["Испытания"]);
-
-export function isHiddenCustomLevel(level) {
-  return Boolean(level && HIDDEN_PACK_NAMES.has(level.pack));
-}
-
-export function getVisibleCustomLevels() {
-  return getCustomLevels().filter(level => !isHiddenCustomLevel(level));
-}
-
 export function saveCustomLevel(level) {
   const clean = sanitizeLevel(level);
 

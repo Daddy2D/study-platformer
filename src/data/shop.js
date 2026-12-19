@@ -10,7 +10,7 @@ export const SHOP_UPGRADES = [
     name: "Тёплое сердце",
     description: "+1 жизнь в начале уровня Большого мира.",
     maxLevel: 2,
-    costs: [60, 140],
+    costs: [200, 400],
     perLevel: 1
   },
   {
@@ -18,7 +18,7 @@ export const SHOP_UPGRADES = [
     name: "Быстрые лапки",
     description: "+4% скорости бега за уровень.",
     maxLevel: 2,
-    costs: [50, 120],
+    costs: [160, 320],
     perLevel: 0.04
   },
   {
@@ -26,7 +26,7 @@ export const SHOP_UPGRADES = [
     name: "Пружинистые пятки",
     description: "+3% силы прыжка за уровень.",
     maxLevel: 2,
-    costs: [50, 120],
+    costs: [150, 300],
     perLevel: 0.03
   },
   {
@@ -34,7 +34,7 @@ export const SHOP_UPGRADES = [
     name: "Магнит",
     description: "Монеты рядом сами летят в руки.",
     maxLevel: 2,
-    costs: [40, 90],
+    costs: [120, 240],
     perLevel: 24
   },
   {
@@ -42,7 +42,7 @@ export const SHOP_UPGRADES = [
     name: "Фонарик",
     description: "+30% радиуса света в тёмных биомах за уровень.",
     maxLevel: 2,
-    costs: [80, 180],
+    costs: [90, 180],
     perLevel: 0.3,
     requires: "darkLevel",
     lockedHint: "Откроется, когда дойдёшь до тёмного уровня."

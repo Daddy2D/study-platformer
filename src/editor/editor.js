@@ -29,7 +29,6 @@ import { ensureAccountSession } from "../core/account-session.js";
 import {
   sanitizeLevel,
   getCustomLevels,
-  getVisibleCustomLevels,
   getCustomLevel,
   saveCustomLevel,
   deleteCustomLevel,
@@ -2235,7 +2234,7 @@ function refreshLoadOptions(selectedValue) {
 
   loadSelect.appendChild(builtinGroup);
 
-  const customLevels = getVisibleCustomLevels();
+  const customLevels = getCustomLevels();
   const customGroup = document.createElement("optgroup");
   customGroup.label = "Мои уровни";
 
@@ -2665,7 +2664,7 @@ function exportCurrentLevel() {
 }
 
 function exportPack() {
-  const levels = sortLevelsByPack(getVisibleCustomLevels());
+  const levels = sortLevelsByPack(getCustomLevels());
 
   if (levels.length === 0) {
     showToast("Своих уровней пока нет — пак будет пустым.", "error");
