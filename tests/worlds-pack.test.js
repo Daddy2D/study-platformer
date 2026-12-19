@@ -888,7 +888,7 @@ describe("пак миров: Грозовой край", () => {
       expect(isFinishReachable(rows, { jumpRise: 2, glide: true }).reachable, id).toBe(true);
 
       const torches = positions(rows, "t");
-      expect(torches.length, id).toBeGreaterThanOrEqual(id === "storm-secret" ? 3 : 4);
+      expect(torches.length, id).toBeGreaterThanOrEqual(id === "storm-secret" ? 6 : 8);
       const start = positions(rows, "P")[0];
       expect(
         torches.some(torch => Math.abs(torch.x - start.x) <= 10),
@@ -917,5 +917,47 @@ describe("пак миров: Грозовой край", () => {
     const boss = positions(levelRows("storm-4"), "Z")[0];
     const exit = positions(levelRows("storm-4"), "X")[0];
     expect(exit.x).toBeGreaterThan(boss.x);
+  });
+
+  it("тёмные уровни освещены у старта, чекпоинтов и финиша, с ярусами и лестницами", () => {
+    for (const id of STORM_IDS) {
+      const rows = levelRows(id);
+      const torches = positions(rows, "t");
+
+      for (const marker of ["P", "F", "X"]) {
+        const marks = positions(rows, marker);
+        expect(marks.length, `${id}: ${marker}`).toBeGreaterThan(0);
+
+        for (const cell of marks) {
+          expect(
+            torches.some(
+              torch =>
+                Math.abs(torch.x - cell.x) <= 10 &&
+                Math.abs(torch.y - cell.y) <= 2
+            ),
+            `${id}: факел рядом с ${marker} (${cell.x},${cell.y})`
+          ).toBe(true);
+        }
+      }
+
+      expect(count(rows, "F"), id).toBeGreaterThanOrEqual(4);
+      expect(count(rows, "H"), id).toBeGreaterThanOrEqual(2);
+      const highGround = rows.slice(0, 19).join("").split("G").length - 1;
+      expect(highGround, `${id}: верхние площадки`).toBeGreaterThanOrEqual(20);
+    }
+
+    const relicRows = levelRows("storm-3");
+    const relic = positions(relicRows, "*")[0];
+    expect(relic.y).toBeLessThanOrEqual(8);
+
+    const bossRows = levelRows("storm-4");
+    const boss = positions(bossRows, "Z")[0];
+    const arenaTorches = positions(bossRows, "t").filter(
+      torch => Math.abs(torch.x - boss.x) <= 12 && Math.abs(torch.y - boss.y) <= 2
+    );
+    expect(arenaTorches.length).toBeGreaterThanOrEqual(4);
+    expect(arenaTorches.some(torch => torch.x < boss.x)).toBe(true);
+    expect(arenaTorches.some(torch => torch.x > boss.x)).toBe(true);
+    expect(count(levelRows("storm-secret"), "t")).toBeGreaterThanOrEqual(6);
   });
 });
