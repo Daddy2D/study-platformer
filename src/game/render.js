@@ -1229,7 +1229,9 @@ function drawHud() {
         ? "Проверка уровня"
         : state.levelSource === "bigworld"
           ? "Большой мир"
-          : "Свой уровень";
+          : state.levelSource === "random"
+            ? "Случайный лабиринт"
+            : "Свой уровень";
 
   ctx.fillText(levelLabel, 20, 28, 300);
 

@@ -94,6 +94,7 @@ import {
   startAbilityCelebration,
   stepAbilityCelebration
 } from "./celebration.js";
+import { createRandomLabyrinthLevel } from "./random-labyrinth.js";
 
 // ============================================
 // ПРАВИЛА ИГРЫ, ЭКРАНЫ И ГЛАВНЫЙ ЦИКЛ
@@ -178,6 +179,7 @@ function rebuildUi() {
 
     const specs = [
       { action: "bigworld", label: "Большой мир" },
+      { action: "randomLabyrinth", label: "Случайный лабиринт" },
       { action: "bossTraining", label: "Тренировка боссов" },
       { action: "play", label: primaryLabel },
       { action: "levels", label: "Уровни" },
@@ -386,14 +388,25 @@ function rebuildUi() {
     }
 
     if (state.gameFinished) {
-      state.uiTitle = state.levelSource === "test" ? "ПРОВЕРКА ПРОЙДЕНА!" : "ИГРА ПРОЙДЕНА!";
+      const isRandom = state.levelSource === "random";
+      state.uiTitle =
+        state.levelSource === "test"
+          ? "ПРОВЕРКА ПРОЙДЕНА!"
+          : isRandom
+            ? "ЛАБИРИНТ ПРОЙДЕН!"
+            : "ИГРА ПРОЙДЕНА!";
       state.uiSubtitle = `Итоговые очки: ${state.score}`;
       state.uiHint = "Enter — выбранная кнопка    Esc — в меню";
 
-      const specs = [
-        { action: "menu", label: "В главное меню" },
-        { action: "playAgain", label: "Играть снова" }
-      ];
+      const specs = isRandom
+        ? [
+            { action: "newRandom", label: "Ещё лабиринт" },
+            { action: "menu", label: "В главное меню" }
+          ]
+        : [
+            { action: "menu", label: "В главное меню" },
+            { action: "playAgain", label: "Играть снова" }
+          ];
 
       if (state.levelSource === "test") {
         specs.push({ action: "backToEditor", label: "Вернуться в редактор" });
@@ -407,9 +420,10 @@ function rebuildUi() {
 function layoutMenuButtons(specs) {
   const columns = 2;
   const width = 330;
-  const height = 40;
+  const dense = specs.length > 12;
+  const height = dense ? 36 : 40;
   const gapX = 16;
-  const gapY = 8;
+  const gapY = dense ? 6 : 8;
   const top = 184;
   const left = (canvas.width - width * columns - gapX) / 2;
 
@@ -569,6 +583,11 @@ function trainingRows() {
   rows[10][21] = "Z";
   rows[10][37] = "X";
   return rows.map(row => row.join(""));
+}
+
+function startRandomLabyrinth(seed) {
+  const level = createRandomLabyrinthLevel(seed);
+  startSingleLevel(level, "random", null);
 }
 
 function startBossTraining(index = 0) {
@@ -761,6 +780,16 @@ function activateButton(button) {
     return;
   }
 
+  if (button.action === "randomLabyrinth") {
+    startRandomLabyrinth();
+    return;
+  }
+
+  if (button.action === "newRandom") {
+    startRandomLabyrinth();
+    return;
+  }
+
   if (button.action === "bossTraining") {
     startBossTraining(0);
     return;
@@ -898,6 +927,8 @@ function activateButton(button) {
       startBuiltinGame(0);
     } else if (state.levelSource === "custom") {
       restartCurrentLevel();
+    } else if (state.levelSource === "random") {
+      startRandomLabyrinth();
     } else {
       startTestGame();
     }

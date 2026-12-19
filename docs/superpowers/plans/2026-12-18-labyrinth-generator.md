@@ -62,3 +62,11 @@
 - [x] `src/game/render/hub.js`: дуги-маршруты ветвления над порталами.
 - [x] Браузер: хаб с 5 дугами и подсказкой у снежной арки; скриншот проверен.
 - [x] lint, тесты (492), build, build:offline, коммит/push, `plat_reliz.zip`.
+
+## Итерация 7 — выполнено
+
+- [x] RED→GREEN: `tests/random-labyrinth.test.js`.
+- [x] `src/game/random-labyrinth.js`; `game.js` — кнопка меню, запуск, финишные кнопки,
+  компактная сетка меню; `render.js` — подпись HUD.
+- [x] Браузер: меню, случайный лабиринт с замком способности, экран «ЛАБИРИНТ ПРОЙДЕН!».
+- [x] lint, тесты (487), build, build:offline, коммит/push, `plat_reliz.zip`.
