@@ -10,3 +10,4 @@ Thumbs.db
 coverage/
 dist-offline/
 dist-offline.zip
+.opencode/
